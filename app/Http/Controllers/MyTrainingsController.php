@@ -8,6 +8,7 @@ use App\Mail\SignInCode;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
+use App\Rules\StaffPasswordPolicy;
 use App\Services\AttendanceService;
 use App\Services\AuditLog;
 use App\Services\CertificateService;
@@ -35,9 +36,10 @@ use Throwable;
  * The participant's account: their registrations, payment, attendance QR code,
  * certificates and profile.
  *
- * The account IS the email address. A code sent to it proves it is theirs, so
- * there is no password, and this never touches the staff guard. An address with
- * no registration yet fills in its profile first, which creates the account. Every query goes through registrations(), so
+ * The account IS the email address. A code sent to it proves it is theirs and
+ * lets them set a password, for a first login and a forgotten one alike; this
+ * never touches the staff guard. An address with no registration yet then fills
+ * in its profile, which creates the account. Every query goes through registrations(), so
  * an id belonging to another address is simply not found.
  */
 class MyTrainingsController extends Controller
@@ -65,7 +67,11 @@ class MyTrainingsController extends Controller
         $email = $request->session()->get('participant_email');
 
         if ($email === null) {
-            return $this->entry($request, creating: false);
+            return $this->entry($request, 'login');
+        }
+
+        if (ParticipantProfile::passwordHash($email) === null) {
+            return to_route('my-trainings.password');
         }
 
         if (ParticipantProfile::valuesFor($email) === []) {
@@ -86,18 +92,25 @@ class MyTrainingsController extends Controller
         ]);
     }
 
-    /** Create an account: the same emailed code, then the details. */
     public function register(Request $request): Response|RedirectResponse
     {
-        return $request->session()->has('participant_email')
-            ? to_route('my-trainings.index')
-            : $this->entry($request, creating: true);
+        return $this->entry($request, 'register');
     }
 
-    private function entry(Request $request, bool $creating): Response
+    /** Also how someone who registered before accounts existed sets a first password. */
+    public function forgot(Request $request): Response|RedirectResponse
     {
+        return $this->entry($request, 'forgot');
+    }
+
+    private function entry(Request $request, string $mode): Response|RedirectResponse
+    {
+        if ($request->session()->has('participant_email')) {
+            return to_route('my-trainings.index');
+        }
+
         return Inertia::render('public/ParticipantSignIn', [
-            'creating'       => $creating,
+            'mode'           => $mode,
             'sentTo'         => $request->session()->get('participant_code.email'),
             'registeringFor' => Training::query()->published()
                 ->whereKey($request->session()->get('registering_for'))->value('name'),
@@ -135,7 +148,7 @@ class MyTrainingsController extends Controller
         )['email']);
 
         $this->limit('participant-code:' . $email, 5, 'email');
-        $this->limit('participant-code-ip:' . $request->ip(), 40, 'email');
+        $this->limit('participant-code-ip:' . $request->ip(), 100, 'email');
 
         $code = (string) random_int(100000, 999999);
         $request->session()->put('participant_code', [
@@ -163,7 +176,7 @@ class MyTrainingsController extends Controller
             }
         });
 
-        return to_route($request->boolean('creating') ? 'my-trainings.register' : 'my-trainings.index');
+        return to_route($request->input('mode') === 'register' ? 'my-trainings.register' : 'my-trainings.forgot');
     }
 
     public function signIn(Request $request): RedirectResponse
@@ -185,18 +198,114 @@ class MyTrainingsController extends Controller
             throw ValidationException::withMessages(['code' => 'That code is incorrect or has expired.']);
         }
 
-        $request->session()->regenerate();
-        $request->session()->forget('participant_code');
-        $request->session()->put('participant_email', $pending['email']);
+        $this->enter($request, $pending['email']);
+        // The code stands in for the current password, once.
+        $request->session()->put('participant_reset', true);
 
-        return ParticipantProfile::valuesFor($pending['email']) === []
-            ? to_route('my-trainings.profile')
-            : $this->onward($request);
+        return to_route('my-trainings.password');
     }
 
-    /** Back to the training they were registering for, if any. */
+    public function logIn(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email'    => ['required', 'string', 'ascii', 'email', 'max:64'],
+            'password' => ['required', 'string', 'max:255'],
+        ], [
+            'email.*'    => 'Please enter a valid email address.',
+            'password.*' => 'Please enter your password.',
+        ]);
+        $email = mb_strtolower($data['email']);
+
+        // Per address and email first, so a stranger's guesses rarely lock the owner out.
+        $this->limit('participant-login:' . $email . '|' . $request->ip(), 10, 'email');
+        $this->limit('participant-login:' . $email, 50, 'email');
+
+        $hash = ParticipantProfile::passwordHash($email);
+
+        // Hashing anyway when there is no account keeps the timing from telling.
+        $correct = $hash === null ? (bool) Hash::make($data['password']) && false : Hash::check($data['password'], $hash);
+
+        if (! $correct) {
+            throw ValidationException::withMessages([
+                'email' => 'The email address or password is incorrect. If you have not set a password yet, please select "Set or reset your password" below.',
+            ]);
+        }
+
+        RateLimiter::clear('participant-login:' . $email . '|' . $request->ip());
+        $this->enter($request, $email);
+
+        return $this->onward($request);
+    }
+
+    public function password(Request $request): Response|RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        return $email === null ? to_route('my-trainings.index') : Inertia::render('participant/Password', [
+            'email'        => $email,
+            'needsCurrent' => $this->needsCurrentPassword($request, $email),
+            'newAccount'   => ParticipantProfile::valuesFor($email) === [],
+            'saved'        => (bool) $request->session()->get('saved'),
+        ]);
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $needsCurrent = $this->needsCurrentPassword($request, $email);
+        $data = $request->validate([
+            'current_password' => $needsCurrent ? ['required', 'string', 'max:255'] : ['nullable'],
+            // max: bcrypt ignores, or refuses, anything past 72 bytes.
+            'password' => ['required', 'string', 'ascii', 'max:72', 'confirmed', new StaffPasswordPolicy(Str::before($email, '@'))],
+        ], [
+            'password.ascii'     => 'Please use only letters without accents, numbers, spaces and symbols.',
+            'password.confirmed' => 'The two passwords do not match.',
+        ]);
+
+        if ($needsCurrent) {
+            $this->limit('participant-login:' . $email . '|' . $request->ip(), 10, 'current_password');
+
+            if (! Hash::check($data['current_password'], (string) ParticipantProfile::passwordHash($email))) {
+                throw ValidationException::withMessages(['current_password' => 'Your current password is incorrect.']);
+            }
+        }
+
+        ParticipantProfile::setPassword($email, $data['password']);
+        $this->enter($request, $email);
+        AuditLog::record(
+            'PARTICIPANT_PASSWORD_SET',
+            'participant_profile',
+            ParticipantProfile::query()->where('email', $email)->value('id'),
+            detail: $needsCurrent ? 'Changed by the participant' : 'Set by the participant after an emailed code',
+        );
+
+        return $needsCurrent ? to_route('my-trainings.password')->with('saved', true) : $this->onward($request);
+    }
+
+    private function needsCurrentPassword(Request $request, string $email): bool
+    {
+        return ! $request->session()->has('participant_reset') && ParticipantProfile::passwordHash($email) !== null;
+    }
+
+    private function enter(Request $request, string $email): void
+    {
+        $request->session()->regenerate();
+        $request->session()->forget(['participant_code', 'participant_reset']);
+        $request->session()->put(['participant_email' => $email, 'participant_key' => ParticipantProfile::sessionKey($email)]);
+    }
+
+    /** To the details when there are none yet, else back to the training they were registering for, if any. */
     private function onward(Request $request): RedirectResponse
     {
+        if (ParticipantProfile::valuesFor($request->session()->get('participant_email')) === []) {
+            return to_route('my-trainings.profile');
+        }
+
         $training = $request->session()->pull('registering_for');
 
         return $training === null ? to_route('my-trainings.index') : to_route('registration.create', $training);
@@ -205,7 +314,7 @@ class MyTrainingsController extends Controller
     /** Signs out, or goes back to entering a different email address. */
     public function signOut(Request $request): RedirectResponse
     {
-        $request->session()->forget(['participant_email', 'participant_code', 'registering_for']);
+        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_code', 'registering_for']);
         $request->session()->regenerate();
 
         return to_route('my-trainings.index');

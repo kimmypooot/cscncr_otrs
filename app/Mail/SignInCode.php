@@ -14,7 +14,7 @@ class SignInCode extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your CSC NCR OTRS sign-in code');
+        return new Envelope(subject: 'Your CSC NCR OTRS code');
     }
 
     public function content(): Content

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PageBanner from '@/components/public/PageBanner.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import { login } from '@/routes';
-import { code as sendCode, index as logIn, register, signIn, signOut } from '@/routes/my-trainings';
+import { code as sendCode, forgot, index as loginPage, logIn, register, signIn, signOut } from '@/routes/my-trainings';
 
-const props = defineProps<{ creating: boolean; sentTo: string | null; registeringFor: string | null }>();
+const props = defineProps<{ mode: 'login' | 'register' | 'forgot'; sentTo: string | null; registeringFor: string | null }>();
 
-const emailForm = useForm({ email: '', creating: props.creating });
+const emailForm = useForm({ email: '', mode: props.mode });
+const loginForm = useForm({ email: '', password: '' });
 const codeForm = useForm({ code: '' });
 
 function resend() {
@@ -15,9 +17,12 @@ function resend() {
     emailForm.post(sendCode().url, { preserveScroll: true });
 }
 
+/** Register and Set or Reset Your Password are the same steps: email address, code, password. */
+const TITLES = { login: 'Participant Login', register: 'Create Your Account', forgot: 'Set or Reset Your Password' };
+
 const tabs = [
-    { label: 'Log In', href: logIn().url, current: !props.creating },
-    { label: 'Register', href: register().url, current: props.creating },
+    { label: 'Log In', href: loginPage().url, current: props.mode !== 'register' },
+    { label: 'Register', href: register().url, current: props.mode === 'register' },
 ];
 
 const fieldClass =
@@ -30,10 +35,10 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
 </script>
 
 <template>
-    <Head :title="creating ? 'Create Your Account' : 'Participant Login'" />
+    <Head :title="TITLES[mode]" />
 
-    <PageBanner :title="creating ? 'Create Your Account' : 'Participant Login'" eyebrow="Participant Account">
-        <template v-if="creating">One account for all your CSC NCR trainings.</template>
+    <PageBanner :title="TITLES[mode]" eyebrow="Participant Account">
+        <template v-if="mode === 'register'">One account for all your CSC NCR trainings.</template>
         <template v-else>Open your dashboard: trainings, QR code, certificates, profile and proof of payment.</template>
     </PageBanner>
 
@@ -56,14 +61,53 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
                 Please log in or create an account to register for <strong>{{ registeringFor }}</strong>.
             </p>
 
-            <form v-if="!sentTo" class="flex flex-col gap-5" novalidate @submit.prevent="emailForm.post(sendCode().url)">
-                <p v-if="creating" class="text-[0.9375rem] leading-relaxed text-ink/75">
-                    Enter the email address you want to use. We will send you a code to confirm it is yours, then ask for your
-                    details. If you have registered for a CSC NCR training before, use the same email address so your
+            <form
+                v-if="mode === 'login'"
+                class="flex flex-col gap-5"
+                novalidate
+                @submit.prevent="loginForm.post(logIn().url, { onFinish: () => loginForm.reset('password') })"
+            >
+                <p v-if="loginForm.errors.email" class="rounded-md border border-urgent/40 px-4 py-3 text-[0.9375rem] text-urgent" role="alert">
+                    {{ loginForm.errors.email }}
+                </p>
+                <label class="block">
+                    <span :class="labelClass">Email Address</span>
+                    <input
+                        v-model="loginForm.email"
+                        type="email"
+                        autocomplete="username"
+                        maxlength="64"
+                        placeholder="yourname@email.com"
+                        :class="fieldClass"
+                        required
+                    />
+                </label>
+                <div>
+                    <label for="participant-password" :class="labelClass">Password <span class="font-bold text-[#dc3545]">*</span></label>
+                    <PasswordInput id="participant-password" v-model="loginForm.password" autocomplete="current-password" class="h-auto border-rule bg-white py-2 text-ink" required />
+                    <span v-if="loginForm.errors.password" :class="errorClass" role="alert">{{ loginForm.errors.password }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-5">
+                    <button type="submit" :class="buttonClass" :disabled="loginForm.processing">Log In</button>
+                    <Link :href="forgot()" :class="linkClass">Forgot your password?</Link>
+                </div>
+                <div class="rounded-md bg-wash px-4 py-3 text-[0.9375rem] leading-relaxed text-ink/80">
+                    <p>
+                        <strong>Registered for a training before, but no password yet?</strong>
+                        <Link :href="forgot()" :class="linkClass">Set or reset your password</Link>
+                    </p>
+                    <p class="mt-1"><strong>New participant?</strong> <Link :href="register()" :class="linkClass">Register</Link></p>
+                </div>
+            </form>
+
+            <form v-else-if="!sentTo" class="flex flex-col gap-5" novalidate @submit.prevent="emailForm.post(sendCode().url)">
+                <p v-if="mode === 'register'" class="text-[0.9375rem] leading-relaxed text-ink/75">
+                    Enter the email address you want to use. We will send you a code to confirm it is yours, then you can set
+                    your password and fill in your details. If you have registered for a CSC NCR training before, use the same email address so your
                     trainings appear.
                 </p>
                 <p v-else class="text-[0.9375rem] leading-relaxed text-ink/75">
-                    Enter your email address. We will send you a code to log in. No password is needed.
+                    Enter the email address you registered with. We will send you a code, then you can set your password.
                 </p>
                 <label class="block">
                     <span :class="labelClass">Email Address</span>
@@ -79,11 +123,12 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
                     <span v-if="emailForm.errors.email" :class="errorClass" role="alert">{{ emailForm.errors.email }}</span>
                 </label>
                 <div>
-                    <button type="submit" :class="buttonClass" :disabled="emailForm.processing">{{ creating ? 'Continue' : 'Send Code' }}</button>
+                    <button type="submit" :class="buttonClass" :disabled="emailForm.processing">Send Code</button>
                 </div>
                 <p class="text-[0.9375rem] text-ink/75">
-                    <template v-if="creating">Already have an account? <Link :href="logIn()" :class="linkClass">Log In</Link></template>
-                    <template v-else>No account yet? <Link :href="register()" :class="linkClass">Register</Link></template>
+                    <template v-if="mode === 'register'">Already have an account?</template>
+                    <template v-else>Remember your password?</template>
+                    <Link :href="loginPage()" :class="linkClass">Log In</Link>
                 </p>
             </form>
 
@@ -106,7 +151,7 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
                     <span v-if="emailForm.errors.email" :class="errorClass" role="alert">{{ emailForm.errors.email }}</span>
                 </label>
                 <div class="flex flex-wrap items-center gap-5">
-                    <button type="submit" :class="buttonClass" :disabled="codeForm.processing">{{ creating ? 'Confirm Email Address' : 'Log In' }}</button>
+                    <button type="submit" :class="buttonClass" :disabled="codeForm.processing">Confirm Email Address</button>
                     <button type="button" :class="linkClass" :disabled="emailForm.processing" @click="resend">Send a new code</button>
                     <button type="button" :class="linkClass" @click="router.post(signOut().url)">Use a different email</button>
                 </div>

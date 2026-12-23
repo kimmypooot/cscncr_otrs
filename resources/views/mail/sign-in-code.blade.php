@@ -1,7 +1,7 @@
 <x-mail::message>
-# Your sign-in code
+# Your code
 
-Use this code to log in to your participant account:
+Use this code to confirm your email address and set your password:
 
 <x-mail::panel>
 **{{ $code }}**

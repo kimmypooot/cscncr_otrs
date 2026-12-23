@@ -6,6 +6,7 @@ use App\Mail\ParticipantNotice;
 use App\Mail\SignInCode;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Services\AuditLog;
 use App\Services\ParticipantNoticeService;
@@ -770,7 +771,9 @@ class ParticipantManagementTest extends TestCase
         $code = $this->codeFor(' mine@EXAMPLE.ph ');
         $this->get(route('my-trainings.index'))->assertDontSee('SANTOS');
         $this->post(route('my-trainings.sign-in'), ['code' => $code === '123456' ? '654321' : '123456'])->assertSessionHasErrors('code');
-        $this->post(route('my-trainings.sign-in'), ['code' => $code])->assertSessionHasNoErrors();
+        $this->post(route('my-trainings.sign-in'), ['code' => $code])->assertRedirect(route('my-trainings.password'));
+        $this->get(route('my-trainings.index'))->assertRedirect(route('my-trainings.password'));
+        $this->setPassword('green mango tree 88')->assertRedirect(route('my-trainings.index'));
 
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page
             ->component('participant/Dashboard')
@@ -788,7 +791,8 @@ class ParticipantManagementTest extends TestCase
         $this->post(route('my-trainings.code'), ['email' => '😀@example.ph'])->assertSessionHasErrors('email');
         $training = $this->training(['deadline' => now()->addWeek(), 'start_date' => now()->addWeeks(2), 'end_date' => now()->addWeeks(2)]);
         $this->get(route('registration.create', $training->id))->assertRedirect(route('my-trainings.index'));
-        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('new@example.ph')])->assertRedirect(route('my-trainings.profile'));
+        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('new@example.ph')])->assertRedirect(route('my-trainings.password'));
+        $this->setPassword('green mango tree 88')->assertRedirect(route('my-trainings.profile'));
 
         // Nothing else opens until the details are in.
         $this->get(route('my-trainings.index'))->assertRedirect(route('my-trainings.profile'));
@@ -803,7 +807,7 @@ class ParticipantManagementTest extends TestCase
         $save = fn (array $with = []) => $this->post(route('my-trainings.profile.update'), $with + $details);
         $save()->assertSessionHasErrors('radioPersonal');
         $save(['radioPersonal' => 'Yes', 'fname' => ''])->assertSessionHasErrors('fname');
-        $this->assertDatabaseCount('participant_profiles', 0);
+        $this->assertNull($this->audit('PARTICIPANT_ACCOUNT_CREATED'));
         $save(['radioPersonal' => 'Yes'])->assertRedirect(route('registration.create', $training->id));
         $this->assertNotNull($this->audit('PARTICIPANT_ACCOUNT_CREATED'));
 
@@ -895,7 +899,57 @@ class ParticipantManagementTest extends TestCase
 
     private function signedIn(string $email): void
     {
-        $this->withSession(['participant_email' => $email]);
+        ParticipantProfile::setPassword($email, 'green mango tree 88');
+        $this->withSession(['participant_email' => $email, 'participant_key' => ParticipantProfile::sessionKey($email)]);
+    }
+
+    private function setPassword(string $password, ?string $current = null): \Illuminate\Testing\TestResponse
+    {
+        return $this->post(route('my-trainings.password.update'), [
+            'current_password' => $current, 'password' => $password, 'password_confirmation' => $password,
+        ]);
+    }
+
+    public function test_logging_in_with_a_password(): void
+    {
+        $this->participant(['email' => 'mine@example.ph']);
+        $logIn = fn (string $password, string $email = ' MINE@example.ph') => $this->post(route('my-trainings.log-in'), compact('email', 'password'));
+
+        // Registered before accounts existed: no password yet, and nothing says so.
+        $logIn('')->assertSessionHasErrors('password');
+        $logIn('green mango tree 88')->assertSessionHasErrors('email');
+        ParticipantProfile::setPassword('mine@example.ph', 'green mango tree 88');
+        $this->assertStringStartsWith('$2y$', ParticipantProfile::passwordHash('mine@example.ph'));
+
+        $logIn('wrong mango tree 88')->assertSessionHasErrors('email')->assertSessionMissing('participant_email');
+        $logIn('green mango tree 88')->assertRedirect(route('my-trainings.index'));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Dashboard'));
+
+        // Changing it needs the current one, and ends the other sessions.
+        $this->setPassword('short')->assertSessionHasErrors(['current_password', 'password']);
+        $this->setPassword('purple river stone 5', 'wrong')->assertSessionHasErrors('current_password');
+        $other = session()->all();
+        $this->setPassword('purple river stone 5', 'green mango tree 88')->assertSessionHasNoErrors();
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Dashboard'));
+        $this->withSession(['participant_key' => $other['participant_key']]);
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('mode', 'login'));
+
+        for ($i = 0; $i < 10; $i++) {
+            $logIn('wrong mango tree 88');
+        }
+        $logIn('purple river stone 5')->assertSessionHasErrors(['email' => 'Too many attempts. Please try again after an hour.']);
+    }
+
+    public function test_an_emailed_code_resets_a_forgotten_password_once(): void
+    {
+        $this->participant(['email' => 'mine@example.ph']);
+        ParticipantProfile::setPassword('mine@example.ph', 'green mango tree 88');
+
+        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('mine@example.ph')]);
+        $this->setPassword('mine mango tree 88')->assertSessionHasErrors('password'); // Contains the address's name.
+        $this->setPassword('purple river stone 5')->assertRedirect(route('my-trainings.index'));
+        $this->assertNotNull($this->audit('PARTICIPANT_PASSWORD_SET'));
+        $this->setPassword('another river stone 5')->assertSessionHasErrors('current_password');
     }
 
     public function test_the_profile_updates_unfinished_trainings_only_and_fills_the_registration_form(): void
@@ -976,8 +1030,8 @@ class ParticipantManagementTest extends TestCase
     public function test_the_register_page_keeps_its_place_and_is_skipped_when_logged_in(): void
     {
         Mail::fake();
-        $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('creating', true));
-        $this->post(route('my-trainings.code'), ['email' => 'new@example.ph', 'creating' => true])->assertRedirect(route('my-trainings.register'));
+        $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('mode', 'register'));
+        $this->post(route('my-trainings.code'), ['email' => 'new@example.ph', 'mode' => 'register'])->assertRedirect(route('my-trainings.register'));
         $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->where('sentTo', 'new@example.ph'));
 
         $this->signedIn('new@example.ph');

@@ -61,14 +61,20 @@ Route::middleware('maintenance')->group(function () {
      * address, which redirects here.
      */
     Route::middleware(App\Http\Middleware\NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
+        // One count per address for this whole group, and a venue full of participants
+        // shares one address. The per-email limits are in the controller.
         Route::get('/', [MyTrainingsController::class, 'index'])->name('index');
         Route::get('register', [MyTrainingsController::class, 'register'])->name('register');
-        Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:20,5')->name('code');
-        Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:20,5')->name('sign-in');
+        Route::get('forgot-password', [MyTrainingsController::class, 'forgot'])->name('forgot');
+        Route::post('log-in', [MyTrainingsController::class, 'logIn'])->middleware('throttle:100,5')->name('log-in');
+        Route::get('password', [MyTrainingsController::class, 'password'])->name('password');
+        Route::post('password', [MyTrainingsController::class, 'updatePassword'])->middleware('throttle:100,5')->name('password.update');
+        Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:100,5')->name('code');
+        Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:100,5')->name('sign-in');
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
-        Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:20,5')->name('profile.update');
+        Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');
         Route::get('{section}', [MyTrainingsController::class, 'section'])
             ->whereIn('section', array_keys(MyTrainingsController::SECTIONS))
             ->name('section');
@@ -78,7 +84,7 @@ Route::middleware('maintenance')->group(function () {
             ->name('file');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')
-            ->middleware('throttle:20,5')
+            ->middleware('throttle:100,5')
             ->name('proof');
     });
 });

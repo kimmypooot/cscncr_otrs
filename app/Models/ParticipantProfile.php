@@ -9,9 +9,11 @@ class ParticipantProfile extends Model
 {
     protected $guarded = [];
 
+    protected $hidden = ['password'];
+
     protected function casts(): array
     {
-        return ['data' => 'array'];
+        return ['data' => 'array', 'password' => 'hashed'];
     }
 
     public const NAMES = ['fname', 'mname', 'lname'];
@@ -43,6 +45,27 @@ class ParticipantProfile extends Model
             $saved ?? [],
             $latest?->only(self::NAMES) ?? [],
         ), filled(...));
+    }
+
+    public static function passwordHash(string $email): ?string
+    {
+        return self::query()->where('email', $email)->first()?->password;
+    }
+
+    /** May come before any details: a new account sets its password first. */
+    public static function setPassword(string $email, string $password): void
+    {
+        $profile = self::query()->firstOrNew(['email' => $email], ['data' => []]);
+        $profile->password = $password;
+        $profile->save();
+    }
+
+    /** Changes with the password, which is what ends the other sessions. */
+    public static function sessionKey(string $email): string
+    {
+        $hash = self::passwordHash($email);
+
+        return $hash === null ? '' : hash_hmac('sha256', $hash, (string) config('app.key'));
     }
 
     /** @param  array<string,mixed>  $data */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Award, BookOpen, CalendarDays, LayoutGrid, LogOut, QrCode, UserRound } from '@lucide/vue';
+import { Award, BookOpen, CalendarDays, KeyRound, LayoutGrid, LogOut, QrCode, UserRound } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import {
@@ -13,7 +13,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { sealUrl } from '@/lib/seal';
-import { index as dashboard, offered, profile, section, signOut } from '@/routes/my-trainings';
+import { index as dashboard, offered, password, profile, section, signOut } from '@/routes/my-trainings';
 
 /** The participant's menu, in the staff dashboard's shell. */
 const page = usePage();
@@ -29,7 +29,13 @@ const groups = [
             { title: 'CSC NCR Offered Trainings', href: offered(), icon: CalendarDays },
         ],
     },
-    { label: 'Account', items: [{ title: 'Profile Information', href: profile(), icon: UserRound }] },
+    {
+        label: 'Account',
+        items: [
+            { title: 'Profile Information', href: profile(), icon: UserRound },
+            { title: 'Change Password', href: password(), icon: KeyRound },
+        ],
+    },
 ];
 
 /** flushAll: the next person on a shared computer must not get this one's cached pages. */

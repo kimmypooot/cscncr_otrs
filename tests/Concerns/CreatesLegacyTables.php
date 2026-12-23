@@ -50,6 +50,7 @@ trait CreatesLegacyTables
         Schema::create('participant_profiles', function (Blueprint $table) {
             $table->increments('id');
             $table->string('email', 64)->unique();
+            $table->string('password')->nullable();
             $table->text('data');
             $table->timestamps();
         });
