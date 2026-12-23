@@ -212,7 +212,7 @@ const fieldClass =
                         inputmode="numeric"
                         maxlength="12"
                         placeholder="1–33"
-                        required
+                        :required="!staff"
                     />
                 </label>
             </div>
@@ -252,7 +252,7 @@ const fieldClass =
                         v-model="form.position_level"
                         :class="fieldClass"
                         :disabled="!isCivilServant"
-                        required
+                        :required="!staff"
                     >
                         <option value="" disabled>Select</option>
                         <option v-for="p in options.position_levels" :key="p" :value="p">{{ p }}</option>
@@ -260,7 +260,7 @@ const fieldClass =
                 </label>
                 <label class="block sm:col-span-6">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Employment Status</span>
-                    <select v-model="form.employment_status" :class="fieldClass" required>
+                    <select v-model="form.employment_status" :class="fieldClass" :required="!staff">
                         <option value="" disabled>Select</option>
                         <option v-for="e in options.employment_statuses" :key="e" :value="e">{{ e }}</option>
                     </select>
