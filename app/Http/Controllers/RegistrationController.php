@@ -54,14 +54,7 @@ class RegistrationController extends Controller
                 'target'              => $training->target,
                 'slots'               => $training->slots,
             ],
-            'options' => [
-                'genders'            => RegisterParticipantRequest::GENDERS,
-                'civil_statuses'     => RegisterParticipantRequest::CIVIL_STATUSES,
-                'sectors'            => RegisterParticipantRequest::SECTORS,
-                'position_levels'    => RegisterParticipantRequest::POSITION_LEVELS,
-                'employment_statuses'=> RegisterParticipantRequest::EMPLOYMENT_STATUSES,
-                'locations'          => RegisterParticipantRequest::LOCATIONS,
-            ],
+            'options' => RegisterParticipantRequest::options(),
         ])->toResponse(request());
     }
 

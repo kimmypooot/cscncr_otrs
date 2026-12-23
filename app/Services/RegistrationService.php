@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Participant;
+use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -52,17 +53,20 @@ class RegistrationService
      *         Reserved for an authorised invitation flow that has independently
      *         validated a secure token. Ordinary registration always passes
      *         false.
+     * @param  StaffUser|null  $staff  Set when staff add someone by hand. The
+     *         training need not be published or before its deadline, as in the
+     *         legacy app, but slots still count.
      * @return array{success:bool, message:string, participant?:Participant}
      */
-    public function register(array $data, bool $bypassCapacity = false): array
+    public function register(array $data, bool $bypassCapacity = false, ?StaffUser $staff = null): array
     {
-        return DB::transaction(function () use ($data, $bypassCapacity) {
+        return DB::transaction(function () use ($data, $bypassCapacity, $staff) {
             // Lock the training row before reading slots. The legacy query also
             // matched on name/start/end from the form; matching on the id the
             // client submitted is equivalent and simpler, because every field
             // written below is taken from this row rather than from the form.
             $training = Training::query()
-                ->published()
+                ->when($staff === null, fn ($query) => $query->published())
                 ->whereKey($data['training_id'])
                 ->lockForUpdate()
                 ->first();
@@ -85,12 +89,26 @@ class RegistrationService
             if ($this->alreadyRegistered($data, $trainingName, $trainingStart, $trainingEnd)) {
                 return [
                     'success' => false,
-                    'message' => 'You are already registered for this training.',
+                    'message' => $staff === null
+                        ? 'You are already registered for this training.'
+                        : 'This participant is already registered for this training.',
+                ];
+            }
+
+            // Legacy rule: field offices only while the training is taking people.
+            if ($staff !== null && ! $staff->isHrdAdmin() && ! in_array(
+                $training->status_trng,
+                [Training::CYCLE_ONGOING_REGISTRATION, Training::CYCLE_ACCEPTING_PAYMENTS],
+                true,
+            )) {
+                return [
+                    'success' => false,
+                    'message' => 'Registration for this training is not currently open. Current status: ' . $training->status_trng,
                 ];
             }
 
             if (! $bypassCapacity) {
-                if ($training->registrationClosed()) {
+                if ($staff === null && $training->registrationClosed()) {
                     return [
                         'success' => false,
                         'message' => 'Registration for this training has closed.',

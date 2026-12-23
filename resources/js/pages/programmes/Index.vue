@@ -45,6 +45,7 @@ import {
     Users,
 } from '@lucide/vue';
 import { dashboard } from '@/routes';
+import { index as trainingNamesIndex } from '@/routes/training-names';
 import {
     applyStatus,
     create as programmeCreate,
@@ -258,12 +259,17 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                     training displays it to the public and opens registration.
                 </p>
             </div>
-            <Button as-child size="sm">
-                <Link :href="programmeCreate()">
-                    <Plus class="size-4" />
-                    Add Training
-                </Link>
-            </Button>
+            <div class="flex gap-2">
+                <Button as-child size="sm" variant="outline">
+                    <Link :href="trainingNamesIndex()">Manage Training Names</Link>
+                </Button>
+                <Button as-child size="sm">
+                    <Link :href="programmeCreate()">
+                        <Plus class="size-4" />
+                        Add Training
+                    </Link>
+                </Button>
+            </div>
         </div>
 
         <!--

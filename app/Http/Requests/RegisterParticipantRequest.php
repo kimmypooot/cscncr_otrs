@@ -170,8 +170,9 @@ class RegisterParticipantRequest extends FormRequest
     {
         $validator->after(function (Validator $validator) {
             $grade = (string) $this->input('salary_grade');
+            $blankAllowed = $grade === '' && ! $this->gradeRequired();
 
-            if ($grade !== 'N/A' && ! (ctype_digit($grade) && (int) $grade >= 1 && (int) $grade <= 33)) {
+            if (! $blankAllowed && $grade !== 'N/A' && ! (ctype_digit($grade) && (int) $grade >= 1 && (int) $grade <= 33)) {
                 $validator->errors()->add(
                     'salary_grade',
                     'Enter a salary grade from 1 to 33, or N/A if you are not a government employee.',
@@ -189,6 +190,24 @@ class RegisterParticipantRequest extends FormRequest
                 }
             }
         });
+    }
+
+    protected function gradeRequired(): bool
+    {
+        return true;
+    }
+
+    /** The dropdown choices, for the forms that post here. */
+    public static function options(): array
+    {
+        return [
+            'genders'             => self::GENDERS,
+            'civil_statuses'      => self::CIVIL_STATUSES,
+            'sectors'             => self::SECTORS,
+            'position_levels'     => self::POSITION_LEVELS,
+            'employment_statuses' => self::EMPLOYMENT_STATUSES,
+            'locations'           => self::LOCATIONS,
+        ];
     }
 
     public function messages(): array

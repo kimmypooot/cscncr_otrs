@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddParticipantController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\ParticipantNoticeController;
 use App\Http\Controllers\ProofOfPaymentController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\TrainingNameController;
 use App\Http\Controllers\TrainingProgrammeController;
 use App\Http\Controllers\TrainingPublicationController;
 use App\Http\Controllers\VerificationController;
@@ -111,6 +113,15 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('training')
         ->name('participants.index');
 
+    // A field office can only add to itself; AddParticipantRequest enforces it.
+    Route::get('trainings/{training}/participants/create', [AddParticipantController::class, 'create'])
+        ->whereNumber('training')
+        ->name('participants.create');
+    Route::post('trainings/{training}/participants', [AddParticipantController::class, 'store'])
+        ->whereNumber('training')
+        ->middleware('throttle:20,1')
+        ->name('participants.store');
+
     // Scoped per participant like the routes below. Throttled: each one sends real mail.
     Route::post('trainings/{training}/participants/notify', ParticipantNoticeController::class)
         ->whereNumber('training')
@@ -202,6 +213,15 @@ Route::get('verify/{token}', VerificationController::class)
 Route::middleware(['auth', 'hrd'])->group(function () {
     // Every person across all offices, so HRD only, unlike participants.index.
     Route::get('participants', ManageParticipantsController::class)->name('participants.manage');
+
+    Route::get('training-names', [TrainingNameController::class, 'index'])->name('training-names.index');
+    Route::post('training-names', [TrainingNameController::class, 'store'])->name('training-names.store');
+    Route::put('training-names/{trainingName}', [TrainingNameController::class, 'update'])
+        ->whereNumber('trainingName')
+        ->name('training-names.update');
+    Route::delete('training-names/{trainingName}', [TrainingNameController::class, 'destroy'])
+        ->whereNumber('trainingName')
+        ->name('training-names.destroy');
 
     Route::get('programmes', [TrainingProgrammeController::class, 'index'])
         ->name('programmes.index');

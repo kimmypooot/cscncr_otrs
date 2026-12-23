@@ -40,6 +40,7 @@ class NoHardCodedPathsTest extends TestCase
         'login', 'logout', 'register', 'trainings', 'verify', 'documents',
         'dashboard', 'registration', 'settings',
         'programmes',
+        'training-names',
         'collecting-officers',
         'backups',
         'certificates',

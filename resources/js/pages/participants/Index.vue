@@ -20,9 +20,9 @@ import DataPagination from '@/components/DataPagination.vue';
 import ParticipantBulkActions from '@/components/ParticipantBulkActions.vue';
 import SendParticipantEmail from '@/components/SendParticipantEmail.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Award, Download, Paperclip, Search, ShieldCheck } from '@lucide/vue';
+import { Award, Download, Paperclip, Search, ShieldCheck, UserPlus } from '@lucide/vue';
 import { dashboard } from '@/routes';
-import { exportMethod, index as participantsIndex, show as participantShow } from '@/routes/participants';
+import { create as participantCreate, exportMethod, index as participantsIndex, show as participantShow } from '@/routes/participants';
 import { index as certificatesIndex } from '@/routes/certificates';
 
 interface ParticipantRow {
@@ -122,6 +122,12 @@ defineOptions({
                 </p>
             </div>
             <div class="flex items-center gap-3">
+                <Button size="sm" as-child>
+                    <Link :href="participantCreate(training.id)">
+                        <UserPlus class="size-4" />
+                        Add Participant
+                    </Link>
+                </Button>
                 <Button variant="outline" size="sm" as-child>
                     <a :href="exportMethod(training.id, { query: filters }).url">
                         <Download class="size-4" />

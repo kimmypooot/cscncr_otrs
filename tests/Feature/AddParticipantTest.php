@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Participant;
+use App\Models\Training;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\CreatesLegacyTables;
+use Tests\Concerns\CreatesStaffUsers;
+use Tests\TestCase;
+
+/** Staff adding a participant by hand. */
+class AddParticipantTest extends TestCase
+{
+    use CreatesLegacyTables;
+    use CreatesStaffUsers;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->createTrainingsTable();
+        $this->createParticipantsTable();
+        $this->createExclusiveRegistrationsTable();
+        $this->createAuditLogTable();
+    }
+
+    private function makeTraining(array $overrides = []): Training
+    {
+        return Training::forceCreate(array_merge([
+            'name'        => 'Records Management Course',
+            'start_date'  => now()->addMonth()->toDateString(),
+            'end_date'    => now()->addMonth()->addDays(2)->toDateString(),
+            'deadline'    => now()->addWeeks(2)->toDateString(),
+            'location'    => 'Webinar Format',
+            'fee'         => '3,200',
+            'mode'        => 'Online',
+            'status_trng' => Training::CYCLE_ONGOING_REGISTRATION,
+            'target'      => 'Records officers',
+            'level'       => 'Technical',
+            'slots'       => 5,
+            'description' => 'Managing public records.',
+            'status'      => 'Active',
+        ], $overrides));
+    }
+
+    /** @return array<string,mixed> */
+    private function validPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'fname'             => 'Juan',
+            'mname'             => 'Dela',
+            'lname'             => 'Santos',
+            'email'             => 'JUAN.SANTOS@example.gov.ph',
+            'gender'            => 'Male',
+            'pwd'               => 'No',
+            'age'               => 34,
+            'civilstatus'       => 'Single',
+            'mobileno'          => '09171234567',
+            'salary_grade'      => '18',
+            'positiontitle'     => 'Administrative Officer',
+            'position_level'    => 'Second Level (Rank-and-File)',
+            'employment_status' => 'Permanent',
+            'agency_name'       => 'Department of Health',
+            'agency_unit'       => 'Records Section',
+            'sector'            => 'NGA',
+            'location'          => 'DOH',
+            'civil_servant'     => 'CS',
+            'radioPersonal'     => 'Yes',
+            'radioCharge'       => 'Yes',
+            'radioCert'         => 'Yes',
+        ], $overrides);
+    }
+
+    public function test_an_anonymous_visitor_cannot_add_anyone(): void
+    {
+        $training = $this->makeTraining();
+
+        $this->get("/trainings/{$training->id}/participants/create")->assertRedirect('/login');
+        $this->post("/trainings/{$training->id}/participants", $this->validPayload())->assertRedirect('/login');
+        $this->assertSame(0, Participant::query()->count());
+    }
+
+    public function test_staff_can_add_to_an_unpublished_training_after_its_deadline(): void
+    {
+        $training = $this->makeTraining(['status' => 'Inactive', 'deadline' => now()->subWeek()->toDateString()]);
+
+        $this->actingAs($this->hrdAdmin())
+            ->post("/trainings/{$training->id}/participants", $this->validPayload([
+                'salary_grade' => '', 'position_level' => '', 'employment_status' => '',
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect("/trainings/{$training->id}/participants");
+
+        $p = Participant::query()->sole();
+        $this->assertSame(['DOH', 'Pending', ''], [$p->location, $p->status, $p->position_level]);
+        $this->assertSame(4, $training->fresh()->slots);
+        $this->assertSame('PARTICIPANT_ADDED', DB::table('audit_log')->value('action'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_a_field_office_always_adds_to_itself(): void
+    {
+        $training = $this->makeTraining();
+
+        $this->actingAs($this->fieldOffice('HREP'))
+            ->post("/trainings/{$training->id}/participants", $this->validPayload(['location' => 'DOH']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('HRep', Participant::query()->sole()->location);
+    }
+
+    public function test_full_duplicate_and_completed_trainings_are_refused(): void
+    {
+        $this->actingAs($this->fieldOffice('DOH'));
+
+        $full = $this->makeTraining(['name' => 'Full', 'slots' => 0]);
+        $this->post("/trainings/{$full->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
+
+        $done = $this->makeTraining(['name' => 'Done', 'status_trng' => Training::CYCLE_COMPLETED]);
+        $this->post("/trainings/{$done->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
+
+        $open = $this->makeTraining();
+        $this->post("/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasNoErrors();
+        $this->post("/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
+
+        $this->assertSame(1, Participant::query()->count());
+        $this->assertSame(4, $open->fresh()->slots);
+    }
+}

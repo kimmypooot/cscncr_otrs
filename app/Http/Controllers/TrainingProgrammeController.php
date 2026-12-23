@@ -248,10 +248,7 @@ class TrainingProgrammeController extends Controller
      * make several existing rows uneditable. It is offered as a datalist and
      * free text is still accepted.
      *
-     * Managing the list itself (the legacy "Manage Training Names" modal over
-     * add_training_name.php / update_single_training.php /
-     * delete_single_training.php) is NOT ported — that is its own small CRUD
-     * module and it still works in the legacy screen.
+     * The list itself is managed in TrainingNameController.
      *
      * @return list<string>
      */
