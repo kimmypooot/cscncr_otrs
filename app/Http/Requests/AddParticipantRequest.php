@@ -36,6 +36,9 @@ class AddParticipantRequest extends RegisterParticipantRequest
     {
         $rules = parent::rules();
 
+        // Staff enter the age: they often do not know the date of birth.
+        unset($rules['birthdate']);
+        $rules['age'] = ['required', 'integer', 'min:18', 'max:99'];
         $rules['training_id'] = ['required', 'integer', Rule::exists('trainings', 'id')];
 
         foreach (self::MAY_BE_BLANK as $field) {

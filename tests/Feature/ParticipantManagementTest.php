@@ -799,7 +799,7 @@ class ParticipantManagementTest extends TestCase
         $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', true)->where('nameEditable', true));
 
         $details = [
-            'fname' => 'Niña', 'mname' => 'd', 'lname' => 'Peña', 'gender' => 'Female', 'pwd' => 'No', 'age' => 30,
+            'fname' => 'Niña', 'mname' => 'd', 'lname' => 'Peña', 'gender' => 'Female', 'pwd' => 'No', 'birthdate' => '1990-05-20',
             'civilstatus' => 'Single', 'mobileno' => '09181234567', 'salary_grade' => '11', 'positiontitle' => 'Clerk',
             'position_level' => 'First Level', 'employment_status' => 'Permanent', 'agency_name' => 'DOH',
             'sector' => 'NGA', 'location' => 'DOH', 'civil_servant' => 'CS',
@@ -940,6 +940,26 @@ class ParticipantManagementTest extends TestCase
         $logIn('purple river stone 5')->assertSessionHasErrors(['email' => 'Too many attempts. Please try again after an hour.']);
     }
 
+    public function test_creating_an_account_that_exists_asks_for_a_password_instead(): void
+    {
+        $this->participant(['email' => 'mine@example.ph']);
+        $create = fn () => $this->post(route('my-trainings.code'), ['email' => 'MINE@example.ph', 'mode' => 'register']);
+
+        Mail::fake();
+        $create()->assertSessionHasErrors('has_registration')->assertSessionMissing('participant_code');
+        Mail::assertNothingSent();
+
+        // The button on that notice asks for the code the usual way.
+        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('mine@example.ph')]);
+        foreach (['abc1234', 'onlyletters', '1234567890', 'password123', 'cscncr1234', 'mine2026'] as $weak) {
+            $this->setPassword($weak)->assertSessionHasErrors('password');
+        }
+        $this->setPassword('mango882')->assertSessionHasNoErrors();
+
+        $this->post(route('my-trainings.sign-out'));
+        $create()->assertSessionHasErrors('has_password');
+    }
+
     public function test_an_emailed_code_resets_a_forgotten_password_once(): void
     {
         $this->participant(['email' => 'mine@example.ph']);
@@ -959,7 +979,7 @@ class ParticipantManagementTest extends TestCase
         $colleague = $this->participant(['fname' => 'BEN', 'mobileno' => '09170000000', ...$dates(30)]);
         $next = $this->participant(['mobileno' => '09170000000', ...$dates(30)]);
         $profile = [
-            'gender' => 'Male', 'pwd' => 'No', 'age' => 35, 'civilstatus' => 'Married', 'mobileno' => '09189999999',
+            'gender' => 'Male', 'pwd' => 'No', 'birthdate' => now('Asia/Manila')->subYears(41)->toDateString(), 'civilstatus' => 'Married', 'mobileno' => '09189999999',
             'salary_grade' => '11', 'positiontitle' => 'Analyst', 'position_level' => 'First Level',
             'employment_status' => 'Permanent', 'agency_name' => 'DOH', 'agency_unit' => '', 'sector' => 'NGA',
             'location' => 'MANILA', 'civil_servant' => 'CS', 'food_restrictions' => '', 'agency_address' => '',
@@ -971,17 +991,20 @@ class ParticipantManagementTest extends TestCase
         $this->signedIn('juan@example.ph');
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.participant.name', 'JUAN SANTOS'));
         $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', false)->where('nameEditable', false)->where('values.fname', 'JUAN'));
-        $this->post(route('my-trainings.profile.update'), ['age' => 5] + $profile)->assertSessionHasErrors('age');
+        $this->post(route('my-trainings.profile.update'), ['birthdate' => now()->subYears(5)->toDateString()] + $profile)->assertSessionHasErrors('birthdate');
         $this->post(route('my-trainings.profile.update'), $profile)->assertSessionHasNoErrors();
 
         $next->refresh();
         $this->assertSame(['09189999999', 'JUAN', 'Pending', 'DOH'], [$next->mobileno, $next->fname, $next->status, $next->location]);
-        $this->assertSame('09170000000', $past->refresh()->mobileno);
+        $this->assertSame(41, $next->age);
+        $this->assertNotSame(41, $past->refresh()->age);
+        $this->assertSame('09170000000', $past->mobileno);
         $this->assertSame('09170000000', $colleague->refresh()->mobileno);
         $this->assertNotNull($this->audit('PARTICIPANT_UPDATED'));
 
         $this->get(route('registration.create', $this->training(['deadline' => now()->addWeek(), 'start_date' => now()->addWeeks(2), 'end_date' => now()->addWeeks(2)])->id))->assertInertia(fn ($page) => $page
             ->where('account.email', 'juan@example.ph')
+            ->where('account.values.birthdate', now('Asia/Manila')->subYears(41)->toDateString())
             ->where('account.values.mobileno', '09189999999')
             ->where('account.values.location', 'MANILA'));
     }

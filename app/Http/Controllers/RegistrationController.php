@@ -101,7 +101,7 @@ class RegistrationController extends Controller
         $data = array_merge(
             $request->validated(),
             array_intersect_key($profile, array_flip(ParticipantProfile::NAMES)),
-            ['email' => $account],
+            ['email' => $account, 'age' => ParticipantProfile::ageFrom($request->validated('birthdate'))],
         );
 
         $result = $this->registrations->register($data);

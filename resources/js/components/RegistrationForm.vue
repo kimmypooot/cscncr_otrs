@@ -75,7 +75,9 @@ const form = useForm({
     email: '',
     gender: '',
     pwd: 'No',
+    /** Staff enter the age; participants their date of birth. */
     age: '',
+    birthdate: '',
     civilstatus: '',
     mobileno: '',
     salary_grade: '',
@@ -115,6 +117,16 @@ const onSectorChange = () => {
         form.position_level = 'Others';
     }
 };
+
+/** Kept as 'YYYY-MM-DD' text, so a time zone can never move the day. */
+const today = new Date();
+const yearsAgo = (years: number) =>
+    [today.getFullYear() - years, String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+const age = computed(() => {
+    const born = String(form.birthdate);
+    if (!/^[12]\d{3}-/.test(born) || born > yearsAgo(0)) return null;
+    return today.getFullYear() - Number(born.slice(0, 4)) - (born.slice(5) > yearsAgo(0).slice(5) ? 1 : 0);
+});
 
 function submit() {
     form.post(props.action, { preserveScroll: true });
@@ -157,13 +169,19 @@ const fieldClass =
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Middle Initial</span>
                     <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" :readonly="nameLocked" />
                 </label>
-                <label class="block sm:col-span-4">
+                <label class="block" :class="staff ? 'sm:col-span-4' : 'sm:col-span-3'">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Last Name</span>
                     <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required :readonly="nameLocked" />
                 </label>
-                <label class="block sm:col-span-2">
+                <!-- Staff often know only the age; a participant's is worked out from the date of birth. -->
+                <label v-if="staff" class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Age</span>
                     <input v-model="form.age" placeholder="Age" :class="fieldClass" inputmode="numeric" required />
+                </label>
+                <label v-else class="block sm:col-span-3">
+                    <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Date of Birth</span>
+                    <input v-model="form.birthdate" type="date" :min="yearsAgo(99)" :max="yearsAgo(18)" autocomplete="bday" :class="fieldClass" required />
+                    <span v-if="age !== null" class="mt-1 block text-[0.8125rem] text-ink/55">Age: {{ age }}</span>
                 </label>
             </div>
             <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /** What a participant saved as their Profile Information, by email address. */
 class ParticipantProfile extends Model
@@ -20,7 +21,7 @@ class ParticipantProfile extends Model
 
     /** Everything on the registration form except the name, the email and the consents. */
     public const FIELDS = [
-        'gender', 'pwd', 'age', 'civilstatus', 'mobileno', 'salary_grade', 'positiontitle',
+        'gender', 'pwd', 'birthdate', 'civilstatus', 'mobileno', 'salary_grade', 'positiontitle',
         'position_level', 'employment_status', 'agency_name', 'agency_unit', 'sector', 'location',
         'civil_servant', 'food_restrictions', 'agency_address', 'home_address',
     ];
@@ -45,6 +46,12 @@ class ParticipantProfile extends Model
             $saved ?? [],
             $latest?->only(self::NAMES) ?? [],
         ), filled(...));
+    }
+
+    /** `participants` keeps only the age, so it is worked out each time it is written there. */
+    public static function ageFrom(string $birthdate): int
+    {
+        return (int) Carbon::parse($birthdate, 'Asia/Manila')->diffInYears(now('Asia/Manila'));
     }
 
     public static function passwordHash(string $email): ?string

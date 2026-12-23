@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, Banknote, CalendarDays, CircleCheck, FileText, Info, ZoomIn } from '@lucide/vue';
+import { ArrowRight, Banknote, CalendarDays, CircleCheck, FileText, Info, KeyRound, ZoomIn } from '@lucide/vue';
 import HeroWaves from '@/components/public/HeroWaves.vue';
 import SectionTitle from '@/components/public/SectionTitle.vue';
 import TrainingRegister from '@/components/public/TrainingRegister.vue';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { legacyAsset } from '@/lib/legacy';
-import { index as participantLogin, register as participantRegister } from '@/routes/my-trainings';
+import { forgot as setPassword, index as participantLogin, register as participantRegister } from '@/routes/my-trainings';
 import type { RegisterEntry } from '@/types/otrs';
 
 /**
@@ -83,6 +83,19 @@ const noticeButton = 'inline-flex items-center gap-2 rounded-md px-4 py-2 text-[
     <section id="trainings" class="scroll-mt-16 py-14">
         <div class="mx-auto max-w-6xl px-5">
             <SectionTitle eyebrow="Learning and Development" title="CSC NCR Offered Trainings" />
+
+            <div
+                v-if="!$page.props.auth.participant"
+                class="mb-5 flex flex-col items-center gap-4 rounded-lg border border-l-4 border-rule border-l-seal bg-white p-5 text-center shadow-sm md:flex-row md:justify-between md:text-left"
+            >
+                <p>
+                    <strong>Registered for a CSC NCR training before?</strong> You don't need to create a new account. Set your
+                    password using the same email address.
+                </p>
+                <Link :class="noticeButton" class="shrink-0 bg-seal hover:bg-seal-ink" :href="setPassword()">
+                    <KeyRound class="size-4" aria-hidden="true" /> Set Your Password
+                </Link>
+            </div>
 
             <div class="mb-9 grid gap-5 md:grid-cols-3">
                 <div :class="noticeClass" class="border-t-[#dc3545]">

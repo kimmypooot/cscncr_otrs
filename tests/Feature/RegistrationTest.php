@@ -107,7 +107,7 @@ class RegistrationTest extends TestCase
             'email'             => 'JUAN.SANTOS@example.gov.ph',
             'gender'            => 'Male',
             'pwd'               => 'No',
-            'age'               => 34,
+            'birthdate'         => now('Asia/Manila')->subYears(34)->toDateString(),
             'civilstatus'       => 'Single',
             'mobileno'          => '09171234567',
             'salary_grade'      => '18',
@@ -410,14 +410,23 @@ class RegistrationTest extends TestCase
         ]))->assertSessionHasNoErrors();
     }
 
-    public function test_age_must_be_between_eighteen_and_ninety_nine(): void
+    public function test_the_date_of_birth_gives_the_age_and_must_be_eighteen_to_ninety_nine(): void
     {
         $training = $this->makeTraining();
 
-        foreach ([17, 100, 0] as $bad) {
-            $this->post("/trainings/{$training->id}/register", $this->validPayload(['age' => $bad]))
-                ->assertSessionHasErrors('age');
+        $today = now('Asia/Manila')->startOfDay();
+        $bad = [$today->copy()->subYears(18)->addDay()->toDateString(), $today->copy()->subYears(100)->toDateString(), '', '1990-02-30', 'x'];
+
+        foreach ($bad as $date) {
+            $this->post("/trainings/{$training->id}/register", $this->validPayload(['birthdate' => $date]))
+                ->assertSessionHasErrors('birthdate');
         }
+
+        // The day before a 35th birthday is still 34, and a submitted age is ignored.
+        $this->post("/trainings/{$training->id}/register", $this->validPayload([
+            'birthdate' => $today->copy()->subYears(35)->addDay()->toDateString(), 'age' => 99,
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame(34, Participant::query()->sole()->age);
     }
 
     public function test_closed_vocabularies_are_enforced(): void

@@ -8,7 +8,7 @@ use App\Mail\SignInCode;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
-use App\Rules\StaffPasswordPolicy;
+use App\Rules\ParticipantPasswordPolicy;
 use App\Services\AttendanceService;
 use App\Services\AuditLog;
 use App\Services\CertificateService;
@@ -167,6 +167,18 @@ class MyTrainingsController extends Controller
         $this->limit('participant-code:' . $email, 5, 'email');
         $this->limit('participant-code-ip:' . $request->ip(), 100, 'email');
 
+        // Decided by the office: say so, rather than send a code, even though it tells whoever
+        // typed the address that it has registered. The limits above slow down guessing.
+        if ($request->input('mode') === 'register') {
+            if (ParticipantProfile::passwordHash($email) !== null) {
+                throw ValidationException::withMessages(['has_password' => 'You already have an account. Please log in.']);
+            }
+
+            if (ParticipantProfile::valuesFor($email) !== []) {
+                throw ValidationException::withMessages(['has_registration' => 'You already have an account. Please set your password.']);
+            }
+        }
+
         $code = (string) random_int(100000, 999999);
         $request->session()->put('participant_code', [
             'email'   => $email,
@@ -278,7 +290,7 @@ class MyTrainingsController extends Controller
         $data = $request->validate([
             'current_password' => $needsCurrent ? ['required', 'string', 'max:255'] : ['nullable'],
             // max: bcrypt ignores, or refuses, anything past 72 bytes.
-            'password' => ['required', 'string', 'ascii', 'max:72', 'confirmed', new StaffPasswordPolicy(Str::before($email, '@'))],
+            'password' => ['required', 'string', 'ascii', 'max:72', 'confirmed', new ParticipantPasswordPolicy(Str::before($email, '@'))],
         ], [
             'password.ascii'     => 'Please use only letters without accents, numbers, spaces and symbols.',
             'password.confirmed' => 'The two passwords do not match.',
@@ -414,7 +426,8 @@ class MyTrainingsController extends Controller
         // Trainings not finished yet get the new details; past records stay as they
         // were. Not the office: that decides which field office handles the record.
         // Same name only, because some addresses registered several people.
-        $changes = array_diff_key($data, ['location' => 0]);
+        $changes = ['age' => ParticipantProfile::ageFrom($data['birthdate'])]
+            + array_diff_key($data, ['location' => 0, 'birthdate' => 0]);
         $me = $this->registrations($email)->latest('id')->first();
         $current = $this->registrations($email)
             ->where('fname', $me?->fname)

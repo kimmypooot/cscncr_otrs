@@ -52,7 +52,7 @@ function submit() {
                         <Label for="password">New Password</Label>
                         <PasswordInput id="password" v-model="form.password" autocomplete="new-password" aria-describedby="password-help" required />
                         <p id="password-help" class="text-xs text-muted-foreground">
-                            At least 12 characters. A few words together are easy to remember and hard to guess.
+                            At least 8 characters, with both letters and numbers.
                         </p>
                         <InputError :message="form.errors.password" />
                     </div>

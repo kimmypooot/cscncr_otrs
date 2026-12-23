@@ -134,7 +134,11 @@ class RegisterParticipantRequest extends FormRequest
 
             'gender'      => ['required', Rule::in(self::GENDERS)],
             'pwd'         => ['required', Rule::in(self::PWD_ANSWERS)],
-            'age'         => ['required', 'integer', 'min:18', 'max:99'],
+            'birthdate'   => [
+                'required', 'date_format:Y-m-d',
+                'before_or_equal:' . now('Asia/Manila')->subYears(18)->toDateString(),
+                'after:' . now('Asia/Manila')->subYears(100)->toDateString(),
+            ],
             'civilstatus' => ['required', Rule::in(self::CIVIL_STATUSES)],
 
             // Legacy rule: 11 digits beginning 09.
@@ -213,6 +217,10 @@ class RegisterParticipantRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'birthdate.required'        => 'Please enter your date of birth.',
+            'birthdate.date_format'     => 'Please enter a valid date of birth.',
+            'birthdate.before_or_equal' => 'You must be at least 18 years old.',
+            'birthdate.after'           => 'Please check the year of your date of birth.',
             'mobileno.regex'       => 'Enter an 11-digit mobile number beginning 09.',
             'radioPersonal.in'     => 'Consent to the use of your personal data is required to register.',
             'radioCharge.in'       => 'Agreement to the payment terms is required to register.',

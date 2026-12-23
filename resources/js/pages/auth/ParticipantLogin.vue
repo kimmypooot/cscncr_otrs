@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue';
-import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch, watchEffect } from 'vue';
+import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
 import { LogIn, Mail } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -38,7 +38,14 @@ const loginForm = useForm({ email: '', password: '' });
 const emailForm = useForm({ email: '' });
 const codeForm = useForm({ code: '' });
 
-const askForCode = (options = {}) => emailForm.transform((data) => ({ ...data, mode: props.mode })).post(sendCode().url, options);
+const askForCode = (options = {}, mode = props.mode) => emailForm.transform((data) => ({ ...data, mode })).post(sendCode().url, options);
+
+/** Creating an account with an address that already has one: with a password, or from an earlier registration. */
+const existing = computed(() => {
+    const errors = emailForm.errors as Record<string, string | undefined>;
+    return errors.has_password ? 'password' : errors.has_registration ? 'registration' : null;
+});
+watch(() => emailForm.email, () => emailForm.clearErrors());
 
 function resend() {
     codeForm.clearErrors();
@@ -129,7 +136,20 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
                 If you have registered for a CSC NCR training before, use the same email address so your trainings appear.
             </p>
         </div>
-        <Button type="submit" class="w-full" :disabled="emailForm.processing"><Spinner v-if="emailForm.processing" />Send Code</Button>
+        <div v-if="existing" class="grid gap-4 rounded-md border-l-4 border-primary bg-muted px-4 py-4 text-sm" role="alert">
+            <p v-if="existing === 'password'">
+                <strong>You already have an account.</strong> Please log in with this email address and your password.
+            </p>
+            <p v-else>
+                <strong>You already have an account</strong> because you registered for a CSC NCR training before. You only need to
+                set your password. We will send a code to this email address.
+            </p>
+            <Button v-if="existing === 'password'" as-child class="w-full"><Link :href="loginPage()">Log In</Link></Button>
+            <Button type="button" class="w-full" :variant="existing === 'password' ? 'outline' : 'default'" :disabled="emailForm.processing" @click="askForCode({}, 'forgot')">
+                <Spinner v-if="emailForm.processing" />{{ existing === 'password' ? 'Reset Your Password' : 'Set Your Password' }}
+            </Button>
+        </div>
+        <Button v-else type="submit" class="w-full" :disabled="emailForm.processing"><Spinner v-if="emailForm.processing" />Send Code</Button>
         <p class="text-center text-sm">
             {{ mode === 'register' ? 'Already have an account?' : 'Remember your password?' }}{{ ' ' }}
             <TextLink :href="loginPage()">Log in</TextLink>
