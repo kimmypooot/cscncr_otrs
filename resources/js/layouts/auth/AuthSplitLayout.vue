@@ -1,47 +1,65 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import { Link } from '@inertiajs/vue3';
+import { BadgeCheck, GraduationCap, Users } from '@lucide/vue';
+import { sealUrl } from '@/lib/seal';
 import { home } from '@/routes';
 
-const page = usePage();
-const name = page.props.name;
-
+/** The two panels of the legacy admin/login.php. */
 defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const features = [
+    { icon: GraduationCap, text: 'Manage trainings and schedules' },
+    { icon: Users, text: 'Track participant registrations' },
+    { icon: BadgeCheck, text: 'Issue and verify certificates' },
+];
 </script>
 
 <template>
-    <div
-        class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0"
-    >
-        <div
-            class="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r"
-        >
-            <div class="absolute inset-0 bg-zinc-900" />
-            <Link
-                :href="home()"
-                class="relative z-20 flex items-center text-lg font-medium"
-            >
-                <AppLogoIcon class="mr-2 size-8 fill-current text-white" />
-                {{ name }}
+    <div class="auth-site flex min-h-svh bg-card text-card-foreground">
+        <aside class="auth-brand hidden min-w-0 flex-[1.1] flex-col justify-between gap-9 p-11 text-white lg:flex">
+            <Link :href="home()" class="flex items-center gap-3 self-start">
+                <img :src="sealUrl" alt="" width="46" height="46" class="size-12 rounded-[10px] bg-white object-contain p-1" />
+                <span class="leading-tight">
+                    <strong class="block text-[1.0625rem] font-bold">Civil Service Commission</strong>
+                    <span class="text-xs font-medium text-white/80">National Capital Region</span>
+                </span>
             </Link>
-        </div>
-        <div class="lg:p-8">
-            <div
-                class="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]"
-            >
-                <div class="flex flex-col space-y-2 text-center">
-                    <h1 class="text-xl font-medium tracking-tight" v-if="title">
-                        {{ title }}
-                    </h1>
-                    <p class="text-sm text-muted-foreground" v-if="description">
-                        {{ description }}
-                    </p>
-                </div>
-                <slot />
+
+            <div>
+                <p class="text-[2.375rem] leading-[1.15] font-extrabold xl:text-[2.875rem]">Online Training<br />Registration System</p>
+                <p class="mt-4 max-w-[26rem] leading-relaxed text-white/90">
+                    The administrative portal for managing CSC NCR trainings, participant registrations, payments, and
+                    certificate issuance across field offices.
+                </p>
+                <ul class="mt-9 flex flex-col gap-3.5 text-[0.9375rem] font-semibold">
+                    <li v-for="feature in features" :key="feature.text" class="flex items-center gap-3">
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                            <component :is="feature.icon" class="size-4" aria-hidden="true" />
+                        </span>
+                        {{ feature.text }}
+                    </li>
+                </ul>
             </div>
-        </div>
+
+            <p class="text-xs text-white/75">
+                &copy; {{ new Date().getFullYear() }} Civil Service Commission &mdash; NCR. All rights reserved.
+            </p>
+        </aside>
+
+        <main class="flex min-w-0 flex-1 items-center justify-center px-6 py-10 sm:px-11">
+            <div class="w-full max-w-[380px]">
+                <Link :href="home()" class="mb-7 flex items-center gap-3 lg:hidden">
+                    <img :src="sealUrl" alt="" width="44" height="44" class="size-11" />
+                    <span class="text-sm leading-tight font-semibold">Civil Service Commission<br />National Capital Region</span>
+                </Link>
+                <h1 class="text-[1.75rem] leading-tight font-bold">{{ title }}</h1>
+                <p class="mt-2 mb-8 text-[0.9375rem] text-muted-foreground">{{ description }}</p>
+                <slot />
+                <p class="mt-8 text-center text-xs text-muted-foreground">CSC NCR &middot; Online Training Registration System</p>
+            </div>
+        </main>
     </div>
 </template>

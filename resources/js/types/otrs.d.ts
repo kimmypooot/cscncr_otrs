@@ -14,7 +14,7 @@ export interface RegisterEntry {
     level: string | null;
     mode: string | null;
     location: string | null;
-    /** Pre-formatted, e.g. "2–5 March 2026". Built server-side so one rule governs it. */
+    /** Pre-formatted, e.g. "March 02-05, 2026". Built server-side so one rule governs it. */
     date_range: string;
     start_date: string | null;
     deadline: string | null;
@@ -22,7 +22,7 @@ export interface RegisterEntry {
     /** Null when there is no deadline, or it has already passed. */
     days_until_deadline: number | null;
     registration_closed: boolean;
-    /** Display text, e.g. "₱3,200" or "No fee". The column is a VARCHAR, not a number. */
+    /** Display text, e.g. "₱3,200" or "Free". The column is a VARCHAR, not a number. */
     fee_label: string;
     slots: number | null;
     /** Where the programme is in its own cycle, e.g. "Ongoing Registration". */

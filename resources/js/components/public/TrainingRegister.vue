@@ -1,149 +1,152 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { ArrowRight, CircleCheck, CircleX, Info } from '@lucide/vue';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { create as registrationCreate } from '@/routes/registration';
 import type { RegisterEntry } from '@/types/otrs';
 
-const props = withDefaults(
-    defineProps<{
-        entries: RegisterEntry[];
-        /** Show at most this many. Omit for all of them. */
-        limit?: number | null;
-    }>(),
-    { limit: null },
-);
-
-const visible = computed(() =>
-    props.limit === null ? props.entries : props.entries.slice(0, props.limit),
-);
-
 /**
- * The deadline is the only thing on this page that gets the urgent red, and
- * only inside the last fortnight. Everything further out is stated plainly —
- * if every date shouted, none of them would.
+ * The legacy training table, with the same columns and the same "Training
+ * Details" window before the form. On a phone each training is a card, where
+ * the legacy table had to be swiped sideways.
  */
-const deadlineIsNear = (entry: RegisterEntry) =>
-    entry.days_until_deadline !== null && entry.days_until_deadline <= 14;
+defineProps<{ entries: RegisterEntry[] }>();
 
-const deadlineText = (entry: RegisterEntry) => {
-    if (entry.registration_closed) {
-        return 'Registration closed';
-    }
+const chosen = ref<RegisterEntry | null>(null);
 
-    if (entry.days_until_deadline === null) {
-        return entry.deadline_label ?? 'No closing date';
-    }
+const isFull = (entry: RegisterEntry) => (entry.slots ?? 0) <= 0;
 
-    if (entry.days_until_deadline === 0) {
-        return 'Closes today';
-    }
+/** Red only inside the last fortnight: if every date shouted, none would. */
+const isNear = (entry: RegisterEntry) => entry.days_until_deadline !== null && entry.days_until_deadline <= 14;
 
-    if (entry.days_until_deadline === 1) {
-        return 'Closes tomorrow';
-    }
+function deadlineText(entry: RegisterEntry): string {
+    const days = entry.days_until_deadline;
 
-    if (entry.days_until_deadline <= 14) {
-        return `Closes in ${entry.days_until_deadline} days`;
-    }
+    if (entry.registration_closed) return 'Registration closed';
+    if (days === null) return '';
+    if (days === 0) return 'Registration closes today';
+    if (days === 1) return 'Registration closes tomorrow';
 
-    return `Closes ${entry.deadline_label}`;
-};
+    return days <= 14 ? `Registration closes in ${days} days` : `Register until ${entry.deadline_label}`;
+}
+
+const details = (entry: RegisterEntry): [string, string | number | null][] => [
+    ['Date', entry.date_range],
+    ['Venue', entry.location],
+    ['Mode', entry.mode],
+    ['Fee', entry.fee_label],
+    ['Registration Deadline', entry.deadline_label],
+    ['Target Participants', entry.target],
+    ['Curriculum', entry.level],
+    ['Available Slots', entry.slots],
+    ['Description', entry.description],
+];
+
+const buttonClass =
+    'inline-flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-2 text-[0.875rem] font-medium';
 </script>
 
 <template>
-    <!--
-        Empty is a real, ordinary state here: the division runs programmes in
-        cycles, and between them nothing is open. So this says what is true and
-        what to do about it, rather than apologising or showing a shrug icon.
-    -->
-    <div
-        v-if="entries.length === 0"
-        class="border border-rule bg-white px-6 py-10 text-center"
-    >
-        <p class="font-serif text-[1.125rem] text-ink">
-            No trainings are open for registration right now
-        </p>
-        <p class="mx-auto mt-2.5 max-w-[52ch] text-[0.9375rem] leading-relaxed text-ink/65">
-            The division publishes each batch as it opens. If you are waiting on a
-            specific course, the Human Resource Division can tell you when the next
-            run is scheduled.
+    <div v-if="entries.length === 0" class="rounded-lg border border-rule bg-white px-6 py-12 text-center shadow-sm">
+        <p class="text-[1.125rem] font-semibold text-seal">No trainings are open for registration right now</p>
+        <p class="mx-auto mt-2 max-w-[52ch] text-[0.9375rem] leading-relaxed text-ink/70">
+            Please check back soon, or see the Training Calendar for the upcoming schedule.
         </p>
     </div>
 
-    <ul v-else class="divide-y divide-rule border-y border-rule">
-        <li v-for="entry in visible" :key="entry.id" class="py-5 first:pt-4 last:pb-4">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
-                <div class="min-w-0">
-                    <h3 class="font-serif text-[1.0625rem] leading-snug font-600 text-ink">
-                        {{ entry.name }}
-                    </h3>
+    <template v-else>
+        <div class="hidden overflow-x-auto rounded-lg border border-rule bg-white shadow-sm lg:block">
+            <table class="w-full border-collapse text-[0.9375rem]">
+                <thead class="bg-seal text-white">
+                    <tr>
+                        <th
+                            v-for="heading in ['#', 'Name of Training', 'Date', 'Venue', 'Mode', 'Reg Fee', 'Curriculum Area', 'Slots', 'Action']"
+                            :key="heading"
+                            scope="col"
+                            class="px-3 py-3 text-center text-[0.875rem] font-semibold"
+                        >
+                            {{ heading }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="(entry, i) in entries"
+                        :key="entry.id"
+                        class="border-t border-rule transition-colors"
+                        :class="isFull(entry) ? 'bg-red-50' : 'even:bg-wash hover:bg-blue-50'"
+                    >
+                        <td class="px-3 py-3 text-center tabular-nums">{{ i + 1 }}</td>
+                        <td class="px-3 py-3 font-medium">{{ entry.name }}</td>
+                        <td class="px-3 py-3">
+                            {{ entry.date_range }}
+                            <span class="block text-[0.8125rem]" :class="isNear(entry) ? 'font-semibold text-urgent' : 'text-ink/65'">
+                                {{ deadlineText(entry) }}
+                            </span>
+                        </td>
+                        <td class="px-3 py-3">{{ entry.location }}</td>
+                        <td class="px-3 py-3 text-center">{{ entry.mode }}</td>
+                        <td class="px-3 py-3 text-center tabular-nums">{{ entry.fee_label }}</td>
+                        <td class="px-3 py-3">{{ entry.level }}</td>
+                        <td class="px-3 py-3 text-center tabular-nums">{{ entry.slots }}</td>
+                        <td class="w-36 px-3 py-3">
+                            <span v-if="isFull(entry) || entry.registration_closed" :class="buttonClass" class="bg-slate-200 text-slate-700">
+                                <CircleX class="size-4" aria-hidden="true" /> {{ isFull(entry) ? 'Full' : 'Closed' }}
+                            </span>
+                            <button v-else type="button" :class="buttonClass" class="public-button" @click="chosen = entry">
+                                <CircleCheck class="size-4" aria-hidden="true" /> Register
+                                <span class="sr-only">for {{ entry.name }}</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-                    <!--
-                        Training facts read as a line of record, each labelled by
-                        position rather than by a caps header above it.
-                    -->
-                    <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[0.875rem] text-ink/65">
-                        <div class="flex gap-1.5">
-                            <dt class="sr-only">Dates</dt>
-                            <dd class="tabular-nums">{{ entry.date_range }}</dd>
-                        </div>
-                        <div v-if="entry.mode" class="flex gap-1.5">
-                            <dt class="sr-only">Mode</dt>
-                            <dd>{{ entry.mode }}</dd>
-                        </div>
-                        <div v-if="entry.level" class="flex gap-1.5">
-                            <dt class="sr-only">Track</dt>
-                            <dd>{{ entry.level }}</dd>
-                        </div>
-                        <div class="flex gap-1.5">
-                            <dt class="sr-only">Fee</dt>
-                            <dd class="tabular-nums">{{ entry.fee_label }}</dd>
-                        </div>
-                        <div v-if="entry.slots" class="flex gap-1.5">
-                            <dt class="sr-only">Slots</dt>
-                            <dd class="tabular-nums">{{ entry.slots }} slots</dd>
+        <ul class="flex flex-col gap-4 lg:hidden">
+            <li v-for="entry in entries" :key="entry.id" class="rounded-lg border border-t-4 border-rule border-t-seal bg-white p-5 shadow-sm">
+                <h3 class="text-[1.0625rem] leading-snug font-semibold text-seal">{{ entry.name }}</h3>
+                <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[0.9375rem]">
+                    <template v-for="[label, value] in details(entry).slice(0, 4)" :key="label">
+                        <dt class="text-ink/65">{{ label }}</dt>
+                        <dd>{{ value }}</dd>
+                    </template>
+                    <dt class="text-ink/65">Slots</dt>
+                    <dd>{{ entry.slots }}</dd>
+                </dl>
+                <p class="mt-3 text-[0.875rem]" :class="isNear(entry) ? 'font-semibold text-urgent' : 'text-ink/65'">{{ deadlineText(entry) }}</p>
+                <span v-if="isFull(entry) || entry.registration_closed" :class="buttonClass" class="mt-3 bg-slate-200 text-slate-700">
+                    {{ isFull(entry) ? 'Full' : 'Closed' }}
+                </span>
+                <button v-else type="button" :class="buttonClass" class="public-button mt-3" @click="chosen = entry">
+                    <CircleCheck class="size-4" aria-hidden="true" /> Register
+                    <span class="sr-only">for {{ entry.name }}</span>
+                </button>
+            </li>
+        </ul>
+
+        <Dialog :open="chosen !== null" @update:open="(v) => !v && (chosen = null)">
+            <DialogContent class="public-site flex max-h-[88vh] flex-col gap-0 border-rule bg-white p-0 text-ink sm:max-w-3xl">
+                <DialogTitle class="flex items-center gap-2 border-b border-rule bg-wash px-6 py-4 text-[1.0625rem] font-semibold">
+                    <Info class="size-5 text-seal" aria-hidden="true" /> Training Details
+                </DialogTitle>
+                <div v-if="chosen" class="overflow-y-auto px-6 py-5">
+                    <DialogDescription class="text-[1.125rem] font-semibold text-seal">{{ chosen.name }}</DialogDescription>
+                    <dl class="mt-3 text-[0.9375rem]">
+                        <div v-for="[label, value] in details(chosen)" :key="label" class="grid gap-x-4 border-t border-rule py-2.5 sm:grid-cols-[11rem_1fr]">
+                            <dt class="text-ink/65">{{ label }}</dt>
+                            <dd class="whitespace-pre-line">{{ value || '—' }}</dd>
                         </div>
                     </dl>
-
-                    <p
-                        v-if="entry.target"
-                        class="mt-2 max-w-[70ch] text-[0.875rem] leading-relaxed text-ink/55"
-                    >
-                        For {{ entry.target }}
-                    </p>
                 </div>
-
-                <div class="shrink-0 sm:text-right">
-                    <p
-                        class="text-[0.875rem] tabular-nums"
-                        :class="
-                            entry.registration_closed
-                                ? 'text-ink/45'
-                                : deadlineIsNear(entry)
-                                  ? 'font-600 text-urgent'
-                                  : 'text-ink/70'
-                        "
-                    >
-                        {{ deadlineText(entry) }}
-                    </p>
-                    <p v-if="entry.cycle" class="mt-1 text-[0.8125rem] text-ink/50">
-                        {{ entry.cycle }}
-                    </p>
-
-                    <!-- The action that makes the register useful rather than
-                         merely informative. Absent once the closing date has
-                         passed, so it never promises something the server will
-                         refuse. -->
-                    <p v-if="!entry.registration_closed" class="mt-2.5">
-                        <Link
-                            :href="registrationCreate(entry.id)"
-                            class="inline-block border border-seal px-3 py-1.5 text-[0.875rem] text-seal transition-colors hover:bg-seal hover:text-white focus-visible:ring-2 focus-visible:ring-seal/30 focus-visible:outline-none"
-                        >
-                            Register
-                        </Link>
-                    </p>
+                <div class="flex flex-wrap justify-end gap-2 border-t border-rule px-6 py-4">
+                    <button type="button" class="rounded-md border border-rule px-4 py-2 text-[0.9375rem] hover:bg-wash" @click="chosen = null">Close</button>
+                    <Link v-if="chosen" :href="registrationCreate(chosen.id)" class="public-button inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-[0.9375rem] font-medium">
+                        Proceed to Registration <ArrowRight class="size-4" aria-hidden="true" />
+                    </Link>
                 </div>
-            </div>
-        </li>
-    </ul>
+            </DialogContent>
+        </Dialog>
+    </template>
 </template>

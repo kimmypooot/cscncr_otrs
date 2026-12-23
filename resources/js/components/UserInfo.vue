@@ -29,9 +29,9 @@ const showAvatar = computed(
         </AvatarFallback>
     </Avatar>
 
-    <div class="grid flex-1 text-left text-sm leading-tight">
-        <span class="truncate font-medium">{{ user.name }}</span>
-        <span v-if="showEmail" class="truncate text-xs text-muted-foreground">{{
+    <div class="grid min-w-0 flex-1 text-left text-[0.8125rem] leading-tight">
+        <span class="font-medium wrap-anywhere">{{ user.name }}</span>
+        <span v-if="showEmail" class="text-xs wrap-anywhere text-muted-foreground">{{
             user.email
         }}</span>
     </div>

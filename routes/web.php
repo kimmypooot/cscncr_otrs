@@ -7,6 +7,7 @@ use App\Http\Controllers\ManageParticipantsController;
 use App\Http\Controllers\ParticipantBulkController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ParticipantNoticeController;
+use App\Http\Controllers\ProofOfPaymentController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\TrainingProgrammeController;
@@ -50,6 +51,17 @@ Route::middleware('maintenance')->group(function () {
         ->name('registration.store');
     Route::get('registration/confirmed', [RegistrationController::class, 'confirmed'])
         ->name('registration.confirmed');
+
+    /*
+     * Proof of payment, found by registered email. Not linked from anywhere
+     * yet: participants still use the legacy page until HRD agrees to switch.
+     */
+    Route::middleware(App\Http\Middleware\NoIndex::class)->group(function () {
+        Route::get('proof-of-payment', [ProofOfPaymentController::class, 'create'])->name('proof-of-payment.create');
+        Route::post('proof-of-payment', [ProofOfPaymentController::class, 'store'])
+            ->middleware('throttle:20,5')
+            ->name('proof-of-payment.store');
+    });
 });
 
 Route::middleware(['auth'])->group(function () {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageBanner from '@/components/public/PageBanner.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { create as submitDocument } from '@/routes/document-submission';
 
@@ -33,15 +34,17 @@ defineProps<{
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <div class="mx-auto max-w-2xl px-5 py-14">
+    <PageBanner
+        eyebrow="Human Resource Division"
+        :title="submission ? 'Submitted for HRD review' : 'Nothing to show here'"
+    />
+    <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
+      <div class="public-card">
         <template v-if="submission">
             <p class="text-[0.8125rem] tracking-wide text-ink/50 uppercase">
                 {{ submission.workflow === 'uploaded' ? 'Signed copy attached' : 'Entry recorded' }}
             </p>
 
-            <h1 class="mt-2 font-serif text-[2rem] leading-tight font-600 text-ink">
-                Submitted for HRD review
-            </h1>
 
             <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">
                 The Human Resource Division will review this entry and activate it.
@@ -53,13 +56,13 @@ defineProps<{
                 <dl class="flex flex-1 flex-col gap-4 text-[0.9375rem]">
                     <div>
                         <dt class="text-[0.8125rem] text-ink/55">Series number</dt>
-                        <dd class="mt-0.5 font-serif text-[1.0625rem] font-600 text-ink">
+                        <dd class="mt-0.5 text-[1.0625rem] font-semibold text-ink">
                             {{ submission.series_label ?? '—' }}
                         </dd>
                     </div>
                     <div>
                         <dt class="text-[0.8125rem] text-ink/55">Verification code</dt>
-                        <dd class="mt-0.5 font-600 tabular-nums text-ink">
+                        <dd class="mt-0.5 font-semibold tabular-nums text-ink">
                             {{ submission.document_code ?? '—' }}
                         </dd>
                     </div>
@@ -111,9 +114,6 @@ defineProps<{
         </template>
 
         <template v-else>
-            <h1 class="font-serif text-[2rem] leading-tight font-600 text-ink">
-                Nothing to show here
-            </h1>
             <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">
                 This page shows a submission once, immediately after it is made.
             </p>
@@ -126,5 +126,6 @@ defineProps<{
                 </Link>
             </p>
         </template>
+      </div>
     </div>
 </template>

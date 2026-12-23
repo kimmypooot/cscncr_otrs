@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Training;
+use App\Services\RegistrationService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -79,10 +80,10 @@ class PublicSiteController extends Controller
             'level'               => $training->level,
             'mode'                => $training->mode,
             'location'            => $training->location,
-            'date_range'          => $training->dateRange(),
+            'date_range'          => RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
             'start_date'          => $training->start_date?->toDateString(),
             'deadline'            => $training->deadline?->toDateString(),
-            'deadline_label'      => $training->deadline?->format('j F Y'),
+            'deadline_label'      => $training->deadline?->format('F j, Y'),
             'days_until_deadline' => $training->daysUntilDeadline(),
             'registration_closed' => $training->registrationClosed(),
             'fee_label'           => $training->feeLabel(),

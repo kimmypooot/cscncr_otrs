@@ -142,7 +142,7 @@ abstract class TrainingRequest extends FormRequest
             'description' => $validated['description'],
 
             // One canonical spelling, e.g. "3,200". '0' stays '0', which
-            // Training::feeLabel() renders as "No fee".
+            // Training::feeLabel() renders as "Free".
             'fee' => number_format((int) $validated['fee']),
 
             // Stored as the legacy flag, not a boolean: the column is

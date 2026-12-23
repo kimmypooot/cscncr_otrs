@@ -269,7 +269,7 @@ class Training extends Model
         $fee = trim((string) $this->fee);
 
         if ($fee === '' || $fee === '0' || $fee === '.') {
-            return 'No fee';
+            return 'Free';
         }
 
         return '₱' . $fee;

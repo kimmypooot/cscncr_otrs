@@ -36,17 +36,10 @@
 
         @fonts
 
-        {{--
-            Source Serif 4 (headings) and Source Sans 3 (body, data). One
-            superfamily, two clearly distinct roles: the serif is low-contrast
-            and sturdy, so it reads as an official publication rather than a
-            display face, and the sans holds up in the dense register tables.
-            Both carry real fallback stacks.
-        --}}
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link
-            href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
             rel="stylesheet"
         >
 

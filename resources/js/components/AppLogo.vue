@@ -5,7 +5,7 @@ import { sealUrl } from '@/lib/seal';
 <template>
     <img :src="sealUrl" alt="" class="size-8 shrink-0" width="32" height="32" />
     <div class="ml-1 grid flex-1 text-left leading-tight">
-        <span class="truncate text-sm font-bold text-white">CSC NCR</span>
-        <span class="truncate text-xs">Training Registration</span>
+        <span class="text-[0.8125rem] font-bold text-white">CSC NCR</span>
+        <span class="text-[0.6875rem]">Training Registration</span>
     </div>
 </template>

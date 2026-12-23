@@ -272,7 +272,7 @@ class CertificateService
     }
 
     /** "2026-03-02_to_2026-03-04", or just the start date — the legacy rule. */
-    private function dateFolderFor(Participant $participant): string
+    public static function dateFolderFor(Participant $participant): string
     {
         $start = $participant->training_start_date?->toDateString() ?? '';
         $end = $participant->training_end_date?->toDateString() ?? '';
@@ -316,7 +316,7 @@ class CertificateService
      *    writeTargetForCertificate() does not check on the way in — and a file
      *    written outside the base is already the incident.
      */
-    private static function safeSegment(string $value): string
+    public static function safeSegment(string $value): string
     {
         $value = htmlspecialchars_decode($value, ENT_QUOTES);
         $value = (string) preg_replace('#[\\\\/:*?"<>|]#', '-', $value);

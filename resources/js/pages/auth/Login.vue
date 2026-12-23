@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { Lock, LogIn, User } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -57,31 +58,39 @@ defineProps<{
         <div class="grid gap-6">
             <div class="grid gap-2">
                 <Label for="username">Username</Label>
-                <Input
-                    id="username"
-                    type="text"
-                    name="username"
-                    required
-                    v-focus
-                    :tabindex="1"
-                    autocapitalize="none"
-                    autocomplete="username"
-                    spellcheck="false"
-                    placeholder="Enter your username"
-                />
+                <div class="relative">
+                    <User class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                        id="username"
+                        type="text"
+                        name="username"
+                        required
+                        v-focus
+                        :tabindex="1"
+                        class="pl-10"
+                        autocapitalize="none"
+                        autocomplete="username"
+                        spellcheck="false"
+                        placeholder="Enter your username"
+                    />
+                </div>
                 <InputError :message="errors.username" />
             </div>
 
             <div class="grid gap-2">
                 <Label for="password">Password</Label>
-                <PasswordInput
-                    id="password"
-                    name="password"
-                    required
-                    :tabindex="2"
-                    autocomplete="current-password"
-                    placeholder="Enter your password"
-                />
+                <div class="relative">
+                    <Lock class="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <PasswordInput
+                        id="password"
+                        name="password"
+                        required
+                        :tabindex="2"
+                        class="pl-10"
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                    />
+                </div>
                 <InputError :message="errors.password" />
             </div>
 
@@ -93,6 +102,7 @@ defineProps<{
                 data-test="login-button"
             >
                 <Spinner v-if="processing" />
+                <LogIn v-else class="size-4" />
                 Log In
             </Button>
         </div>

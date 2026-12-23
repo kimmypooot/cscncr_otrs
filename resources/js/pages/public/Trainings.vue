@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageBanner from '@/components/public/PageBanner.vue';
 import { computed, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import TrainingRegister from '@/components/public/TrainingRegister.vue';
@@ -56,36 +57,30 @@ const toggle = (facet: keyof typeof facets, value: string) => {
 <template>
     <Head title="CSC NCR Offered Trainings" />
 
-    <div class="mx-auto max-w-5xl px-5 py-12">
-        <h1 class="font-serif text-[2rem] leading-tight font-600 text-ink">
-            CSC NCR Offered Trainings
-        </h1>
-        <p class="mt-3 max-w-[62ch] text-[1rem] leading-relaxed text-ink/70">
-            Every Learning and Development training currently published by the Human
-            Resource Division.
-        </p>
+    <PageBanner title="CSC NCR Offered Trainings" eyebrow="Learning and Development" />
 
-        <div class="mt-9 border-y border-rule py-4">
+    <div class="mx-auto max-w-6xl px-5 pt-4 pb-16">
+        <div class="rounded-lg border border-rule bg-white p-5 shadow-sm">
             <label class="block">
                 <span class="sr-only">Search trainings</span>
                 <input
                     v-model="search"
                     type="search"
                     placeholder="Search by name, eligibility or description"
-                    class="w-full border border-rule bg-white px-3.5 py-2.5 text-[0.9375rem] text-ink placeholder:text-ink/40 focus:border-seal focus:ring-2 focus:ring-seal/20 focus:outline-none"
+                    class="w-full rounded-md border border-rule bg-white px-3.5 py-2.5 text-[0.9375rem] text-ink placeholder:text-ink/40 focus:border-seal focus:ring-2 focus:ring-seal/20 focus:outline-none"
                 />
             </label>
 
             <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-8">
                 <fieldset v-if="filters.levels.length" class="min-w-0">
-                    <legend class="mb-1.5 text-[0.8125rem] text-ink/50">Track</legend>
+                    <legend class="mb-1.5 text-[0.8125rem] text-ink/50">Curriculum Area</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
                             v-for="value in filters.levels"
                             :key="value"
                             type="button"
                             :aria-pressed="level === value"
-                            class="border px-2.5 py-1 text-[0.8125rem] transition-colors focus-visible:ring-2 focus-visible:ring-seal/30 focus-visible:outline-none"
+                            class="rounded-full border px-3 py-1 text-[0.8125rem] transition-colors focus-visible:ring-2 focus-visible:ring-seal/30 focus-visible:outline-none"
                             :class="
                                 level === value
                                     ? 'border-seal bg-seal text-white'
@@ -107,7 +102,7 @@ const toggle = (facet: keyof typeof facets, value: string) => {
                             :key="value"
                             type="button"
                             :aria-pressed="mode === value"
-                            class="border px-2.5 py-1 text-[0.8125rem] transition-colors focus-visible:ring-2 focus-visible:ring-seal/30 focus-visible:outline-none"
+                            class="rounded-full border px-3 py-1 text-[0.8125rem] transition-colors focus-visible:ring-2 focus-visible:ring-seal/30 focus-visible:outline-none"
                             :class="
                                 mode === value
                                     ? 'border-seal bg-seal text-white'
@@ -148,11 +143,11 @@ const toggle = (facet: keyof typeof facets, value: string) => {
             <!-- No match under filters is a different situation from nothing published. -->
             <div
                 v-if="register.length > 0 && filtered.length === 0"
-                class="border border-rule bg-white px-6 py-10 text-center"
+                class="rounded-lg border border-rule bg-white px-6 py-10 text-center"
             >
-                <p class="font-serif text-[1.125rem] text-ink">No trainings match</p>
+                <p class="text-[1.125rem] text-ink">No trainings match</p>
                 <p class="mt-2 text-[0.9375rem] text-ink/65">
-                    Try a different track or mode, or clear the filters to see everything.
+                    Try a different curriculum area or mode, or clear the filters to see everything.
                 </p>
             </div>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageBanner from '@/components/public/PageBanner.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import {
@@ -168,23 +169,17 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <div class="mx-auto max-w-2xl px-5 py-12">
-        <p class="text-[0.8125rem] tracking-wide text-ink/50 uppercase">
-            Human Resource Division
-        </p>
-        <h1 class="mt-2 font-serif text-[1.875rem] leading-tight font-600 text-ink">
-            Submit a document entry
-        </h1>
-        <p class="mt-3 text-[1.0625rem] leading-relaxed text-ink/75">
-            For CSC NCR divisions and field offices recording an outgoing document
-            in the HRD control log. Every submission is reviewed by HRD before it
-            becomes a verifiable record.
-        </p>
+    <PageBanner title="Submit a document entry" eyebrow="Human Resource Division">
+        For CSC NCR divisions and field offices recording an outgoing document in the HRD control log. Every
+        submission is reviewed by HRD before it becomes a verifiable record.
+    </PageBanner>
 
+    <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
+      <div class="public-card">
         <!-- No passphrase configured: say so plainly rather than letting every
              submission fail as an invalid code. -->
         <div v-if="closed" class="mt-9 border-y border-rule py-7">
-            <h2 class="font-serif text-[1.125rem] font-600 text-ink">
+            <h2 class="text-[1.125rem] font-semibold text-ink">
                 This form is not currently open
             </h2>
             <p class="mt-2 text-[0.9375rem] leading-relaxed text-ink/75">
@@ -202,14 +197,14 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                     class="flex h-full flex-col items-start gap-2 border border-rule bg-white px-5 py-5 text-left transition-colors hover:border-seal focus-visible:border-seal focus-visible:outline-none"
                     @click="workflow = 'encode'"
                 >
-                    <span class="font-serif text-[1.0625rem] font-600 text-ink">
+                    <span class="text-[1.0625rem] font-semibold text-ink">
                         Encode a document
                     </span>
                     <span class="flex-1 text-[0.875rem] leading-relaxed text-ink/70">
                         Record a new document's details. HRD's log assigns the next
                         series number for you.
                     </span>
-                    <span class="text-[0.8125rem] font-600 text-seal">Start →</span>
+                    <span class="text-[0.8125rem] font-semibold text-seal">Start →</span>
                 </button>
 
                 <button
@@ -217,14 +212,14 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                     class="flex h-full flex-col items-start gap-2 border border-rule bg-white px-5 py-5 text-left transition-colors hover:border-seal focus-visible:border-seal focus-visible:outline-none"
                     @click="workflow = 'upload'"
                 >
-                    <span class="font-serif text-[1.0625rem] font-600 text-ink">
+                    <span class="text-[1.0625rem] font-semibold text-ink">
                         Upload a signed copy
                     </span>
                     <span class="flex-1 text-[0.875rem] leading-relaxed text-ink/70">
                         Attach the signed file to a document you already encoded.
                         Nothing to retype.
                     </span>
-                    <span class="text-[0.8125rem] font-600 text-seal">Start →</span>
+                    <span class="text-[0.8125rem] font-semibold text-seal">Start →</span>
                 </button>
             </div>
 
@@ -243,7 +238,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                     class="mt-6 border border-urgent/40 bg-white px-5 py-4"
                     role="alert"
                 >
-                    <p class="font-600 text-[0.9375rem] text-urgent">
+                    <p class="font-semibold text-[0.9375rem] text-urgent">
                         This entry could not be submitted
                     </p>
                     <ul class="mt-2 flex list-disc flex-col gap-1 pl-5 text-[0.875rem] text-ink/75">
@@ -254,7 +249,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 </div>
 
                 <fieldset class="mt-7 border-t border-rule pt-6">
-                    <legend class="font-serif text-[1.125rem] font-600 text-ink">
+                    <legend class="text-[1.125rem] font-semibold text-ink">
                         Access
                     </legend>
 
@@ -276,7 +271,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 </fieldset>
 
                 <fieldset class="mt-9 border-t border-rule pt-6">
-                    <legend class="font-serif text-[1.125rem] font-600 text-ink">
+                    <legend class="text-[1.125rem] font-semibold text-ink">
                         The document
                     </legend>
 
@@ -350,7 +345,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 </fieldset>
 
                 <fieldset class="mt-9 border-t border-rule pt-6">
-                    <legend class="font-serif text-[1.125rem] font-600 text-ink">
+                    <legend class="text-[1.125rem] font-semibold text-ink">
                         Submitted by
                     </legend>
 
@@ -393,7 +388,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 <div class="mt-9 flex items-center gap-4 border-t border-rule pt-6">
                     <button
                         type="submit"
-                        class="bg-seal px-5 py-2.5 text-[0.9375rem] text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
+                        class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
                         :disabled="encodeForm.processing"
                     >
                         {{ encodeForm.processing ? 'Submitting…' : 'Submit for review' }}
@@ -416,7 +411,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
 
                 <form novalidate @submit.prevent="findEntry">
                     <fieldset class="mt-7 border-t border-rule pt-6">
-                        <legend class="font-serif text-[1.125rem] font-600 text-ink">
+                        <legend class="text-[1.125rem] font-semibold text-ink">
                             Find your entry
                         </legend>
                         <p class="mt-2 text-[0.9375rem] leading-relaxed text-ink/70">
@@ -482,7 +477,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
 
                 <form v-if="matches.length" novalidate @submit.prevent="submitFile">
                     <fieldset class="mt-9 border-t border-rule pt-6">
-                        <legend class="font-serif text-[1.125rem] font-600 text-ink">
+                        <legend class="text-[1.125rem] font-semibold text-ink">
                             {{ matches.length > 1 ? 'Which entry?' : 'Your entry' }}
                         </legend>
 
@@ -509,7 +504,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                     class="mt-1 size-4 shrink-0 accent-[#010483]"
                                 />
                                 <span class="flex flex-col gap-1">
-                                    <span class="font-serif text-[1rem] font-600 text-ink">
+                                    <span class="text-[1rem] font-semibold text-ink">
                                         {{ match.series_label }}
                                     </span>
                                     <span class="text-[0.875rem] text-ink/75">
@@ -554,7 +549,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         <div class="mt-7 flex items-center gap-4 border-t border-rule pt-6">
                             <button
                                 type="submit"
-                                class="bg-seal px-5 py-2.5 text-[0.9375rem] text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
+                                class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
                                 :disabled="fileForm.processing || !selectedMatch || !fileForm.document_file"
                             >
                                 {{ fileForm.processing ? 'Uploading…' : 'Attach signed copy' }}
@@ -567,5 +562,6 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 </form>
             </div>
         </template>
+      </div>
     </div>
 </template>

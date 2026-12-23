@@ -147,7 +147,7 @@ class PublicSiteTest extends TestCase
         ]);
 
         $this->get('/')->assertInertia(fn ($page) => $page
-            ->where('register.0.date_range', '2–5 March 2026'));
+            ->where('register.0.date_range', 'March 02-05, 2026'));
     }
 
     public function test_a_single_day_programme_shows_one_date(): void
@@ -158,7 +158,7 @@ class PublicSiteTest extends TestCase
         ]);
 
         $this->get('/')->assertInertia(fn ($page) => $page
-            ->where('register.0.date_range', '2 March 2026'));
+            ->where('register.0.date_range', 'March 02, 2026'));
     }
 
     public function test_a_range_crossing_months_keeps_both(): void
@@ -169,7 +169,7 @@ class PublicSiteTest extends TestCase
         ]);
 
         $this->get('/')->assertInertia(fn ($page) => $page
-            ->where('register.0.date_range', '30 Mar – 2 Apr 2026'));
+            ->where('register.0.date_range', 'March 30, 2026 - April 02, 2026'));
     }
 
     public function test_fee_is_display_text_and_blank_means_no_fee(): void
@@ -182,7 +182,7 @@ class PublicSiteTest extends TestCase
         Training::query()->delete();
 
         $this->makeTraining(['fee' => '']);
-        $this->get('/')->assertInertia(fn ($page) => $page->where('register.0.fee_label', 'No fee'));
+        $this->get('/')->assertInertia(fn ($page) => $page->where('register.0.fee_label', 'Free'));
     }
 
     public function test_a_past_deadline_reads_as_closed(): void
