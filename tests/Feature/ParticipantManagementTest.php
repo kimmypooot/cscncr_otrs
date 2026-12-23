@@ -41,6 +41,7 @@ class ParticipantManagementTest extends TestCase
         $this->createTrainingsTable();
         $this->createParticipantsTable();
         $this->createExclusiveRegistrationsTable();
+        $this->createCollectingOfficerTable();
 
         Schema::create('audit_log', function (Blueprint $table) {
             $table->bigIncrements('id');
@@ -165,6 +166,7 @@ class ParticipantManagementTest extends TestCase
             'payment' => ['post',   '/payment', ['status' => 'Paid']],
             'delete'  => ['delete', '', []],
             'file'    => ['get',    '/files/proof', []],
+            'proof'   => ['delete', '/proof', []],
         ];
     }
 
@@ -192,6 +194,33 @@ class ParticipantManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('Paid', $mine->refresh()->status);
+    }
+
+    public function test_deleting_a_proof_clears_it_and_records_where_the_file_was(): void
+    {
+        $this->training();
+        $mine = $this->participant(['proof_file' => 'outputs/x/proof.pdf', 'status' => 'Pending']);
+        $this->actingAs($this->fieldOffice('DOH'));
+
+        $this->delete('/participants/' . $mine->id . '/proof')->assertRedirect();
+
+        $this->assertSame(['', 'Pending'], [$mine->refresh()->proof_file, $mine->status]);
+        $this->assertStringContainsString('proof.pdf', $this->audit('PROOF_OF_PAYMENT_DELETED')->before_json);
+
+        $this->delete('/participants/' . $mine->id . '/proof')->assertNotFound();
+    }
+
+    public function test_only_the_participants_own_office_officers_are_offered(): void
+    {
+        $this->training();
+        $mine = $this->participant(['location' => 'HRep']);
+        DB::table('collecting_officer')->insert([
+            ['name' => 'OURS', 'location' => 'HREP', 'position' => ''],
+            ['name' => 'THEIRS', 'location' => 'DOH', 'position' => ''],
+        ]);
+
+        $this->actingAs($this->hrdAdmin())->get('/participants/' . $mine->id)
+            ->assertInertia(fn ($page) => $page->where('officers', ['OURS']));
     }
 
     public function test_an_anonymous_visitor_is_sent_to_sign_in(): void

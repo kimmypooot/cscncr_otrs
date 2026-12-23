@@ -6,6 +6,7 @@ use App\Http\Requests\RecordPaymentRequest;
 use App\Http\Requests\TransferParticipantsRequest;
 use App\Http\Requests\UpdateParticipantRequest;
 use App\Mail\ParticipantNotice;
+use App\Models\CollectingOfficer;
 use App\Models\Participant;
 use App\Models\Training;
 use App\Services\ParticipantService;
@@ -114,6 +115,10 @@ class ParticipantController extends Controller
             ]),
             'files'    => $this->presentFiles($participant),
             'statuses' => Participant::PAYMENT_STATUSES,
+            'officers' => CollectingOfficer::query()
+                ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
+                ->orderBy('name')
+                ->pluck('name'),
         ]);
     }
 
@@ -144,6 +149,15 @@ class ParticipantController extends Controller
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment recorded.']);
+
+        return back();
+    }
+
+    public function destroyProof(Request $request, Participant $participant): RedirectResponse
+    {
+        $this->participants->deleteProof($participant, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'The proof of payment has been deleted.']);
 
         return back();
     }

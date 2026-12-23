@@ -151,6 +151,10 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('participant')
         ->name('participants.payment');
 
+    Route::delete('participants/{participant}/proof', [ParticipantController::class, 'destroyProof'])
+        ->whereNumber('participant')
+        ->name('participants.proof.destroy');
+
     Route::delete('participants/{participant}', [ParticipantController::class, 'destroy'])
         ->whereNumber('participant')
         ->name('participants.destroy');

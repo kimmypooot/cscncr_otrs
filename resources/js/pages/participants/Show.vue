@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
@@ -14,8 +24,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { FileText, FileX } from '@lucide/vue';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { FileText, FileX, Trash2 } from '@lucide/vue';
 import { dashboard } from '@/routes';
+import { destroy as destroyProof } from '@/routes/participants/proof';
 import { file as participantFile, payment as participantPayment } from '@/routes/participants';
 
 interface ParticipantDetail {
@@ -55,6 +67,7 @@ const props = defineProps<{
     participant: ParticipantDetail;
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
+    officers: string[];
 }>();
 
 const payment = useForm({
@@ -66,6 +79,19 @@ const payment = useForm({
 
 function savePayment() {
     payment.post(participantPayment(props.participant.id).url, { preserveScroll: true });
+}
+
+/** The office's officers, plus whoever is already recorded, so saving never drops a name. */
+const officerChoices = computed(() => {
+    const recorded = props.participant.collecting_officer;
+
+    return recorded && !props.officers.includes(recorded) ? [recorded, ...props.officers] : props.officers;
+});
+
+const confirmingProof = ref(false);
+
+function deleteProof() {
+    router.delete(destroyProof(props.participant.id).url, { preserveScroll: true });
 }
 
 /** Rows that are blank are left out rather than shown as empty labels. */
@@ -174,7 +200,12 @@ defineOptions({
 
                         <div class="grid gap-1.5">
                             <Label for="collecting_officer">Collecting Officer</Label>
-                            <Input id="collecting_officer" v-model="payment.collecting_officer" maxlength="64" />
+                            <NativeSelect id="collecting_officer" v-model="payment.collecting_officer" class="w-full">
+                                <NativeSelectOption value="">Select</NativeSelectOption>
+                                <NativeSelectOption v-for="name in officerChoices" :key="name" :value="name">
+                                    {{ name }}
+                                </NativeSelectOption>
+                            </NativeSelect>
                         </div>
 
                         <Button :disabled="payment.processing" @click="savePayment">
@@ -192,7 +223,7 @@ defineOptions({
                             Nothing uploaded yet.
                         </p>
                         <ul v-else class="flex flex-col gap-2">
-                            <li v-for="item in files" :key="item.slot">
+                            <li v-for="item in files" :key="item.slot" class="flex items-center justify-between gap-2">
                                 <a
                                     v-if="item.available"
                                     :href="participantFile({ participant: participant.id, slot: item.slot }).url"
@@ -211,11 +242,36 @@ defineOptions({
                                     <FileX class="size-4" />
                                     {{ item.label }} — missing
                                 </span>
+                                <Button
+                                    v-if="item.slot === 'proof'"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label="Delete Proof of Payment"
+                                    title="Delete Proof of Payment"
+                                    @click="confirmingProof = true"
+                                >
+                                    <Trash2 class="size-3.5" />
+                                </Button>
                             </li>
                         </ul>
                     </CardContent>
                 </Card>
             </div>
         </div>
+
+        <AlertDialog v-model:open="confirmingProof">
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Proof of Payment</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {{ participant.name }} will need to upload it again. The payment status is not changed.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction @click="deleteProof">Yes, delete it!</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </div>
 </template>

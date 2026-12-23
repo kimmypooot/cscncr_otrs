@@ -247,6 +247,26 @@ class ParticipantService
         return $count;
     }
 
+    /** Detaches the proof of payment. The file stays in storage, with its path in the audit entry. */
+    public function deleteProof(Participant $participant, StaffUser $actor): void
+    {
+        $this->assertCanManage($actor, $participant);
+
+        $before = (string) $participant->proof_file;
+        abort_if($before === '', 404, 'No file attached.');
+
+        $participant->forceFill(['proof_file' => ''])->save();
+
+        AuditLog::record(
+            'PROOF_OF_PAYMENT_DELETED',
+            'participant',
+            $participant->id,
+            before: ['proof_file' => $before],
+            after: ['proof_file' => ''],
+            detail: 'Proof of payment deleted for ' . $participant->fullName(),
+        );
+    }
+
     /**
      * Delete a registration.
      *
