@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::middleware('web')->group(__DIR__.'/../routes/passwords.php');
             Route::middleware('web')->group(__DIR__.'/../routes/certificates.php');
+            Route::middleware('web')->group(__DIR__.'/../routes/backups.php');
         },
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
