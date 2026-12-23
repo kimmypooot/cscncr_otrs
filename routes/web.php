@@ -246,7 +246,9 @@ Route::middleware(['auth', 'hrd'])->group(function () {
 | several modules are being ported into web.php concurrently and the import list
 | is the one part of it everybody would otherwise touch.
 */
-Route::prefix('document-submission')->name('document-submission.')->group(function () {
+Route::prefix('document-submission')->name('document-submission.')
+    ->middleware(App\Http\Middleware\NoIndex::class)
+    ->group(function () {
     $controller = \App\Http\Controllers\DocumentSubmissionController::class;
 
     Route::get('/', [$controller, 'create'])

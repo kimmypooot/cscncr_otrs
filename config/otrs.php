@@ -44,6 +44,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | External document submission
+    |--------------------------------------------------------------------------
+    |
+    | A shared passphrase that lets another CSC division submit a document entry
+    | without an HRD account. It is NOT a login — it only keeps the page out of
+    | reach of anyone who does not have the code, which is handed out off-line.
+    |
+    | Defaults to an empty string so the module FAILS CLOSED: with no code
+    | configured the page renders a "not currently open" notice and every
+    | submission is refused. That is the correct posture for an unauthenticated
+    | write endpoint — never open-by-default.
+    |
+    | Every submission is forced to DRAFT regardless, so even a leaked code
+    | cannot put a verifiable record in front of the public; an HRD admin has to
+    | review and activate it first.
+    */
+    'document_encode' => [
+        'access_code' => env('DOCUMENT_ENCODE_ACCESS_CODE', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Secure storage
     |--------------------------------------------------------------------------
     |
