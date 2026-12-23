@@ -13,11 +13,13 @@ use App\Services\AuditLog;
 use App\Services\CertificateService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
+use App\Services\RegistrationService;
 use App\Services\SecureStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -40,6 +42,13 @@ use Throwable;
  */
 class MyTrainingsController extends Controller
 {
+    /** Address => page. */
+    public const SECTIONS = [
+        'trainings'    => 'participant/Trainings',
+        'qr-code'      => 'participant/QrCode',
+        'certificates' => 'participant/Certificates',
+    ];
+
     private const CODE_MINUTES = 10;
 
     /** Trainings the legacy proof of payment page accepts. */
@@ -56,22 +65,65 @@ class MyTrainingsController extends Controller
         $email = $request->session()->get('participant_email');
 
         if ($email === null) {
-            return Inertia::render('public/ParticipantSignIn', [
-                'sentTo' => $request->session()->get('participant_code.email'),
-            ]);
+            return $this->entry($request, creating: false);
         }
 
         if (ParticipantProfile::valuesFor($email) === []) {
             return to_route('my-trainings.profile');
         }
 
-        return Inertia::render('public/MyTrainings', [
-            'email'         => $email,
-            'created'       => (bool) $request->session()->get('created'),
-            'received'      => $request->session()->get('received'),
-            'registrations' => $this->registrations($email)->orderByDesc('id')->get()
-                ->map($this->present(...)),
+        return Inertia::render('participant/Dashboard', [
+            'registrations' => $this->presented($email),
+            'offered'       => Training::query()->published()->orderBy('start_date')->get()
+                ->reject(fn (Training $t) => $t->registrationClosed() || $t->slots <= 0)
+                ->take(5)
+                ->map(fn (Training $t) => [
+                    'id'       => $t->id,
+                    'name'     => $t->name,
+                    'dates'    => RegistrationService::formatTrainingDate($t->start_date?->toDateString(), $t->end_date?->toDateString()),
+                    'deadline' => $t->deadline?->format('F j, Y'),
+                ])->values(),
         ]);
+    }
+
+    /** Create an account: the same emailed code, then the details. */
+    public function register(Request $request): Response|RedirectResponse
+    {
+        return $request->session()->has('participant_email')
+            ? to_route('my-trainings.index')
+            : $this->entry($request, creating: true);
+    }
+
+    private function entry(Request $request, bool $creating): Response
+    {
+        return Inertia::render('public/ParticipantSignIn', [
+            'creating'       => $creating,
+            'sentTo'         => $request->session()->get('participant_code.email'),
+            'registeringFor' => Training::query()->published()
+                ->whereKey($request->session()->get('registering_for'))->value('name'),
+        ]);
+    }
+
+    /** My Trainings, My QR Code and Certificates: the same registrations, each showing its part. */
+    public function section(Request $request, string $section): Response|RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null || ParticipantProfile::valuesFor($email) === []) {
+            return to_route('my-trainings.index');
+        }
+
+        return Inertia::render(self::SECTIONS[$section], [
+            'registrations' => $this->presented($email),
+            'received'      => $request->session()->get('received'),
+            'upload'        => $request->integer('upload') ?: null,
+        ]);
+    }
+
+    /** @return Collection<int,array<string,mixed>> */
+    private function presented(string $email): Collection
+    {
+        return $this->registrations($email)->orderByDesc('id')->get()->map($this->present(...))->toBase();
     }
 
     public function sendCode(Request $request): RedirectResponse
@@ -111,7 +163,7 @@ class MyTrainingsController extends Controller
             }
         });
 
-        return to_route('my-trainings.index');
+        return to_route($request->boolean('creating') ? 'my-trainings.register' : 'my-trainings.index');
     }
 
     public function signIn(Request $request): RedirectResponse
@@ -137,13 +189,23 @@ class MyTrainingsController extends Controller
         $request->session()->forget('participant_code');
         $request->session()->put('participant_email', $pending['email']);
 
-        return to_route('my-trainings.index');
+        return ParticipantProfile::valuesFor($pending['email']) === []
+            ? to_route('my-trainings.profile')
+            : $this->onward($request);
+    }
+
+    /** Back to the training they were registering for, if any. */
+    private function onward(Request $request): RedirectResponse
+    {
+        $training = $request->session()->pull('registering_for');
+
+        return $training === null ? to_route('my-trainings.index') : to_route('registration.create', $training);
     }
 
     /** Signs out, or goes back to entering a different email address. */
     public function signOut(Request $request): RedirectResponse
     {
-        $request->session()->forget(['participant_email', 'participant_code']);
+        $request->session()->forget(['participant_email', 'participant_code', 'registering_for']);
         $request->session()->regenerate();
 
         return to_route('my-trainings.index');
@@ -177,7 +239,7 @@ class MyTrainingsController extends Controller
 
         $this->attach($registration, $request->file('proof_file'));
 
-        return to_route('my-trainings.index')->with('received', $registration->id);
+        return to_route('my-trainings.section', 'trainings')->with('received', $registration->id);
     }
 
     public function profile(Request $request): Response|RedirectResponse
@@ -190,7 +252,7 @@ class MyTrainingsController extends Controller
 
         $values = ParticipantProfile::valuesFor($email);
 
-        return Inertia::render('public/MyProfile', [
+        return Inertia::render('participant/Profile', [
             'email'        => $email,
             'values'       => $values,
             'options'      => RegisterParticipantRequest::options(),
@@ -220,7 +282,7 @@ class MyTrainingsController extends Controller
                 detail: "{$data['lname']}, {$data['fname']} agreed to the Privacy Policy",
             );
 
-            return to_route('my-trainings.index')->with('created', true);
+            return $this->onward($request);
         }
 
         // Trainings not finished yet get the new details; past records stay as they

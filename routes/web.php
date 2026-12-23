@@ -62,11 +62,16 @@ Route::middleware('maintenance')->group(function () {
      */
     Route::middleware(App\Http\Middleware\NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
         Route::get('/', [MyTrainingsController::class, 'index'])->name('index');
+        Route::get('register', [MyTrainingsController::class, 'register'])->name('register');
         Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:20,5')->name('code');
         Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:20,5')->name('sign-in');
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
+        Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:20,5')->name('profile.update');
+        Route::get('{section}', [MyTrainingsController::class, 'section'])
+            ->whereIn('section', array_keys(MyTrainingsController::SECTIONS))
+            ->name('section');
         Route::get('{participant}/files/{file}', [MyTrainingsController::class, 'file'])
             ->whereNumber('participant')
             ->whereIn('file', ['proof', 'certificate', 'qr'])

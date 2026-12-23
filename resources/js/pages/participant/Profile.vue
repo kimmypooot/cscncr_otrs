@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import AccountNav from '@/components/public/AccountNav.vue';
-import PageBanner from '@/components/public/PageBanner.vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
+import { index as dashboard, profile } from '@/routes/my-trainings';
 import { update } from '@/routes/my-trainings/profile';
 
 defineProps<{
@@ -14,22 +13,22 @@ defineProps<{
     nameEditable: boolean;
     saved: boolean;
 }>();
+
+defineOptions({
+    layout: { breadcrumbs: [{ title: 'Dashboard', href: dashboard() }, { title: 'Profile Information', href: profile() }] },
+});
 </script>
 
 <template>
     <Head :title="newAccount ? 'Create Your Account' : 'Profile Information'" />
 
-    <PageBanner :title="newAccount ? 'Create Your Account' : 'Profile Information'" eyebrow="Participant Account">
-        <span class="break-all">Signed in as {{ email }}</span>
-    </PageBanner>
+    <div class="flex flex-1 flex-col gap-4 p-4">
+        <h1 class="text-xl font-semibold tracking-tight">{{ newAccount ? 'Create Your Account' : 'Profile Information' }}</h1>
 
-    <div class="mx-auto flex max-w-5xl flex-col gap-5 px-5 pt-4 pb-16">
-        <AccountNav />
-
-        <p v-if="saved" class="border-l-4 border-seal bg-white px-4 py-3 text-[0.9375rem]" role="status">
+        <p v-if="saved" class="rounded-md bg-success px-4 py-3 text-sm text-success-foreground" role="status">
             Your profile has been updated.
         </p>
-        <p class="text-[0.9375rem] leading-relaxed text-ink/75">
+        <p class="max-w-5xl text-sm leading-relaxed text-muted-foreground">
             <template v-if="newAccount">
                 Please fill in your details to create your account. They will be filled in for you each time you register
                 for a training.
@@ -41,11 +40,11 @@ defineProps<{
             ><template v-else>. To correct your name or email address, please contact the Human Resource Division (HRD).</template>
         </p>
 
-        <div class="public-card">
+        <div class="public-card max-w-5xl text-ink">
             <RegistrationForm
                 profile
                 :new-account="newAccount"
-                :name-editable="nameEditable"
+                :name-locked="!nameEditable"
                 :action="update().url"
                 :options="options"
                 :initial="values"

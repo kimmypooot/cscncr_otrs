@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import PrivacyNotice from '@/components/public/PrivacyNotice.vue';
 import { legacyAsset } from '@/lib/legacy';
 import { ArrowUp, Menu, X } from '@lucide/vue';
 import { home, login } from '@/routes';
@@ -27,7 +28,7 @@ const menu = computed(() => [
         href: isHome.value ? '#trainings' : trainingsIndex().url,
         current: page.component === 'public/Trainings',
     },
-    { label: page.props.auth.isParticipant ? 'My Trainings' : 'Participant Login', href: myTrainings().url, current: ['public/MyTrainings', 'public/MyProfile', 'public/ParticipantSignIn'].includes(page.component) },
+    { label: page.props.auth.participant ? 'My Dashboard' : 'Participant Login', href: myTrainings().url, current: page.component === 'public/ParticipantSignIn' },
     { label: 'Verify a Document', href: verifyAbout().url, current: page.component.startsWith('verify/') },
 ]);
 
@@ -35,7 +36,17 @@ const open = ref(false);
 const scrolled = ref(false);
 const onScroll = () => (scrolled.value = window.scrollY > 100);
 
+const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
+
+/** The legacy counter, which counts each browser session once. Hidden when it cannot be read. */
+const visitors = ref<number | null>(null);
+
 onMounted(() => {
+    fetch('/visitor_counter.php', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then((response) => response.json())
+        .then((data) => (visitors.value = data.success ? data.total : null))
+        .catch(() => {});
+
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 });
@@ -128,9 +139,10 @@ const linkClass = (current?: boolean) => [
             <div class="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-9 text-center">
                 <ul class="flex flex-wrap justify-center gap-x-7 gap-y-2 text-white/85">
                     <li><Link :href="trainingsIndex()" class="hover:text-mint">CSC NCR Offered Trainings</Link></li>
-                    <li><Link :href="myTrainings()" class="hover:text-mint">{{ page.props.auth.isParticipant ? 'My Trainings' : 'Participant Login' }}</Link></li>
+                    <li><Link :href="myTrainings()" class="hover:text-mint">{{ page.props.auth.participant ? 'My Dashboard' : 'Participant Login' }}</Link></li>
                     <li><a href="/proof_payment" class="hover:text-mint">Upload Proof of Payment</a></li>
                     <li><Link :href="verifyAbout()" class="hover:text-mint">Verify a Document</Link></li>
+                    <li><button type="button" class="hover:text-mint" @click="privacy?.open()">Data Privacy Notice</button></li>
                     <li><Link :href="login()" class="hover:text-mint">Staff Login</Link></li>
                 </ul>
                 <div class="border-t border-white/15 pt-5">
@@ -138,6 +150,7 @@ const linkClass = (current?: boolean) => [
                         Copyright &copy; {{ new Date().getFullYear() }} &bull; Civil Service Commission National Capital Region
                     </p>
                     <p class="mt-1 text-white/75">Developed by CSC NCR - Information Technology Group</p>
+                    <p v-if="visitors !== null" class="mt-1 text-white/75">Visitors: {{ visitors.toLocaleString('en-PH') }}</p>
                 </div>
             </div>
         </footer>
@@ -151,5 +164,8 @@ const linkClass = (current?: boolean) => [
         >
             <ArrowUp class="size-5" />
         </button>
+
+        <!-- Not on the document verification page, which collects nothing. -->
+        <PrivacyNotice ref="privacy" :auto="page.component.startsWith('public/')" />
     </div>
 </template>

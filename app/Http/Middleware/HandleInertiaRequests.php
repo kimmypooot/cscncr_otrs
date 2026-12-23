@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ParticipantProfile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -26,6 +27,20 @@ class HandleInertiaRequests extends Middleware
         return parent::version($request);
     }
 
+    /** @return array{name:string,email:string}|null */
+    private function participant(Request $request): ?array
+    {
+        $email = $request->hasSession() ? $request->session()->get('participant_email') : null;
+
+        if ($email === null) {
+            return null;
+        }
+
+        $profile = ParticipantProfile::valuesFor($email);
+
+        return ['name' => trim(($profile['fname'] ?? '') . ' ' . ($profile['lname'] ?? '')), 'email' => $email];
+    }
+
     /**
      * Define the props that are shared by default.
      *
@@ -44,8 +59,7 @@ class HandleInertiaRequests extends Middleware
                 // middleware on the document routes — hiding a link is not a
                 // permission check.
                 'isHrdAdmin' => $request->user()?->isHrdAdmin() ?? false,
-                // Menu wording only: "My Trainings" instead of "Participant Login".
-                'isParticipant' => $request->hasSession() && $request->session()->has('participant_email'),
+                'participant' => $this->participant($request),
             ],
             /*
              * Flashed status messages. Controllers across this app end a write

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Banknote, CalendarDays, CircleCheck, FileText, Info, ZoomIn } from '@lucide/vue';
 import HeroWaves from '@/components/public/HeroWaves.vue';
 import SectionTitle from '@/components/public/SectionTitle.vue';
 import TrainingRegister from '@/components/public/TrainingRegister.vue';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { legacyAsset } from '@/lib/legacy';
+import { index as participantLogin, register as participantRegister } from '@/routes/my-trainings';
 import type { RegisterEntry } from '@/types/otrs';
 
 /**
@@ -23,6 +24,7 @@ const enlarged = ref<(typeof guidelines)[number] | null>(null);
 
 const steps = [
     ['Select a Course:', 'Browse the available trainings in the table above and click "Register".'],
+    ['Log In:', 'Log in with your email address, or create your account if you are new.'],
     ['Fill Details:', 'Complete the digital form with your accurate personal and employment details.'],
     ['Confirmation:', 'Submit your registration and wait for the email confirmation containing your training details.'],
 ];
@@ -58,6 +60,14 @@ const noticeButton = 'inline-flex items-center gap-2 rounded-md px-4 py-2 text-[
                 >
                     Click here to see the CSC NCR Offered Trainings
                 </a>
+                <p class="mt-5 text-[1.0625rem] text-white/85">
+                    <Link v-if="$page.props.auth.participant" :href="participantLogin()" class="font-semibold text-white underline underline-offset-4">Open My Dashboard</Link>
+                    <template v-else>
+                        <Link :href="participantLogin()" class="font-semibold text-white underline underline-offset-4">Log In</Link>
+                        or
+                        <Link :href="participantRegister()" class="font-semibold text-white underline underline-offset-4">Create Your Account</Link>
+                    </template>
+                </p>
             </div>
             <img
                 :src="legacyAsset('assets/img/main-logo.png')"

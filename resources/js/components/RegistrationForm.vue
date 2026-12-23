@@ -22,10 +22,10 @@ const props = defineProps<{
     initial?: Record<string, string | number | null>;
     /** The account's own address, which a registration cannot change. */
     lockedEmail?: string;
-    /** Saving Profile Information instead of registering: no consents, and the name is fixed. */
+    /** Saving Profile Information instead of registering: no consents. */
     profile?: boolean;
-    /** Profile of someone with no registration yet, whose name is still theirs to enter. */
-    nameEditable?: boolean;
+    /** The name belongs to the account; HRD corrects it. */
+    nameLocked?: boolean;
     /** The first save, which creates the account and asks for the privacy consent. */
     newAccount?: boolean;
 }>();
@@ -151,15 +151,15 @@ const fieldClass =
             <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
                 <label class="block sm:col-span-4">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">First Name</span>
-                    <input v-model="form.fname" placeholder="Enter First Name" :class="fieldClass" maxlength="64" required :readonly="profile && !nameEditable" />
+                    <input v-model="form.fname" placeholder="Enter First Name" :class="fieldClass" maxlength="64" required :readonly="nameLocked" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Middle Initial</span>
-                    <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" :readonly="profile && !nameEditable" />
+                    <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" :readonly="nameLocked" />
                 </label>
                 <label class="block sm:col-span-4">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Last Name</span>
-                    <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required :readonly="profile && !nameEditable" />
+                    <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required :readonly="nameLocked" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Age</span>

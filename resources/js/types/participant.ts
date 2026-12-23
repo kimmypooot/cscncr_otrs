@@ -1,0 +1,25 @@
+/** One of the participant's own registrations. See MyTrainingsController::present(). */
+export interface Registration {
+    id: number;
+    name: string;
+    training: string;
+    dates: string | null;
+    upcoming: boolean;
+    mode: string | null;
+    venue: string | null;
+    fee: string | null;
+    status: string;
+    orno: string;
+    ordate: string;
+    statusTraining: string | null;
+    hasProof: boolean;
+    canUpload: boolean;
+    hasCertificate: boolean;
+    /** Null unless the training is face to face. */
+    attendance: { date: string; today: boolean; time: string | null }[] | null;
+}
+
+/** Still owed something by the participant. */
+export const needsProof = (r: Registration) => r.canUpload && !r.hasProof;
+
+export const hasQr = (r: Registration) => r.attendance !== null && r.upcoming;

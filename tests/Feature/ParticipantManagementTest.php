@@ -773,7 +773,7 @@ class ParticipantManagementTest extends TestCase
         $this->post(route('my-trainings.sign-in'), ['code' => $code])->assertSessionHasNoErrors();
 
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page
-            ->component('public/MyTrainings')
+            ->component('participant/Dashboard')
             ->has('registrations', 1)
             ->where('registrations.0.id', $mine->id)
             ->where('registrations.0.canUpload', true));
@@ -786,7 +786,9 @@ class ParticipantManagementTest extends TestCase
     public function test_a_new_participant_creates_an_account_and_registers_with_it(): void
     {
         $this->post(route('my-trainings.code'), ['email' => '😀@example.ph'])->assertSessionHasErrors('email');
-        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('new@example.ph')])->assertSessionHasNoErrors();
+        $training = $this->training(['deadline' => now()->addWeek(), 'start_date' => now()->addWeeks(2), 'end_date' => now()->addWeeks(2)]);
+        $this->get(route('registration.create', $training->id))->assertRedirect(route('my-trainings.index'));
+        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('new@example.ph')])->assertRedirect(route('my-trainings.profile'));
 
         // Nothing else opens until the details are in.
         $this->get(route('my-trainings.index'))->assertRedirect(route('my-trainings.profile'));
@@ -802,13 +804,12 @@ class ParticipantManagementTest extends TestCase
         $save()->assertSessionHasErrors('radioPersonal');
         $save(['radioPersonal' => 'Yes', 'fname' => ''])->assertSessionHasErrors('fname');
         $this->assertDatabaseCount('participant_profiles', 0);
-        $save(['radioPersonal' => 'Yes'])->assertRedirect(route('my-trainings.index'));
+        $save(['radioPersonal' => 'Yes'])->assertRedirect(route('registration.create', $training->id));
         $this->assertNotNull($this->audit('PARTICIPANT_ACCOUNT_CREATED'));
 
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('created', true)->has('registrations', 0));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->has('registrations', 0));
         $save(['fname' => 'NINA'])->assertSessionHasNoErrors(); // Still theirs to correct, and no second consent.
 
-        $training = $this->training();
         $this->get(route('registration.create', $training->id))->assertInertia(fn ($page) => $page
             ->where('account.values.fname', 'NINA')->where('account.values.lname', 'PEÑA'));
 
@@ -912,9 +913,9 @@ class ParticipantManagementTest extends TestCase
         ];
 
         $this->post(route('my-trainings.profile.update'), $profile)->assertRedirect(route('my-trainings.index'));
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('auth.isParticipant', false));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('auth.participant', null));
         $this->signedIn('juan@example.ph');
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.isParticipant', true));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.participant.name', 'JUAN SANTOS'));
         $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', false)->where('nameEditable', false)->where('values.fname', 'JUAN'));
         $this->post(route('my-trainings.profile.update'), ['age' => 5] + $profile)->assertSessionHasErrors('age');
         $this->post(route('my-trainings.profile.update'), $profile)->assertSessionHasNoErrors();
@@ -925,7 +926,7 @@ class ParticipantManagementTest extends TestCase
         $this->assertSame('09170000000', $colleague->refresh()->mobileno);
         $this->assertNotNull($this->audit('PARTICIPANT_UPDATED'));
 
-        $this->get(route('registration.create', $this->training()->id))->assertInertia(fn ($page) => $page
+        $this->get(route('registration.create', $this->training(['deadline' => now()->addWeek(), 'start_date' => now()->addWeeks(2), 'end_date' => now()->addWeeks(2)])->id))->assertInertia(fn ($page) => $page
             ->where('account.email', 'juan@example.ph')
             ->where('account.values.mobileno', '09189999999')
             ->where('account.values.location', 'MANILA'));
@@ -970,6 +971,37 @@ class ParticipantManagementTest extends TestCase
         $this->get($url)->assertNotFound();
         $this->signedIn('juan@example.ph');
         $this->get($qr)->assertNotFound();
+    }
+
+    public function test_the_register_page_keeps_its_place_and_is_skipped_when_logged_in(): void
+    {
+        Mail::fake();
+        $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('creating', true));
+        $this->post(route('my-trainings.code'), ['email' => 'new@example.ph', 'creating' => true])->assertRedirect(route('my-trainings.register'));
+        $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->where('sentTo', 'new@example.ph'));
+
+        $this->signedIn('new@example.ph');
+        $this->get(route('my-trainings.register'))->assertRedirect(route('my-trainings.index'));
+    }
+
+    public function test_every_dashboard_page_needs_a_login_and_shows_only_ones_own(): void
+    {
+        $mine = $this->participant();
+        $this->participant(['email' => 'other@example.ph']);
+        $pages = \App\Http\Controllers\MyTrainingsController::SECTIONS;
+
+        foreach (array_keys($pages) as $section) {
+            $this->get(route('my-trainings.section', $section))->assertRedirect(route('my-trainings.index'));
+        }
+        $this->get(route('my-trainings.offered'))->assertRedirect(route('trainings.index'));
+
+        $this->signedIn('juan@example.ph');
+        foreach ($pages as $section => $component) {
+            $this->get(route('my-trainings.section', $section))->assertInertia(fn ($page) => $page
+                ->component($component)->has('registrations', 1)->where('registrations.0.id', $mine->id));
+        }
+        $this->get(route('my-trainings.offered'))->assertInertia(fn ($page) => $page->component('participant/Offered'));
+        $this->get('/dashboard')->assertRedirect('/login');
     }
 
     public function test_a_participant_opens_only_their_own_files(): void

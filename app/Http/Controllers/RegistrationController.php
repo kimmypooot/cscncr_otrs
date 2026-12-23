@@ -40,14 +40,29 @@ class RegistrationController extends Controller
             ])->toResponse(request())->setStatusCode(404);
         }
 
-        return Inertia::render('public/Register', [
+        if ($training->registrationClosed()) {
+            return Inertia::render('public/RegistrationClosed', [
+                'reason' => 'Registration has closed. The closing date for this training has passed. The Human Resource Division can tell you when the next run is scheduled.',
+            ])->toResponse(request());
+        }
+
+        $email = session('participant_email');
+        $values = $email === null ? [] : ParticipantProfile::valuesFor($email);
+
+        // An account is required. Logging in, or creating one, comes back here.
+        if ($values === []) {
+            session(['registering_for' => $training->id]);
+
+            return to_route('my-trainings.index');
+        }
+
+        return Inertia::render('participant/Register', [
             'training' => [
                 'id'                  => $training->id,
                 'name'                => $training->name,
                 'date_range'          => RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
                 'deadline_label'      => $training->deadline?->format('F j, Y'),
                 'days_until_deadline' => $training->daysUntilDeadline(),
-                'registration_closed' => $training->registrationClosed(),
                 'fee_label'           => $training->feeLabel(),
                 'mode'                => $training->mode,
                 'location'            => $training->location,
@@ -56,15 +71,19 @@ class RegistrationController extends Controller
                 'slots'               => $training->slots,
             ],
             'options' => RegisterParticipantRequest::options(),
-            // Signed in to My Trainings: the form starts filled in.
-            'account' => ($email = session('participant_email')) !== null
-                ? ['email' => $email, 'values' => ParticipantProfile::valuesFor($email)]
-                : null,
+            'account' => ['email' => $email, 'values' => $values],
         ])->toResponse(request());
     }
 
     public function store(RegisterParticipantRequest $request): RedirectResponse
     {
+        $account = session('participant_email');
+        $profile = $account === null ? [] : ParticipantProfile::valuesFor($account);
+
+        if ($profile === []) {
+            return to_route('registration.create', $request->validated('training_id'));
+        }
+
         // Keyed on IP: everyone here is anonymous, so there is no session
         // identity to key on. Generous enough for a shared office NAT, which is
         // how most agencies reach this site.
@@ -78,13 +97,12 @@ class RegistrationController extends Controller
 
         RateLimiter::hit($key, 600);
 
-        $data = $request->validated();
-        $account = session('participant_email');
-
-        if ($account !== null) {
-            // Under any other address it would not appear in this account.
-            $data['email'] = $account;
-        }
+        // People register themselves only, so the email and name are the account's.
+        $data = array_merge(
+            $request->validated(),
+            array_intersect_key($profile, array_flip(ParticipantProfile::NAMES)),
+            ['email' => $account],
+        );
 
         $result = $this->registrations->register($data);
 
@@ -96,9 +114,7 @@ class RegistrationController extends Controller
 
         $participant = $result['participant'];
 
-        if ($account !== null) {
-            ParticipantProfile::store($account, $data);
-        }
+        ParticipantProfile::store($account, $data);
 
         // Delivery failure must never undo a successful registration — the slot
         // is already reserved and the row written. Logged, not surfaced.
@@ -130,9 +146,9 @@ class RegistrationController extends Controller
      * Reads from the flash payload only, so a reload or a shared link shows
      * nothing about anyone — it never looks a participant up by id.
      */
-    public function confirmed(): Response
+    public function confirmed(): Response|RedirectResponse
     {
-        return Inertia::render('public/RegistrationConfirmed', [
+        return session('participant_email') === null ? to_route('my-trainings.index') : Inertia::render('participant/RegistrationConfirmed', [
             'registration' => session('registration'),
         ]);
     }

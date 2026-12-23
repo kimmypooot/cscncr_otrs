@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Training;
 use App\Services\RegistrationService;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,6 +60,19 @@ class PublicSiteController extends Controller
                     Training::CYCLE_COMPLETED,
                 ],
             ],
+        ]);
+    }
+
+    /** The same register, inside the participant's dashboard. */
+    public function offered(): Response|RedirectResponse
+    {
+        return session('participant_email') === null ? to_route('trainings.index') : Inertia::render('participant/Offered', [
+            'register' => Training::query()
+                ->published()
+                ->orderBy('deadline')
+                ->orderBy('start_date')
+                ->get()
+                ->map(fn (Training $t) => $this->presentTraining($t)),
         ]);
     }
 

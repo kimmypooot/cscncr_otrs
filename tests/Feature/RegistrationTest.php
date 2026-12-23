@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Services\RegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +37,45 @@ class RegistrationTest extends TestCase
         $this->createTrainingsTable();
         $this->createParticipantsTable();
         $this->createExclusiveRegistrationsTable();
+    }
+
+    /** Registering needs an account, so each payload is posted from the account of its email address. */
+    public function post($uri, array $data = [], array $headers = [])
+    {
+        if (isset($data['email'])) {
+            $this->signIn(mb_strtolower($data['email']));
+        }
+
+        return parent::post($uri, $data, $headers);
+    }
+
+    private function signIn(string $email): void
+    {
+        if (ParticipantProfile::valuesFor($email) === []) {
+            ParticipantProfile::store($email, ['pwd' => 'No']);
+        }
+        $this->withSession(['participant_email' => $email]);
+    }
+
+    public function test_registering_needs_an_account_and_uses_its_name_and_email(): void
+    {
+        $training = $this->makeTraining();
+        $url = "/trainings/{$training->id}/register";
+
+        $this->get($url)->assertRedirect(route('my-trainings.index'));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('registeringFor', $training->name));
+        parent::post($url, $this->validPayload())->assertRedirect($url);
+        $this->assertSame(0, Participant::query()->count());
+
+        // Confirming an email address is not yet an account.
+        $this->withSession(['participant_email' => 'ana@example.ph']);
+        parent::post($url, $this->validPayload())->assertRedirect($url);
+        $this->assertSame(0, Participant::query()->count());
+
+        ParticipantProfile::store('ana@example.ph', ['fname' => 'ANA', 'lname' => 'REYES']);
+        parent::post($url, $this->validPayload())->assertRedirect('/registration/confirmed');
+        $p = Participant::query()->sole();
+        $this->assertSame(['ANA', 'REYES', 'ana@example.ph'], [$p->fname, $p->lname, $p->email]);
     }
 
     private function makeTraining(array $overrides = []): Training
@@ -320,11 +360,12 @@ class RegistrationTest extends TestCase
     public function test_the_form_is_served_for_a_published_programme(): void
     {
         $training = $this->makeTraining();
+        $this->signIn('juan@example.ph');
 
         $this->get("/trainings/{$training->id}/register")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('public/Register')
+                ->component('participant/Register')
                 ->where('training.id', $training->id)
                 ->has('options.locations'));
     }
@@ -501,10 +542,12 @@ class RegistrationTest extends TestCase
 
     public function test_the_confirmation_page_discloses_nothing_without_its_flash(): void
     {
+        $this->get('/registration/confirmed')->assertRedirect(route('my-trainings.index'));
+        $this->signIn('juan@example.ph');
         $this->get('/registration/confirmed')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('public/RegistrationConfirmed')
+                ->component('participant/RegistrationConfirmed')
                 ->where('registration', null));
     }
 }

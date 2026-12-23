@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import PageBanner from '@/components/public/PageBanner.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { index as trainingsIndex } from '@/routes/trainings';
+import { index as dashboard, offered, section } from '@/routes/my-trainings';
 
 defineProps<{
     registration: {
@@ -12,14 +11,16 @@ defineProps<{
         emailed: boolean;
     } | null;
 }>();
+
+defineOptions({ layout: { breadcrumbs: [{ title: 'Dashboard', href: dashboard() }] } });
 </script>
 
 <template>
     <Head title="Registration received" />
 
-    <PageBanner :title="registration ? 'Registration Received' : 'Nothing to show here'" />
-    <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
-      <div class="public-card">
+    <div class="flex flex-1 flex-col gap-4 p-4">
+      <h1 class="text-xl font-semibold tracking-tight">{{ registration ? 'Registration Received' : 'Nothing to show here' }}</h1>
+      <div class="public-card max-w-3xl text-ink">
         <!-- Nothing is looked up by id, so a reload or a shared link lands
              here with no payload and discloses nothing. -->
         <template v-if="registration">
@@ -56,13 +57,12 @@ defineProps<{
                 </dl>
 
                 <p class="mt-5">
-                    <!-- Legacy app, at the domain root: root-absolute on purpose. -->
-                    <a
-                        href="/proof_payment"
+                    <Link
+                        :href="section('trainings')"
                         class="rounded-md bg-seal px-4 py-2 font-medium text-[0.9375rem] text-white transition-colors hover:bg-seal-ink"
                     >
                         Upload Proof of Payment
-                    </a>
+                    </Link>
                 </p>
             </div>
 
@@ -76,7 +76,7 @@ defineProps<{
             </p>
 
             <p class="mt-8">
-                <Link :href="trainingsIndex()" class="text-[0.9375rem] text-seal underline underline-offset-4">
+                <Link :href="offered()" class="text-[0.9375rem] text-seal underline underline-offset-4">
                     Back to CSC NCR Offered Trainings
                 </Link>
             </p>
@@ -89,7 +89,7 @@ defineProps<{
                 and payment details.
             </p>
             <p class="mt-6">
-                <Link :href="trainingsIndex()" class="text-[0.9375rem] text-seal underline underline-offset-4">
+                <Link :href="offered()" class="text-[0.9375rem] text-seal underline underline-offset-4">
                     Back to CSC NCR Offered Trainings
                 </Link>
             </p>
