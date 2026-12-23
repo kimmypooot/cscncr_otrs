@@ -93,7 +93,7 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
                 </div>
                 <div class="rounded-md bg-wash px-4 py-3 text-[0.9375rem] leading-relaxed text-ink/80">
                     <p>
-                        <strong>Registered for a training before, but no password yet?</strong>
+                        <strong>Registered for a training before, but no password yet?</strong>{{ ' ' }}
                         <Link :href="forgot()" :class="linkClass">Set or reset your password</Link>
                     </p>
                     <p class="mt-1"><strong>New participant?</strong> <Link :href="register()" :class="linkClass">Register</Link></p>
