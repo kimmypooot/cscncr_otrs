@@ -45,7 +45,7 @@ class NoHardCodedPathsTest extends TestCase
         'backups',
         'certificates',
         'document-submission',
-        'proof-of-payment',
+        'my-trainings',
         'collections',
         'hrd-calendar',
         'site-maintenance',

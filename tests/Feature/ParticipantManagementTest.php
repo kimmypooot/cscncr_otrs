@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Mail\ParticipantNotice;
+use App\Mail\SignInCode;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use App\Models\Participant;
 use App\Models\Training;
 use App\Services\AuditLog;
@@ -743,7 +745,73 @@ class ParticipantManagementTest extends TestCase
     // PUBLIC PROOF OF PAYMENT
     // =====================================================================
 
-    public function test_a_proof_of_payment_needs_the_registered_email_and_never_destroys_the_last_one(): void
+    /** Asks for a code as $email and returns the one emailed, or null when none was. */
+    private function codeFor(string $email): ?string
+    {
+        Mail::fake();
+        $this->post(route('my-trainings.code'), ['email' => $email])->assertSessionHasNoErrors();
+        $code = null;
+        Mail::assertSent(SignInCode::class, function (SignInCode $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return true;
+        });
+
+        return $code;
+    }
+
+    public function test_a_participant_signs_in_with_an_emailed_code_and_sees_only_their_own(): void
+    {
+        $this->training();
+        $mine = $this->participant(['email' => 'Mine@example.ph']);
+        $this->participant(['email' => 'other@example.ph', 'lname' => 'THEIRS']);
+
+        $code = $this->codeFor(' mine@EXAMPLE.ph ');
+        $this->get(route('my-trainings.index'))->assertDontSee('SANTOS');
+        $this->post(route('my-trainings.sign-in'), ['code' => $code === '123456' ? '654321' : '123456'])->assertSessionHasErrors('code');
+        $this->post(route('my-trainings.sign-in'), ['code' => $code])->assertSessionHasNoErrors();
+
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page
+            ->component('public/MyTrainings')
+            ->has('registrations', 1)
+            ->where('registrations.0.id', $mine->id)
+            ->where('registrations.0.canUpload', true));
+        $this->get('/dashboard')->assertRedirect('/login');
+
+        $this->post(route('my-trainings.sign-out'));
+        $this->get(route('my-trainings.index'))->assertDontSee('SANTOS');
+    }
+
+    public function test_an_unregistered_address_gets_the_same_answer_but_no_email(): void
+    {
+        Mail::fake();
+        $this->post(route('my-trainings.code'), ['email' => 'nobody@example.ph'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('my-trainings.index'));
+        Mail::assertNothingSent();
+
+        $this->post(route('my-trainings.code'), ['email' => '😀@example.ph'])->assertSessionHasErrors('email');
+    }
+
+    public function test_a_code_expires_and_guesses_run_out_even_with_new_sessions(): void
+    {
+        $this->participant(['email' => 'mine@example.ph']);
+
+        $code = $this->codeFor('mine@example.ph');
+        $this->travel(11)->minutes();
+        $this->post(route('my-trainings.sign-in'), ['code' => $code])->assertSessionHasErrors('code');
+
+        $code = $this->codeFor('mine@example.ph');
+        $this->withoutMiddleware(ThrottleRequests::class);
+        foreach (range(1, 9) as $i) {
+            $this->post(route('my-trainings.sign-in'), ['code' => $code === '123456' ? '654321' : '123456']);
+        }
+        $this->flushSession();
+        $code = $this->codeFor('mine@example.ph');
+        $this->post(route('my-trainings.sign-in'), ['code' => $code])
+            ->assertSessionHasErrors(['code' => 'Too many attempts. Please try again after an hour.']);
+    }
+
+    public function test_proof_of_payment_goes_only_to_ones_own_registration_and_keeps_the_last_file(): void
     {
         $root = storage_path('framework/testing/secure_proof_' . getmypid());
         config(['otrs.secure_storage.root' => $root]);
@@ -751,56 +819,37 @@ class ParticipantManagementTest extends TestCase
 
         try {
             $training = $this->training();
-            $mine = $this->participant(['email' => 'Mine@example.ph']);
-            $paid = $this->participant(['email' => 'paid@example.ph', 'status' => Participant::STATUS_PAID]);
-            $a = $this->participant(['email' => 'office@example.ph', 'fname' => 'ANA']);
-            $b = $this->participant(['email' => 'office@example.ph', 'fname' => 'BEN']);
-            $send = fn (array $with) => $this->post(route('proof-of-payment.store'), [
-                'training_id' => $training->id, 'consent' => true,
-                'proof_file'  => UploadedFile::fake()->createWithContent('receipt.pdf', "%PDF-1.4\n%%EOF"),
+            $mine = $this->participant(['email' => 'mine@example.ph']);
+            $paid = $this->participant(['email' => 'mine@example.ph', 'status' => Participant::STATUS_PAID]);
+            $other = $this->participant(['email' => 'other@example.ph']);
+            $send = fn (Participant $p, array $with = []) => $this->post(route('my-trainings.proof', $p->id), [
+                'consent'    => true,
+                'proof_file' => UploadedFile::fake()->createWithContent('receipt.pdf', "%PDF-1.4\n%%EOF"),
                 ...$with,
             ]);
 
-            // The page itself names nobody.
-            $this->get(route('proof-of-payment.create'))->assertOk()->assertDontSee('SANTOS');
+            $send($mine)->assertRedirect(route('my-trainings.index'));
+            $this->assertSame('', $mine->fresh()->proof_file, 'not signed in');
 
-            // Unknown and already-paid addresses get the same answer.
-            $send(['email' => 'nobody@example.ph'])->assertSessionHasErrors('email');
-            $first = session('errors')->first('email');
-            $send(['email' => 'paid@example.ph'])->assertSessionHasErrors(['email' => $first]);
-            // Characters the latin1 column cannot compare stop at validation.
-            $send(['email' => '😀@example.ph'])->assertSessionHasErrors(['email' => 'Please enter the email address you registered with.']);
-            // An id alone, or beside someone else's address, is worth nothing.
-            $send(['participant_id' => $mine->id])->assertSessionHasErrors('email');
-            $send(['email' => 'nobody@example.ph', 'participant_id' => $mine->id])->assertSessionHasErrors('email');
-            $this->assertSame('', $mine->fresh()->proof_file);
+            $this->withSession(['participant_email' => 'mine@example.ph']);
+            $send($other)->assertNotFound();
+            $send($paid)->assertSessionHasErrors('proof_file');
+            $send($mine, ['consent' => false])->assertSessionHasErrors('consent');
 
-            $send(['email' => ' mine@EXAMPLE.ph '])->assertSessionHasNoErrors();
+            $send($mine)->assertSessionHasNoErrors();
             $old = $mine->fresh()->proof_file;
-            $this->assertNotNull(SecureStorage::resolveOutputPath($old));
-
-            $send(['email' => 'mine@example.ph'])->assertSessionHasErrors('replace');
-            $this->assertSame($old, $mine->fresh()->proof_file);
-            $send(['email' => 'mine@example.ph', 'replace' => true])->assertSessionHasNoErrors();
+            $send($mine)->assertSessionHasNoErrors();
             $this->assertNotSame($old, $mine->fresh()->proof_file);
             $this->assertNotNull(SecureStorage::resolveOutputPath($old), 'the replaced file is kept');
             $this->assertSame(2, DB::table('audit_log')->where('action', 'PROOF_OF_PAYMENT_UPLOADED')->count());
 
-            // A shared address must choose, and only among its own.
-            $send(['email' => 'office@example.ph', 'participant_id' => $mine->id])
-                ->assertSessionHasErrors('participant_id')
-                ->assertSessionHas('choices', fn (array $c) => array_column($c, 'id') === [$a->id, $b->id]);
-            $send(['email' => 'office@example.ph', 'participant_id' => $b->id])->assertSessionHasNoErrors();
-            $this->assertSame('', $a->fresh()->proof_file);
-            $this->assertNotSame('', $b->fresh()->proof_file);
-
             $script = tempnam(sys_get_temp_dir(), 'pop');
             file_put_contents($script, '<?php echo 1;');
-            $send(['email' => 'office@example.ph', 'participant_id' => $a->id, 'proof_file' => new UploadedFile($script, 'receipt.pdf', test: true)])
-                ->assertSessionHasErrors('proof_file');
+            $send($mine, ['proof_file' => new UploadedFile($script, 'receipt.pdf', test: true)])->assertSessionHasErrors('proof_file');
 
             $training->forceFill(['status_trng' => Training::CYCLE_COMPLETED])->save();
-            $send(['email' => 'office@example.ph', 'participant_id' => $a->id])->assertSessionHasErrors('training_id');
+            $send($mine)->assertSessionHasErrors('proof_file');
+            $this->assertSame('', $other->fresh()->proof_file);
         } finally {
             File::deleteDirectory($root);
         }

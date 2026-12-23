@@ -5,10 +5,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
 use App\Http\Controllers\ManageParticipantsController;
+use App\Http\Controllers\MyTrainingsController;
 use App\Http\Controllers\ParticipantBulkController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ParticipantNoticeController;
-use App\Http\Controllers\ProofOfPaymentController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\TrainingNameController;
@@ -55,14 +55,19 @@ Route::middleware('maintenance')->group(function () {
         ->name('registration.confirmed');
 
     /*
-     * Proof of payment, found by registered email. Not linked from anywhere
-     * yet: participants still use the legacy page until HRD agrees to switch.
+     * The participant's account, opened with a code sent to the email address
+     * they registered with. Not linked from anywhere yet: participants use the
+     * legacy page until HRD starts the pilot.
      */
-    Route::middleware(App\Http\Middleware\NoIndex::class)->group(function () {
-        Route::get('proof-of-payment', [ProofOfPaymentController::class, 'create'])->name('proof-of-payment.create');
-        Route::post('proof-of-payment', [ProofOfPaymentController::class, 'store'])
+    Route::middleware(App\Http\Middleware\NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
+        Route::get('/', [MyTrainingsController::class, 'index'])->name('index');
+        Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:20,5')->name('code');
+        Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:20,5')->name('sign-in');
+        Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
+        Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
+            ->whereNumber('participant')
             ->middleware('throttle:20,5')
-            ->name('proof-of-payment.store');
+            ->name('proof');
     });
 });
 
