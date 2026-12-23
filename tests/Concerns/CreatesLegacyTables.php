@@ -47,6 +47,13 @@ trait CreatesLegacyTables
 
     protected function createParticipantsTable(): void
     {
+        Schema::create('participant_profiles', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('email', 64)->unique();
+            $table->text('data');
+            $table->timestamps();
+        });
+
         // Mirrors the legacy participants table closely enough to exercise the
         // write path, including the NOT NULL columns that have no default.
         Schema::create('participants', function (Blueprint $table) {

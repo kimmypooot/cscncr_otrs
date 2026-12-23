@@ -9,15 +9,17 @@ defineProps<{
     email: string;
     values: Record<string, string | number | null>;
     options: InstanceType<typeof RegistrationForm>['$props']['options'];
-    editable: boolean;
+    /** No account yet: this form creates it. */
+    newAccount: boolean;
+    nameEditable: boolean;
     saved: boolean;
 }>();
 </script>
 
 <template>
-    <Head title="Profile Information" />
+    <Head :title="newAccount ? 'Create Your Account' : 'Profile Information'" />
 
-    <PageBanner title="Profile Information" eyebrow="Participant Account">
+    <PageBanner :title="newAccount ? 'Create Your Account' : 'Profile Information'" eyebrow="Participant Account">
         <span class="break-all">Signed in as {{ email }}</span>
     </PageBanner>
 
@@ -28,17 +30,27 @@ defineProps<{
             Your profile has been updated.
         </p>
         <p class="text-[0.9375rem] leading-relaxed text-ink/75">
-            <template v-if="editable">
+            <template v-if="newAccount">
+                Please fill in your details to create your account. They will be filled in for you each time you register
+                for a training.
+            </template>
+            <template v-else>
                 These details are filled in for you when you register, and are updated in your upcoming trainings.
             </template>
-            Your name is printed on your certificates. To correct your name or email address, please contact the Human
-            Resource Division (HRD).
+            Your name is printed on your certificates<template v-if="nameEditable">, so please check the spelling.</template
+            ><template v-else>. To correct your name or email address, please contact the Human Resource Division (HRD).</template>
         </p>
 
         <div class="public-card">
-            <fieldset :disabled="!editable">
-                <RegistrationForm profile :action="update().url" :options="options" :initial="values" :locked-email="email" />
-            </fieldset>
+            <RegistrationForm
+                profile
+                :new-account="newAccount"
+                :name-editable="nameEditable"
+                :action="update().url"
+                :options="options"
+                :initial="values"
+                :locked-email="email"
+            />
         </div>
     </div>
 </template>

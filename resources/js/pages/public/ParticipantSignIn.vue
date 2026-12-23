@@ -35,7 +35,12 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
         <div class="public-card">
             <form v-if="!sentTo" class="flex flex-col gap-5" novalidate @submit.prevent="emailForm.post(sendCode().url)">
                 <p class="text-[0.9375rem] text-ink/75">
-                    Enter the email address you registered with. We will send you a code to log in. No password is needed.
+                    Enter your email address. We will send you a code to log in. No password is needed.
+                </p>
+                <p class="rounded-md bg-wash px-4 py-3 text-[0.9375rem] text-ink/75">
+                    <strong>New participant?</strong> Enter your email address here too. After the code, you will be asked
+                    for your details to create your account. If you have registered before, use the same email address so
+                    your trainings appear.
                 </p>
                 <label class="block">
                     <span :class="labelClass">Email Address</span>
@@ -57,8 +62,7 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
 
             <form v-else class="flex flex-col gap-5" novalidate @submit.prevent="codeForm.post(signIn().url)">
                 <p class="text-[0.9375rem] text-ink/75" role="status">
-                    If <strong>{{ sentTo }}</strong> has a registration, a 6-digit code was sent to it. The code works for
-                    10 minutes. Please check your spam folder as well.
+                    A 6-digit code was sent to <strong>{{ sentTo }}</strong>. The code works for 10 minutes. Please check your spam folder as well.
                 </p>
                 <label class="block">
                     <span :class="labelClass">6-digit Code</span>
@@ -85,7 +89,7 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
                 CSC staff? <Link :href="login()" class="font-medium text-seal hover:underline">Go to the Staff Login</Link>
             </p>
             <p class="mt-4 border-t border-rule pt-4 text-[0.875rem] text-ink/65">
-                No longer have access to that email address? Please contact the Human Resource Division (HRD).
+                No longer have access to the email address you registered with? Please contact the Human Resource Division (HRD).
             </p>
         </div>
     </div>

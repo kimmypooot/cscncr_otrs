@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import AccountNav from '@/components/public/AccountNav.vue';
 import PageBanner from '@/components/public/PageBanner.vue';
+import { index as trainingsIndex } from '@/routes/trainings';
 import { file, proof } from '@/routes/my-trainings';
 
 interface Registration {
@@ -25,7 +26,7 @@ interface Registration {
     attendance: { date: string; today: boolean; time: string | null }[] | null;
 }
 
-const props = defineProps<{ email: string; received: number | null; registrations: Registration[] }>();
+const props = defineProps<{ email: string; created: boolean; received: number | null; registrations: Registration[] }>();
 
 const sections = computed(() =>
     [
@@ -79,6 +80,13 @@ const buttonClass =
 
     <div class="mx-auto flex max-w-4xl flex-col gap-4 px-5 pt-4 pb-16">
         <AccountNav />
+
+        <p v-if="created" class="border-l-4 border-seal bg-white px-4 py-3 text-[0.9375rem]" role="status">
+            Your account has been created. You can now register for a training.
+        </p>
+        <Link v-if="!registrations.length" :href="trainingsIndex()" :class="[buttonClass, 'self-start']">
+            See the CSC NCR Offered Trainings
+        </Link>
 
         <template v-for="section in sections" :key="section.title">
         <h2 class="mt-3 text-[1.25rem] font-bold text-seal">{{ section.title }}</h2>

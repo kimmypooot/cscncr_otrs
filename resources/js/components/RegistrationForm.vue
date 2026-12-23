@@ -24,6 +24,10 @@ const props = defineProps<{
     lockedEmail?: string;
     /** Saving Profile Information instead of registering: no consents, and the name is fixed. */
     profile?: boolean;
+    /** Profile of someone with no registration yet, whose name is still theirs to enter. */
+    nameEditable?: boolean;
+    /** The first save, which creates the account and asks for the privacy consent. */
+    newAccount?: boolean;
 }>();
 
 /** The option texts of the legacy form; the short codes are what is stored. */
@@ -147,15 +151,15 @@ const fieldClass =
             <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
                 <label class="block sm:col-span-4">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">First Name</span>
-                    <input v-model="form.fname" placeholder="Enter First Name" :class="fieldClass" maxlength="64" required :readonly="profile" />
+                    <input v-model="form.fname" placeholder="Enter First Name" :class="fieldClass" maxlength="64" required :readonly="profile && !nameEditable" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Middle Initial</span>
-                    <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" :readonly="profile" />
+                    <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" :readonly="profile && !nameEditable" />
                 </label>
                 <label class="block sm:col-span-4">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Last Name</span>
-                    <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required :readonly="profile" />
+                    <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required :readonly="profile && !nameEditable" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Age</span>
@@ -298,7 +302,7 @@ const fieldClass =
             </div>
         </fieldset>
 
-        <fieldset v-if="!profile" class="mt-9 rounded-lg bg-wash p-5">
+        <fieldset v-if="!profile || newAccount" class="mt-9 rounded-lg bg-wash p-5">
             <legend class="sr-only">Before you register</legend>
 
             <div class="mt-4 flex flex-col gap-3.5">
@@ -316,7 +320,7 @@ const fieldClass =
                     </span>
                 </label>
 
-                <label class="flex cursor-pointer items-start gap-3">
+                <label v-if="!profile" class="flex cursor-pointer items-start gap-3">
                     <input
                         type="checkbox"
                         class="mt-1 size-4 shrink-0 accent-[#010483]"
@@ -332,7 +336,7 @@ const fieldClass =
                     </span>
                 </label>
 
-                <label class="flex cursor-pointer items-start gap-3">
+                <label v-if="!profile" class="flex cursor-pointer items-start gap-3">
                     <input
                         type="checkbox"
                         class="mt-1 size-4 shrink-0 accent-[#010483]"
@@ -355,7 +359,7 @@ const fieldClass =
                 class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
                 :disabled="form.processing"
             >
-                {{ form.processing ? (profile ? 'Saving…' : 'Registering…') : profile ? 'Save Changes' : 'Complete Registration' }}
+                {{ form.processing ? (profile ? 'Saving…' : 'Registering…') : newAccount ? 'Create Account' : profile ? 'Save Changes' : 'Complete Registration' }}
             </button>
             <p class="text-[0.8125rem] text-ink/55">
                 <template v-if="!staff && !profile">You will receive payment instructions by email.</template>

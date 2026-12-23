@@ -3,6 +3,7 @@ import PageBanner from '@/components/public/PageBanner.vue';
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import RegistrationForm from '@/components/RegistrationForm.vue';
+import { index as myTrainings } from '@/routes/my-trainings';
 import { index as trainingsIndex } from '@/routes/trainings';
 import { store as registrationStore } from '@/routes/registration';
 
@@ -72,9 +73,14 @@ const facts = computed(() =>
             </p>
         </div>
 
+        <p v-if="!account && !training.registration_closed" class="mb-6 rounded-md bg-wash px-4 py-3 text-[0.9375rem]">
+            <Link :href="myTrainings()" class="font-medium text-seal hover:underline">Log in or create an account</Link>
+            to have your details filled in for you.
+        </p>
+
         <!-- The generated helper, not a literal path: this app is mounted under
              /otrs_v2/public. -->
-        <RegistrationForm v-else :action="registrationStore(training.id).url"
+        <RegistrationForm v-if="!training.registration_closed" :action="registrationStore(training.id).url"
             :options="options"
             :initial="account?.values"
             :locked-email="account?.email"

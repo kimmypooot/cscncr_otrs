@@ -16,6 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
@@ -782,14 +783,50 @@ class ParticipantManagementTest extends TestCase
         $this->get(route('my-trainings.index'))->assertDontSee('SANTOS');
     }
 
-    public function test_an_unregistered_address_gets_the_same_answer_but_no_email(): void
+    public function test_a_new_participant_creates_an_account_and_registers_with_it(): void
     {
-        Mail::fake();
-        $this->post(route('my-trainings.code'), ['email' => 'nobody@example.ph'])
-            ->assertSessionHasNoErrors()->assertRedirect(route('my-trainings.index'));
-        Mail::assertNothingSent();
-
         $this->post(route('my-trainings.code'), ['email' => '😀@example.ph'])->assertSessionHasErrors('email');
+        $this->post(route('my-trainings.sign-in'), ['code' => $this->codeFor('new@example.ph')])->assertSessionHasNoErrors();
+
+        // Nothing else opens until the details are in.
+        $this->get(route('my-trainings.index'))->assertRedirect(route('my-trainings.profile'));
+        $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', true)->where('nameEditable', true));
+
+        $details = [
+            'fname' => 'Niña', 'mname' => 'd', 'lname' => 'Peña', 'gender' => 'Female', 'pwd' => 'No', 'age' => 30,
+            'civilstatus' => 'Single', 'mobileno' => '09181234567', 'salary_grade' => '11', 'positiontitle' => 'Clerk',
+            'position_level' => 'First Level', 'employment_status' => 'Permanent', 'agency_name' => 'DOH',
+            'sector' => 'NGA', 'location' => 'DOH', 'civil_servant' => 'CS',
+        ];
+        $save = fn (array $with = []) => $this->post(route('my-trainings.profile.update'), $with + $details);
+        $save()->assertSessionHasErrors('radioPersonal');
+        $save(['radioPersonal' => 'Yes', 'fname' => ''])->assertSessionHasErrors('fname');
+        $this->assertDatabaseCount('participant_profiles', 0);
+        $save(['radioPersonal' => 'Yes'])->assertRedirect(route('my-trainings.index'));
+        $this->assertNotNull($this->audit('PARTICIPANT_ACCOUNT_CREATED'));
+
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('created', true)->has('registrations', 0));
+        $save(['fname' => 'NINA'])->assertSessionHasNoErrors(); // Still theirs to correct, and no second consent.
+
+        $training = $this->training();
+        $this->get(route('registration.create', $training->id))->assertInertia(fn ($page) => $page
+            ->where('account.values.fname', 'NINA')->where('account.values.lname', 'PEÑA'));
+
+        // Once registered, the name is HRD's to correct and their correction wins.
+        $this->participant(['email' => 'new@example.ph', 'fname' => 'NIÑA', 'lname' => 'PEÑA']);
+        $save(['fname' => 'HACKED'])->assertSessionHasNoErrors();
+        $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('nameEditable', false)->where('values.fname', 'NIÑA'));
+    }
+
+    public function test_codes_for_unknown_addresses_are_capped_without_blocking_registered_ones(): void
+    {
+        $this->participant(['email' => 'mine@example.ph']);
+        RateLimiter::increment('participant-code-new', 86400, 200);
+
+        Mail::fake();
+        $this->post(route('my-trainings.code'), ['email' => 'nobody@example.ph'])->assertSessionHasNoErrors();
+        Mail::assertNothingSent();
+        $this->assertNotNull($this->codeFor('mine@example.ph'));
     }
 
     public function test_a_code_expires_and_guesses_run_out_even_with_new_sessions(): void
@@ -878,16 +915,7 @@ class ParticipantManagementTest extends TestCase
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('auth.isParticipant', false));
         $this->signedIn('juan@example.ph');
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.isParticipant', true));
-        // Until the table exists the profile can be seen but not saved.
-        $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('editable', false)->where('values.fname', 'JUAN'));
-        $this->post(route('my-trainings.profile.update'), $profile)->assertNotFound();
-
-        Schema::create('participant_profiles', function (Blueprint $table) {
-            $table->increments('id');
-            $table->string('email', 64)->unique();
-            $table->text('data');
-            $table->timestamps();
-        });
+        $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', false)->where('nameEditable', false)->where('values.fname', 'JUAN'));
         $this->post(route('my-trainings.profile.update'), ['age' => 5] + $profile)->assertSessionHasErrors('age');
         $this->post(route('my-trainings.profile.update'), $profile)->assertSessionHasNoErrors();
 

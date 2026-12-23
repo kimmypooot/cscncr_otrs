@@ -1,7 +1,7 @@
 <x-mail::message>
 # Your sign-in code
 
-Use this code to open your training registrations:
+Use this code to log in to your participant account:
 
 <x-mail::panel>
 **{{ $code }}**

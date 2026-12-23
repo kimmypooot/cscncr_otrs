@@ -33,9 +33,9 @@ use Throwable;
  * The participant's account: their registrations, payment, attendance QR code,
  * certificates and profile.
  *
- * The account IS the email address they registered with. A code sent to it
- * proves it is theirs, so there is no password and no accounts table, and this
- * never touches the staff guard. Every query goes through registrations(), so
+ * The account IS the email address. A code sent to it proves it is theirs, so
+ * there is no password, and this never touches the staff guard. An address with
+ * no registration yet fills in its profile first, which creates the account. Every query goes through registrations(), so
  * an id belonging to another address is simply not found.
  */
 class MyTrainingsController extends Controller
@@ -51,7 +51,7 @@ class MyTrainingsController extends Controller
     ) {
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $email = $request->session()->get('participant_email');
 
@@ -61,8 +61,13 @@ class MyTrainingsController extends Controller
             ]);
         }
 
+        if (ParticipantProfile::valuesFor($email) === []) {
+            return to_route('my-trainings.profile');
+        }
+
         return Inertia::render('public/MyTrainings', [
             'email'         => $email,
+            'created'       => (bool) $request->session()->get('created'),
             'received'      => $request->session()->get('received'),
             'registrations' => $this->registrations($email)->orderByDesc('id')->get()
                 ->map($this->present(...)),
@@ -74,10 +79,11 @@ class MyTrainingsController extends Controller
         // ascii: the latin1 column cannot be compared with anything wider.
         $email = mb_strtolower($request->validate(
             ['email' => ['required', 'string', 'ascii', 'email', 'max:64']],
-            ['email.*' => 'Please enter the email address you registered with.'],
+            ['email.*' => 'Please enter a valid email address.'],
         )['email']);
 
         $this->limit('participant-code:' . $email, 5, 'email');
+        $this->limit('participant-code-ip:' . $request->ip(), 40, 'email');
 
         $code = (string) random_int(100000, 999999);
         $request->session()->put('participant_code', [
@@ -86,12 +92,20 @@ class MyTrainingsController extends Controller
             'expires' => now()->addMinutes(self::CODE_MINUTES)->getTimestamp(),
         ]);
 
-        // After the response, so neither the answer nor its timing tells whether the address is registered.
+        // After the response, so a slow mail server does not hold up the page.
         defer(function () use ($email, $code): void {
             try {
-                if ($this->registrations($email)->exists()) {
-                    Mail::to($email)->send(new SignInCode($code, self::CODE_MINUTES));
+                // Anyone can type in any address, and the mailbox has a daily sending limit
+                // that registration emails share, so unknown addresses get a capped part of it.
+                // shortcut: 200 a day for the whole site, raise it if the log line below appears on a normal day.
+                if (ParticipantProfile::valuesFor($email) === []
+                    && ! RateLimiter::attempt('participant-code-new', 200, fn () => true, 86400)) {
+                    Log::warning('[my-trainings] daily limit of codes for new addresses reached');
+
+                    return;
                 }
+
+                Mail::to($email)->send(new SignInCode($code, self::CODE_MINUTES));
             } catch (Throwable $e) {
                 Log::error('[my-trainings] sign-in code not sent', ['error' => $e->getMessage()]);
             }
@@ -115,8 +129,7 @@ class MyTrainingsController extends Controller
 
         if ($pending === null
             || $pending['expires'] < now()->getTimestamp()
-            || ! Hash::check($code, $pending['hash'])
-            || ! $this->registrations($pending['email'])->exists()) {
+            || ! Hash::check($code, $pending['hash'])) {
             throw ValidationException::withMessages(['code' => 'That code is incorrect or has expired.']);
         }
 
@@ -171,12 +184,19 @@ class MyTrainingsController extends Controller
     {
         $email = $request->session()->get('participant_email');
 
-        return $email === null ? to_route('my-trainings.index') : Inertia::render('public/MyProfile', [
-            'email'    => $email,
-            'values'   => ParticipantProfile::valuesFor($email),
-            'options'  => RegisterParticipantRequest::options(),
-            'editable' => ParticipantProfile::available(),
-            'saved'    => (bool) $request->session()->get('saved'),
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $values = ParticipantProfile::valuesFor($email);
+
+        return Inertia::render('public/MyProfile', [
+            'email'        => $email,
+            'values'       => $values,
+            'options'      => RegisterParticipantRequest::options(),
+            'newAccount'   => $values === [],
+            'nameEditable' => ! $this->registrations($email)->exists(),
+            'saved'        => (bool) $request->session()->get('saved'),
         ]);
     }
 
@@ -188,10 +208,20 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.index');
         }
 
-        abort_unless(ParticipantProfile::available(), 404);
-
         $data = $request->validated();
+        $created = ParticipantProfile::valuesFor($email) === [];
         ParticipantProfile::store($email, $data);
+
+        if ($created) {
+            AuditLog::record(
+                'PARTICIPANT_ACCOUNT_CREATED',
+                'participant_profile',
+                ParticipantProfile::query()->where('email', $email)->value('id'),
+                detail: "{$data['lname']}, {$data['fname']} agreed to the Privacy Policy",
+            );
+
+            return to_route('my-trainings.index')->with('created', true);
+        }
 
         // Trainings not finished yet get the new details; past records stay as they
         // were. Not the office: that decides which field office handles the record.

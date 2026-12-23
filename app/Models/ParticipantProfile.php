@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 
 /** What a participant saved as their Profile Information, by email address. */
 class ParticipantProfile extends Model
@@ -15,6 +14,8 @@ class ParticipantProfile extends Model
         return ['data' => 'array'];
     }
 
+    public const NAMES = ['fname', 'mname', 'lname'];
+
     /** Everything on the registration form except the name, the email and the consents. */
     public const FIELDS = [
         'gender', 'pwd', 'age', 'civilstatus', 'mobileno', 'salary_grade', 'positiontitle',
@@ -22,39 +23,34 @@ class ParticipantProfile extends Model
         'civil_servant', 'food_restrictions', 'agency_address', 'home_address',
     ];
 
-    /** False until ../migrations/2026-12-23_participant_profiles.sql has been run. */
-    public static function available(): bool
-    {
-        return Schema::hasTable('participant_profiles');
-    }
-
     /**
      * The registration form's starting values: the latest registration, with the
-     * saved profile over it.
+     * saved profile over it. Once registered, the name is always the
+     * registration's, so a correction made by HRD is not undone. Empty means
+     * the address has no account yet.
      *
      * @return array<string,mixed>
      */
     public static function valuesFor(string $email): array
     {
         $latest = Participant::query()->registeredWith($email)->latest('id')->first();
-        $saved = self::available() ? self::query()->where('email', $email)->value('data') : null;
+        $saved = self::query()->where('email', $email)->value('data');
 
         // Blanks are left out so the form's own defaults apply: civil_servant, for
         // one, is '' on every legacy row and has no visible field to correct.
         return array_filter(array_merge(
-            $latest?->only(['fname', 'mname', 'lname', ...self::FIELDS]) ?? [],
+            $latest?->only(self::FIELDS) ?? [],
             $saved ?? [],
+            $latest?->only(self::NAMES) ?? [],
         ), filled(...));
     }
 
     /** @param  array<string,mixed>  $data */
     public static function store(string $email, array $data): void
     {
-        if (self::available()) {
-            self::query()->updateOrCreate(
-                ['email' => $email],
-                ['data' => array_intersect_key($data, array_flip(self::FIELDS))],
-            );
-        }
+        self::query()->updateOrCreate(
+            ['email' => $email],
+            ['data' => array_intersect_key($data, array_flip([...self::NAMES, ...self::FIELDS]))],
+        );
     }
 }
