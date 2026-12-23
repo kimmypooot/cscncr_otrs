@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // users_cscncr can sign in, but only the HRD administrator may touch
         // documents — mirroring the legacy admin/hrd/ guard.
         $middleware->alias([
+            'maintenance' => App\Http\Middleware\EnforceMaintenanceMode::class,
             'hrd' => EnsureHrdAdmin::class,
         ]);
 

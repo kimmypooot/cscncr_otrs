@@ -15,24 +15,39 @@ use Inertia\Inertia;
 /*
  * Public site. No auth. Everything here is filtered by
  * Training::scopePublished(), mirroring the legacy site's single publish gate.
+ *
+ * `maintenance` closes these pages when HRD switches maintenance on in the
+ * legacy admin. The flag is a shared `system_settings` row, so one switch
+ * governs both applications — before this, closing the legacy site left
+ * otrs_v2 open and people kept registering through it. Authenticated staff
+ * bypass the gate.
+ *
+ * The catalogue, the landing page and registration are gated, matching the 19
+ * pages the legacy guards. /verify and /document-submission are deliberately
+ * NOT, also matching it: confirming a printed document is genuine has nothing
+ * to do with whether registration is open. Neither are the login and
+ * password-reset routes — staff have to be able to sign in to switch it back
+ * off.
  */
-Route::get('/', [PublicSiteController::class, 'landing'])->name('home');
-Route::get('trainings', [PublicSiteController::class, 'trainings'])->name('trainings.index');
+Route::middleware('maintenance')->group(function () {
+    Route::get('/', [PublicSiteController::class, 'landing'])->name('home');
+    Route::get('trainings', [PublicSiteController::class, 'trainings'])->name('trainings.index');
 
-/*
- * Registration. Public, so the protections are CSRF, a per-IP rate limit,
- * closed-vocabulary validation, and a capacity check taken under a row lock.
- * The confirmation page reads only flashed session data, so it discloses
- * nothing on reload or if its URL is shared.
- */
-Route::get('trainings/{training}/register', [RegistrationController::class, 'create'])
-    ->whereNumber('training')
-    ->name('registration.create');
-Route::post('trainings/{training}/register', [RegistrationController::class, 'store'])
-    ->whereNumber('training')
-    ->name('registration.store');
-Route::get('registration/confirmed', [RegistrationController::class, 'confirmed'])
-    ->name('registration.confirmed');
+    /*
+     * Registration. Public, so the protections are CSRF, a per-IP rate limit,
+     * closed-vocabulary validation, and a capacity check taken under a row lock.
+     * The confirmation page reads only flashed session data, so it discloses
+     * nothing on reload or if its URL is shared.
+     */
+    Route::get('trainings/{training}/register', [RegistrationController::class, 'create'])
+        ->whereNumber('training')
+        ->name('registration.create');
+    Route::post('trainings/{training}/register', [RegistrationController::class, 'store'])
+        ->whereNumber('training')
+        ->name('registration.store');
+    Route::get('registration/confirmed', [RegistrationController::class, 'confirmed'])
+        ->name('registration.confirmed');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
