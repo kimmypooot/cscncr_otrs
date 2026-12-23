@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,6 +55,7 @@ class TrainingProgrammeController extends Controller
             'programmes' => $trainings
                 ->map(fn (Training $training) => $this->presentRow($training, $counts))
                 ->values(),
+            'statusSuggestions' => $this->trainings->statusSuggestions(),
             'filters' => [
                 'levels' => Training::LEVELS,
                 'modes'  => Training::ENTRY_MODES,
@@ -81,7 +83,7 @@ class TrainingProgrammeController extends Controller
 
         Inertia::flash('toast', [
             'type'    => 'success',
-            'message' => 'Programme saved as unpublished. Publish it when it is ready to go public.',
+            'message' => 'Training saved as unpublished. Publish it when it is ready to go public.',
         ]);
 
         // Back to the list rather than to the new record: publishing is done
@@ -107,7 +109,7 @@ class TrainingProgrammeController extends Controller
             $request->user(),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Programme updated.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Training updated.']);
 
         return redirect()->route('programmes.edit', $training);
     }
@@ -124,6 +126,24 @@ class TrainingProgrammeController extends Controller
     }
 
     // ------------------------------------------------------------ presenting
+
+    /** Move the listed trainings to the status their dates and payments call for. */
+    public function applyStatus(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in([Training::CYCLE_ACCEPTING_PAYMENTS, Training::CYCLE_COMPLETED])],
+            'ids'    => ['required', 'array', 'max:1000'],
+            'ids.*'  => ['integer'],
+        ]);
+
+        $count = $this->trainings->applySuggestedStatus($data['status'], $data['ids'], $request->user());
+
+        Inertia::flash('toast', $count > 0
+            ? ['type' => 'success', 'message' => $count . ' training(s) set to ' . $data['status'] . '.']
+            : ['type' => 'error', 'message' => 'Nothing was changed. The list was out of date, please check it again.']);
+
+        return back();
+    }
 
     /**
      * The row the management list shows.

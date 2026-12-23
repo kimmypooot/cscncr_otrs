@@ -22,7 +22,7 @@ import { request, store } from '@/routes/password';
  */
 defineOptions({
     layout: {
-        title: 'Choose a new password',
+        title: 'Reset Password',
         description: 'Set the password you will use to sign in to OTRS',
     },
 });
@@ -35,7 +35,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Choose a new password" />
+    <Head title="Reset Password" />
 
     <div v-if="!validLink" class="flex flex-col gap-4 text-center">
         <p class="text-sm text-muted-foreground" data-test="invalid-link">
@@ -43,7 +43,7 @@ defineProps<{
             Reset links are valid for a short time only.
         </p>
         <p class="text-sm">
-            <TextLink :href="request()">Request a new link</TextLink>
+            <TextLink :href="request()">Request a New Link</TextLink>
         </p>
     </div>
 
@@ -57,7 +57,7 @@ defineProps<{
         <input type="hidden" name="token" :value="token" />
 
         <div class="grid gap-2">
-            <Label for="password">New password</Label>
+            <Label for="password">New Password</Label>
             <PasswordInput
                 id="password"
                 name="password"
@@ -74,7 +74,7 @@ defineProps<{
         </div>
 
         <div class="grid gap-2">
-            <Label for="password_confirmation">Confirm new password</Label>
+            <Label for="password_confirmation">Confirm New Password</Label>
             <PasswordInput
                 id="password_confirmation"
                 name="password_confirmation"
@@ -89,7 +89,7 @@ defineProps<{
 
         <Button type="submit" class="w-full" :disabled="processing">
             <Spinner v-if="processing" />
-            Set new password
+            Set New Password
         </Button>
     </Form>
 </template>

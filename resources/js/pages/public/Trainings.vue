@@ -54,20 +54,20 @@ const toggle = (facet: keyof typeof facets, value: string) => {
 </script>
 
 <template>
-    <Head title="Programme register" />
+    <Head title="CSC NCR Offered Trainings" />
 
     <div class="mx-auto max-w-5xl px-5 py-12">
         <h1 class="font-serif text-[2rem] leading-tight font-600 text-ink">
-            Programme register
+            CSC NCR Offered Trainings
         </h1>
         <p class="mt-3 max-w-[62ch] text-[1rem] leading-relaxed text-ink/70">
-            Every learning and development programme currently published by the Human
+            Every Learning and Development training currently published by the Human
             Resource Division.
         </p>
 
         <div class="mt-9 border-y border-rule py-4">
             <label class="block">
-                <span class="sr-only">Search programmes</span>
+                <span class="sr-only">Search trainings</span>
                 <input
                     v-model="search"
                     type="search"
@@ -127,11 +127,11 @@ const toggle = (facet: keyof typeof facets, value: string) => {
             <p class="text-[0.875rem] text-ink/60 tabular-nums">
                 <template v-if="register.length === 0">Nothing published</template>
                 <template v-else-if="hasFilters">
-                    {{ filtered.length }} of {{ register.length }} programmes
+                    {{ filtered.length }} of {{ register.length }} trainings
                 </template>
                 <template v-else>
                     {{ register.length }}
-                    {{ register.length === 1 ? 'programme' : 'programmes' }}
+                    {{ register.length === 1 ? 'training' : 'trainings' }}
                 </template>
             </p>
             <button
@@ -150,7 +150,7 @@ const toggle = (facet: keyof typeof facets, value: string) => {
                 v-if="register.length > 0 && filtered.length === 0"
                 class="border border-rule bg-white px-6 py-10 text-center"
             >
-                <p class="font-serif text-[1.125rem] text-ink">No programmes match</p>
+                <p class="font-serif text-[1.125rem] text-ink">No trainings match</p>
                 <p class="mt-2 text-[0.9375rem] text-ink/65">
                     Try a different track or mode, or clear the filters to see everything.
                 </p>

@@ -130,12 +130,12 @@ defineOptions({
         <!--
             Stated plainly on the page, not only in the code: this list is the
             eligibility rule. Someone marked as not having completed the
-            programme never appears here and cannot be issued to.
+            training never appears here and cannot be issued to.
         -->
         <Alert>
             <FileCheck2 class="size-4" />
             <AlertDescription>
-                Only participants recorded as having completed this programme are
+                Only participants recorded as having completed this training are
                 listed. Mark attendance on the roster first — a certificate
                 cannot be issued to anyone else.
             </AlertDescription>
@@ -216,7 +216,7 @@ defineOptions({
                             v-if="participants.data.length === 0"
                             :colspan="5"
                         >
-                            Nobody on this programme is recorded as having
+                            Nobody on this training is recorded as having
                             completed it yet.
                         </TableEmpty>
                         <TableRow
@@ -236,8 +236,8 @@ defineOptions({
                                 <Badge
                                     :variant="
                                         row.hasCertificate
-                                            ? 'default'
-                                            : 'secondary'
+                                            ? 'success'
+                                            : 'neutral'
                                     "
                                 >
                                     {{

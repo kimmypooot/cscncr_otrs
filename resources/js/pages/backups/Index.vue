@@ -41,19 +41,19 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Database backups" />
+    <Head title="Backup Database" />
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Database backups</h1>
+                <h1 class="text-xl font-semibold tracking-tight">Backup Database</h1>
                 <p class="text-sm text-muted-foreground">
                     The most recent {{ retention }} are kept. Older ones are removed automatically.
                 </p>
             </div>
             <Button :disabled="form.processing" @click="createBackup">
                 <Database class="size-4" />
-                {{ form.processing ? 'Backing up…' : 'Back up now' }}
+                {{ form.processing ? 'Backing up…' : 'Backup Database' }}
             </Button>
         </div>
 
@@ -90,8 +90,8 @@ defineOptions({
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>File</TableHead>
-                            <TableHead>Created</TableHead>
+                            <TableHead>File Name of Database</TableHead>
+                            <TableHead>Date Created</TableHead>
                             <TableHead class="text-right">Size</TableHead>
                             <TableHead class="w-24"></TableHead>
                         </TableRow>

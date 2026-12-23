@@ -6,6 +6,7 @@ import { Head, Link } from '@inertiajs/vue3';
 // the array and throws at runtime — which is exactly what happened.
 import documentRoutes from '@/routes/documents';
 import { Badge } from '@/components/ui/badge';
+import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,7 +27,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Paperclip, Plus, QrCode, Search } from '@lucide/vue';
+import StatCard from '@/components/StatCard.vue';
+import { FileText, Paperclip, Plus, QrCode, Search, ShieldCheck, ShieldX } from '@lucide/vue';
 
 interface DocumentRow {
     id: number;
@@ -100,19 +102,6 @@ const filtered = computed(() => {
     });
 });
 
-const statusVariant = (status: string) => {
-    switch (status) {
-        case 'ACTIVE':
-            return 'default';
-        case 'DRAFT':
-            return 'secondary';
-        case 'REVOKED':
-            return 'destructive';
-        default:
-            return 'outline';
-    }
-};
-
 const formatDate = (value: string | null) =>
     value
         ? new Date(value).toLocaleDateString(undefined, {
@@ -178,44 +167,24 @@ const exportCsv = () => {
 
     <div class="flex h-full flex-1 flex-col gap-4 p-4">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-                <CardHeader class="pb-2">
-                    <CardDescription>Total documents</CardDescription>
-                    <CardTitle class="text-3xl tabular-nums">{{ stats.total_documents }}</CardTitle>
-                </CardHeader>
-            </Card>
-            <Card>
-                <CardHeader class="pb-2">
-                    <CardDescription>Verifications today</CardDescription>
-                    <CardTitle class="text-3xl tabular-nums">{{ stats.verifications_today }}</CardTitle>
-                </CardHeader>
-            </Card>
-            <Card>
-                <CardHeader class="pb-2">
-                    <CardDescription>Total verifications</CardDescription>
-                    <CardTitle class="text-3xl tabular-nums">{{ stats.total_verifications }}</CardTitle>
-                </CardHeader>
-            </Card>
-            <Card>
-                <CardHeader class="pb-2">
-                    <CardDescription>Invalid attempts today</CardDescription>
-                    <CardTitle class="text-3xl tabular-nums">{{ stats.invalid_attempts_today }}</CardTitle>
-                </CardHeader>
-            </Card>
+            <StatCard label="Total Documents" :value="stats.total_documents" :icon="FileText" />
+            <StatCard label="Verified Today" :value="stats.verifications_today" :icon="ShieldCheck" tone="success" />
+            <StatCard label="Total Verifications" :value="stats.total_verifications" :icon="QrCode" />
+            <StatCard label="Invalid Attempts Today" :value="stats.invalid_attempts_today" :icon="ShieldX" tone="danger" />
         </div>
 
         <Card>
             <CardHeader class="flex flex-row items-start justify-between gap-4">
                 <div>
-                    <CardTitle>Document repository</CardTitle>
+                    <CardTitle>Outgoing Document Control Log — CSC NCR HRD</CardTitle>
                     <CardDescription>
-                        Outgoing document control log. Each type is its own numbering series.
+                        Each document type has its own numbering series.
                     </CardDescription>
                 </div>
                 <Button as-child>
                     <Link :href="documentRoutes.create()">
                         <Plus class="size-4" />
-                        New document
+                        New Document
                     </Link>
                 </Button>
             </CardHeader>
@@ -250,10 +219,10 @@ const exportCsv = () => {
 
                     <Select v-model="typeFilter">
                         <SelectTrigger class="sm:w-60">
-                            <SelectValue placeholder="All document types" />
+                            <SelectValue placeholder="All Types" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="ALL">All document types</SelectItem>
+                            <SelectItem value="ALL">All Types</SelectItem>
                             <SelectItem
                                 v-for="type in filters.documentTypes"
                                 :key="type"
@@ -266,12 +235,12 @@ const exportCsv = () => {
 
                     <Select v-model="fileFilter">
                         <SelectTrigger class="sm:w-44">
-                            <SelectValue placeholder="Any file state" />
+                            <SelectValue placeholder="Any File Status" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="ALL">Any file state</SelectItem>
-                            <SelectItem value="WITH">Has file</SelectItem>
-                            <SelectItem value="WITHOUT">No file</SelectItem>
+                            <SelectItem value="ALL">Any File Status</SelectItem>
+                            <SelectItem value="WITH">With File</SelectItem>
+                            <SelectItem value="WITHOUT">No File</SelectItem>
                         </SelectContent>
                     </Select>
 
@@ -282,12 +251,12 @@ const exportCsv = () => {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Series number</TableHead>
+                                <TableHead>Series No.</TableHead>
                                 <TableHead>Subject</TableHead>
                                 <TableHead>To / For</TableHead>
-                                <TableHead>Date issued</TableHead>
+                                <TableHead>Date</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead class="text-right">Verification code</TableHead>
+                                <TableHead class="text-right">Verification Code</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>

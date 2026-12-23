@@ -31,8 +31,8 @@ import { request as forgotPassword } from '@/routes/password';
  */
 defineOptions({
     layout: {
-        title: 'Sign in',
-        description: 'Use the username and password issued by the Human Resource Division',
+        title: 'Admin Sign In',
+        description: 'Enter your credentials to access the OTRS dashboard.',
     },
 });
 
@@ -42,7 +42,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Sign in" />
+    <Head title="Admin Sign In" />
 
     <div v-if="status" class="mb-4 text-center text-sm font-medium text-green-600">
         {{ status }}
@@ -67,7 +67,7 @@ defineProps<{
                     autocapitalize="none"
                     autocomplete="username"
                     spellcheck="false"
-                    placeholder="e.g. cscncr.hrd"
+                    placeholder="Enter your username"
                 />
                 <InputError :message="errors.username" />
             </div>
@@ -80,7 +80,7 @@ defineProps<{
                     required
                     :tabindex="2"
                     autocomplete="current-password"
-                    placeholder="Password"
+                    placeholder="Enter your password"
                 />
                 <InputError :message="errors.password" />
             </div>
@@ -93,12 +93,12 @@ defineProps<{
                 data-test="login-button"
             >
                 <Spinner v-if="processing" />
-                Sign in
+                Log In
             </Button>
         </div>
 
         <p class="text-center text-sm text-muted-foreground">
-            <TextLink :href="forgotPassword()">Forgotten your password?</TextLink>
+            <TextLink :href="forgotPassword()">Forgot your password?</TextLink>
         </p>
     </Form>
 </template>

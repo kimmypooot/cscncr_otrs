@@ -234,7 +234,7 @@ class ParticipantService
             $target = Training::query()->lockForUpdate()->find($targetTrainingId);
 
             if ($target === null) {
-                throw new RuntimeException('That programme no longer exists.');
+                throw new RuntimeException('That training no longer exists.');
             }
 
             $participants = Participant::query()
@@ -251,7 +251,7 @@ class ParticipantService
 
                 if ($target->slots !== null && $target->slots - $moved <= 0) {
                     throw ValidationException::withMessages([
-                        'newTrainingId' => 'That programme has no remaining slots.',
+                        'newTrainingId' => 'That training has no remaining slots.',
                     ]);
                 }
 

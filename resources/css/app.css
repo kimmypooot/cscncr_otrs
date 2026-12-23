@@ -63,6 +63,13 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -84,54 +91,56 @@
 }
 
 /*
- * OTRS palette, taken from the legacy application rather than invented.
+ * OTRS staff palette: the legacy admin/assets/css/dashboard-theme.css, which
+ * loads over the stock template in admin/assets/css/style.css and is what staff
+ * actually see. (An earlier version of this file copied style.css by mistake.)
  *
- *   #012970  deep navy    headings and nav text in admin/assets/css/style.css
- *   #4154f1  indigo       the active/hover nav accent in that same file
- *   #f6f9ff  pale wash    the nav hover background
- *   #899bbd  muted blue   inactive nav icons
- *   #010483  seal blue    the CSC NCR seal, used across the public site
- *   #1acc8d  green        the public site's signature accent (27 uses)
- *
- * The stock shadcn "neutral" base made every surface grey, which is what made
- * these pages read as unfinished next to the Bootstrap original. Navy on pale
- * blue is the institutional register this office already uses; keeping it means
- * staff moving between the two applications are not met with a different brand.
+ *   #142c66 / #0b1c45  brand navy, light and dark ends of the sidebar
+ *   #c2202b            brand red (dark), the active nav item. The legacy's
+ *                      #e9333f is too light for white text of this size.
+ *   #e9ecf7            table headers and soft highlights
+ *   #f4f6fb            page background behind white cards
  */
 :root {
     --background: oklch(1 0 0);
-    --foreground: #0b1b3a;
+    --foreground: #171a2b;
     --card: oklch(1 0 0);
-    --card-foreground: #0b1b3a;
+    --card-foreground: #171a2b;
     --popover: oklch(1 0 0);
-    --popover-foreground: #0b1b3a;
-    --primary: #012970;
+    --popover-foreground: #171a2b;
+    --primary: #142c66;
     --primary-foreground: oklch(1 0 0);
-    --secondary: #f6f9ff;
-    --secondary-foreground: #012970;
-    --muted: #f6f9ff;
+    --secondary: #f4f6fb;
+    --secondary-foreground: #142c66;
+    --muted: #f4f6fb;
     --muted-foreground: #5b6b8c;
-    --accent: #eaf0ff;
-    --accent-foreground: #012970;
+    --accent: #e9ecf7;
+    --accent-foreground: #142c66;
     --destructive: #dc3545;
     --destructive-foreground: oklch(1 0 0);
-    --border: #dde4f3;
+    --border: #e5e9f2;
     --input: #d5deeb;
-    --ring: #4154f1;
-    --chart-1: #4154f1;
-    --chart-2: #1acc8d;
-    --chart-3: #012970;
-    --chart-4: #f6a609;
-    --chart-5: #899bbd;
-    --radius: 0.5rem;
-    --sidebar: oklch(1 0 0);
-    --sidebar-foreground: #012970;
-    --sidebar-primary: #4154f1;
+    --ring: #142c66;
+    --chart-1: #3f66d6;
+    --chart-2: #178a58;
+    --chart-3: #3f66d6;
+    --chart-4: #d18700;
+    --chart-5: #8a93a8;
+    --radius: 0.625rem;
+    --success: #d9f5e6;
+    --success-foreground: #0b5a37;
+    --warning: #fdeec9;
+    --warning-foreground: #744a00;
+    --info: #dce7ff;
+    --info-foreground: #1d3f94;
+    --sidebar: #0b1c45;
+    --sidebar-foreground: #dfe5f5;
+    --sidebar-primary: #c2202b;
     --sidebar-primary-foreground: oklch(1 0 0);
-    --sidebar-accent: #f6f9ff;
-    --sidebar-accent-foreground: #4154f1;
-    --sidebar-border: #dde4f3;
-    --sidebar-ring: #4154f1;
+    --sidebar-accent: rgb(255 255 255 / 0.1);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 0.12);
+    --sidebar-ring: #ffffff;
 }
 
 .dark {
@@ -151,22 +160,20 @@
     --accent-foreground: #e8eefc;
     --destructive: #f1707b;
     --destructive-foreground: #0a1326;
+    --success: #12402c;
+    --success-foreground: #8ff0c0;
+    --warning: #46340c;
+    --warning-foreground: #fbd57c;
+    --info: #1e3568;
+    --info-foreground: #b5c9ff;
     --border: #24355a;
     --input: #2b3d66;
     --ring: #8ea2ff;
-    --chart-1: #8ea2ff;
-    --chart-2: #34e5a6;
-    --chart-3: #6f8cff;
-    --chart-4: #f6a609;
-    --chart-5: #9aabcd;
-    --sidebar: #0f1b33;
-    --sidebar-foreground: #e8eefc;
-    --sidebar-primary: #8ea2ff;
-    --sidebar-primary-foreground: #0a1326;
-    --sidebar-accent: #22365c;
-    --sidebar-accent-foreground: #e8eefc;
-    --sidebar-border: #24355a;
-    --sidebar-ring: #8ea2ff;
+    --chart-1: #5b80ee;
+    --chart-2: #1f9d66;
+    --chart-3: #5b80ee;
+    --chart-4: #c98200;
+    --chart-5: #7f8cab;
 }
 
 @layer base {
@@ -177,6 +184,16 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+[data-sidebar='sidebar'] {
+    background-image: linear-gradient(180deg, #0b1c45, #142c66);
+}
+
+/* A card holding nothing but a table: let the header tint reach its edges. */
+[data-slot='card']:has(> [data-slot='card-content']:only-child > [data-slot='table-container']) {
+    overflow: hidden;
+    padding-block: 0;
 }
 
 /* Printing a page (the Report of Collections) prints the page, not the app. */

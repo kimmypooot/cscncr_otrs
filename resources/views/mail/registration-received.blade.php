@@ -15,7 +15,7 @@ Account name: **CSC NCR**
 Account number: **0662 1002 18**
 Branch: LBP Quezon Avenue Branch
 
-Disregard these details if the programme is free of charge.
+Disregard these details if the training is free of charge.
 </x-mail::panel>
 
 <x-mail::button :url="config('otrs.legacy_base_url') . '/proof_payment'">

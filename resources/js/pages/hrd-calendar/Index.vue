@@ -144,14 +144,14 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="HRD calendar" />
+    <Head title="HRD Calendar of Activities" />
 
     <div class="flex flex-1 flex-col gap-4 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">{{ monthLabel }}</h1>
+                <h1 class="text-xl font-semibold tracking-tight">HRD Calendar of Activities {{ monthLabel }}</h1>
                 <p class="text-sm text-muted-foreground">
-                    HRD calendar of activities. Trainings appear automatically.
+                    Trainings appear automatically.
                 </p>
             </div>
             <div class="flex items-center gap-2">
@@ -164,12 +164,12 @@ defineOptions({
                 </Button>
                 <Button size="sm" @click="add(today.startsWith(month) ? today : month + '-01')">
                     <Plus class="size-4" />
-                    Add entry
+                    Add Activity/Event
                 </Button>
             </div>
         </div>
 
-        <div class="overflow-x-auto rounded-lg border">
+        <div class="overflow-x-auto rounded-xl border bg-card">
             <div class="grid min-w-[56rem] grid-cols-7">
                 <div
                     v-for="weekday in WEEKDAYS"
@@ -188,7 +188,7 @@ defineOptions({
                         type="button"
                         class="size-6 rounded-full text-xs hover:bg-accent"
                         :class="{ 'bg-primary text-primary-foreground': day.date === today }"
-                        :aria-label="'Add an entry on ' + day.date"
+                        :aria-label="'Add an activity/event on ' + day.date"
                         @click="add(day.date)"
                     >
                         {{ day.number }}
@@ -228,33 +228,33 @@ defineOptions({
         <Dialog v-model:open="open">
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{{ editing ? 'Edit entry' : 'Add entry' }}</DialogTitle>
+                    <DialogTitle>{{ editing ? 'Edit Activity/Event' : 'Add Activity/Event' }}</DialogTitle>
                     <DialogDescription>
-                        {{ editing ? 'Changes apply to this entry only.' : 'Visible to HRD only.' }}
+                        {{ editing ? 'Changes apply to this activity/event only.' : 'Visible to HRD only.' }}
                     </DialogDescription>
                 </DialogHeader>
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-2">
-                        <Label for="title">Title</Label>
+                        <Label for="title">Name of Activity/Title</Label>
                         <Input id="title" v-model="form.title" maxlength="255" required />
                         <InputError :message="form.errors.title" />
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
-                            <Label for="start">Starts</Label>
+                            <Label for="start">Start Date</Label>
                             <Input id="start" v-model="form.start" type="datetime-local" required />
                             <InputError :message="form.errors.start" />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="end">Ends</Label>
+                            <Label for="end">End Date</Label>
                             <Input id="end" v-model="form.end" type="datetime-local" required />
                             <InputError :message="form.errors.end" />
                         </div>
                     </div>
                     <div class="grid gap-2">
-                        <Label for="color">Type of activity</Label>
+                        <Label for="color">Type of Activity</Label>
                         <NativeSelect id="color" v-model="form.color" required>
-                            <option value="" disabled>Choose a type</option>
+                            <option value="" disabled>-- Select Type of Activity --</option>
                             <option v-for="(color, type) in types" :key="type" :value="color">
                                 {{ type }}
                             </option>
@@ -262,9 +262,9 @@ defineOptions({
                         <InputError :message="form.errors.color" />
                     </div>
                     <div v-if="!editing" class="grid gap-2">
-                        <Label for="recurrence">Repeats</Label>
+                        <Label for="recurrence">Recurrence Type</Label>
                         <NativeSelect id="recurrence" v-model="form.recurrence">
-                            <option value="">Does not repeat</option>
+                            <option value="">None</option>
                             <option value="monthly">Monthly, for 4 years</option>
                             <option value="quarterly">Quarterly, for 5 years</option>
                             <option value="annually">Annually, for 10 years</option>
@@ -280,7 +280,7 @@ defineOptions({
                             </Button>
                         </template>
                         <Button type="submit" :disabled="form.processing">
-                            {{ editing ? 'Save changes' : 'Add entry' }}
+                            {{ editing ? 'Update' : 'Save' }}
                         </Button>
                     </DialogFooter>
                 </form>

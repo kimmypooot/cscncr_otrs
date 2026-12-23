@@ -36,28 +36,32 @@ import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
 import type { NavItem } from '@/types';
 
-type GatedNavItem = NavItem & { hrdOnly?: boolean };
+type GatedNavItem = NavItem & { group: string; hrdOnly?: boolean };
 
 const allNavItems: GatedNavItem[] = [
     {
         title: 'Dashboard',
+        group: 'Overview',
         href: dashboard(),
         icon: LayoutGrid,
     },
     {
-        title: 'Training Programmes',
+        title: 'Manage Trainings',
+        group: 'Manage',
         hrdOnly: true,
         href: programmesIndex(),
         icon: CalendarDays,
     },
     {
-        title: 'HRD Calendar',
+        title: 'HRD Calendar of Activities',
+        group: 'Overview',
         hrdOnly: true,
         href: calendarIndex(),
         icon: CalendarRange,
     },
     {
         title: 'Document Management',
+        group: 'Manage',
         hrdOnly: true,
         // The generated helper, not '/documents': this app is mounted under a
         // subdirectory, so a literal path resolves against the domain root.
@@ -65,31 +69,36 @@ const allNavItems: GatedNavItem[] = [
         icon: FileText,
     },
     {
-        title: 'Collecting Officers',
+        title: 'Manage Collecting Officer',
+        group: 'Manage',
         hrdOnly: true,
         href: collectingOfficersIndex(),
         icon: Wallet,
     },
     {
         title: 'Report of Collections',
+        group: 'Reports',
         hrdOnly: true,
         href: collectionsIndex(),
         icon: PhilippinePeso,
     },
     {
-        title: 'Field Office Passwords',
+        title: 'Manage User Accounts',
+        group: 'System',
         hrdOnly: true,
         href: staffPasswordsIndex(),
         icon: KeyRound,
     },
     {
-        title: 'Database Backups',
+        title: 'Backup Database',
+        group: 'System',
         hrdOnly: true,
         href: backupsIndex(),
         icon: Database,
     },
     {
-        title: 'Site Maintenance',
+        title: 'System Maintenance',
+        group: 'System',
         hrdOnly: true,
         href: maintenanceEdit(),
         icon: Wrench,
@@ -103,8 +112,16 @@ const allNavItems: GatedNavItem[] = [
  * Hiding a link is not a permission check.
  */
 const page = usePage();
-const mainNavItems = computed(() =>
-    allNavItems.filter((item) => !item.hrdOnly || page.props.auth?.isHrdAdmin),
+const navGroups = computed(() =>
+    ['Overview', 'Manage', 'Reports', 'System']
+        .map((label) => ({
+            label,
+            items: allNavItems.filter(
+                (item) =>
+                    item.group === label && (!item.hrdOnly || page.props.auth?.isHrdAdmin),
+            ),
+        }))
+        .filter((group) => group.items.length > 0),
 );
 
 // Starter-kit placeholders (Laravel's own repo and docs) removed — they are
@@ -127,7 +144,7 @@ const footerNavItems: NavItem[] = [];
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain v-for="group in navGroups" :key="group.label" v-bind="group" />
         </SidebarContent>
 
         <SidebarFooter>

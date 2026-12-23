@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { Download, Printer, TriangleAlert } from '@lucide/vue';
+import StatCard from '@/components/StatCard.vue';
+import { CircleCheck, Clock, Download, Printer, TriangleAlert } from '@lucide/vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
@@ -79,18 +80,18 @@ defineOptions({
             </div>
             <div class="flex flex-wrap items-end gap-3 print:hidden">
                 <div class="grid gap-1">
-                    <Label for="month">Month</Label>
+                    <Label for="month">Select Month</Label>
                     <NativeSelect id="month" v-model="filters.month" @change="apply">
-                        <option value="">All months</option>
+                        <option value="">All Months</option>
                         <option v-for="(name, i) in MONTHS" :key="name" :value="String(i + 1)">
                             {{ name }}
                         </option>
                     </NativeSelect>
                 </div>
                 <div class="grid gap-1">
-                    <Label for="year">Year</Label>
+                    <Label for="year">Select Year</Label>
                     <NativeSelect id="year" v-model="filters.year" @change="apply">
-                        <option value="">All years</option>
+                        <option value="">All Years</option>
                         <option v-for="year in years" :key="year" :value="String(year)">
                             {{ year }}
                         </option>
@@ -99,7 +100,7 @@ defineOptions({
                 <Button variant="outline" as-child>
                     <a :href="exportMethod({ query: { ...filters } }).url">
                         <Download class="size-4" />
-                        Export for Excel
+                        Export to Excel
                     </a>
                 </Button>
                 <Button variant="outline" @click="print">
@@ -110,41 +111,33 @@ defineOptions({
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-            <Card>
-                <CardHeader class="pb-2">
-                    <CardTitle class="text-sm font-medium text-muted-foreground">Paid</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p class="text-3xl font-semibold tabular-nums">{{ peso(totals.paidAmount) }}</p>
-                    <p class="text-sm text-muted-foreground">
-                        {{ totals.paid.toLocaleString() }} participants
-                    </p>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader class="pb-2">
-                    <CardTitle class="text-sm font-medium text-muted-foreground">Pending</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p class="text-3xl font-semibold tabular-nums">{{ peso(totals.pendingAmount) }}</p>
-                    <p class="text-sm text-muted-foreground">
-                        {{ totals.pending.toLocaleString() }} participants
-                    </p>
-                </CardContent>
-            </Card>
+            <StatCard
+                label="Total Paid"
+                :value="peso(totals.paidAmount)"
+                :note="totals.paid.toLocaleString() + ' participants'"
+                :icon="CircleCheck"
+                tone="success"
+            />
+            <StatCard
+                label="Total Pending"
+                :value="peso(totals.pendingAmount)"
+                :note="totals.pending.toLocaleString() + ' participants'"
+                :icon="Clock"
+                tone="warning"
+            />
         </div>
 
         <Alert v-if="notes.promissory || notes.withoutFee || notes.discounted">
             <TriangleAlert class="size-4" />
             <AlertDescription>
-                <p>Amounts are the programme fee times the number of participants.</p>
+                <p>Amounts are the registration fee times the number of participants.</p>
                 <ul class="list-inside list-disc">
                     <li v-if="notes.promissory">
                         {{ notes.promissory.toLocaleString() }} participants on a promissory note
                         are in neither total.
                     </li>
                     <li v-if="notes.withoutFee">
-                        {{ notes.withoutFee.toLocaleString() }} participants belong to a programme
+                        {{ notes.withoutFee.toLocaleString() }} participants belong to a training
                         that is no longer listed under the same name and dates, so its fee is
                         unknown and they count as ₱0.00.
                     </li>
@@ -161,12 +154,12 @@ defineOptions({
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Training</TableHead>
-                            <TableHead>Date of conduct</TableHead>
+                            <TableHead>Training Name</TableHead>
+                            <TableHead>Date of Conduct</TableHead>
                             <TableHead class="text-right">Pending</TableHead>
-                            <TableHead class="text-right">Pending amount</TableHead>
+                            <TableHead class="text-right">Pending Amount</TableHead>
                             <TableHead class="text-right">Paid</TableHead>
-                            <TableHead class="text-right">Paid amount</TableHead>
+                            <TableHead class="text-right">Paid Amount</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>

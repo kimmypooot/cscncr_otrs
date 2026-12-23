@@ -70,7 +70,7 @@ class RegistrationService
             if ($training === null) {
                 return [
                     'success' => false,
-                    'message' => 'That programme is not open for registration.',
+                    'message' => 'That training is not open for registration.',
                 ];
             }
 
@@ -85,7 +85,7 @@ class RegistrationService
             if ($this->alreadyRegistered($data, $trainingName, $trainingStart, $trainingEnd)) {
                 return [
                     'success' => false,
-                    'message' => 'You are already registered for this programme.',
+                    'message' => 'You are already registered for this training.',
                 ];
             }
 
@@ -93,7 +93,7 @@ class RegistrationService
                 if ((int) $training->slots <= 0) {
                     return [
                         'success' => false,
-                        'message' => 'This programme has no remaining slots.',
+                        'message' => 'This training has no remaining slots.',
                     ];
                 }
 
@@ -108,7 +108,7 @@ class RegistrationService
                 if ($reserved === 0) {
                     return [
                         'success' => false,
-                        'message' => 'This programme filled up while you were registering.',
+                        'message' => 'This training filled up while you were registering.',
                     ];
                 }
             }

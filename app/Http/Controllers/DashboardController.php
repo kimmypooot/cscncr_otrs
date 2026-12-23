@@ -3,71 +3,189 @@
 namespace App\Http\Controllers;
 
 use App\Models\Participant;
+use App\Models\StaffUser;
 use App\Models\Training;
+use App\Services\DatabaseBackupService;
+use App\Services\MaintenanceMode;
+use App\Services\TrainingService;
 use App\Support\Office;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * What a member of staff sees on signing in.
+ * The command center: what needs doing, then how things stand.
  *
- * The job of this page is to get them to a roster. Everything on it is counted
- * through Participant::scopeVisibleTo(), so a field office's totals are its own
- * office's totals — the page must not become a side channel for how many
- * registrations exist elsewhere.
+ * Everything about participants is counted through Participant::scopeVisibleTo(),
+ * so a field office's figures are its own — the page must not become a side
+ * channel for how many registrations exist elsewhere. Whatever spans offices or
+ * concerns the system itself is under `hrd`, which is null for everyone else.
  */
 class DashboardController extends Controller
 {
-    public function index(Request $request): Response
+    /** A backup older than this is raised as something to act on. */
+    private const BACKUP_STALE_DAYS = 7;
+
+    public function __construct(private readonly TrainingService $trainings)
+    {
+    }
+
+    public function index(Request $request, DatabaseBackupService $backups): Response
     {
         $user = $request->user();
-
-        $scoped = fn () => Participant::query()->visibleTo($user);
-
-        /*
-         * Programmes with registrations this account can see, most recent
-         * first. Joined on name because there is no training_id column — the
-         * legacy table denormalises the programme name at registration time.
-         */
-        $counts = $scoped()
-            ->selectRaw('training, COUNT(*) as registered')
-            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as paid', [Participant::STATUS_PAID])
-            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending', [Participant::STATUS_PENDING])
-            ->groupBy('training')
-            ->pluck('registered', 'training');
-
-        $paid = $scoped()->where('status', Participant::STATUS_PAID)->count();
-        $pending = $scoped()->where('status', Participant::STATUS_PENDING)->count();
-        $total = $scoped()->count();
-
-        $programmes = Training::query()
-            ->whereIn('name', $counts->keys())
-            ->orderByDesc('start_date')
-            ->limit(25)
-            ->get()
-            ->map(fn (Training $training): array => [
-                'id'         => $training->id,
-                'name'       => $training->name,
-                'dateRange'  => $training->dateRange(),
-                'status'     => $training->status_trng,
-                'published'  => $training->status === 'Active',
-                'slots'      => $training->slots,
-                'registered' => (int) ($counts[$training->name] ?? 0),
-            ])
-            ->values();
+        $isHrd = (bool) $user?->isHrdAdmin();
+        $today = CarbonImmutable::now('Asia/Manila');
+        $programmes = $this->programmes($user, $today);
 
         return Inertia::render('Dashboard', [
-            'scope' => [
-                'label'      => $user?->isHrdAdmin() ? 'All offices' : Office::label($user?->type),
-                'isHrdAdmin' => (bool) $user?->isHrdAdmin(),
+            'scope'      => $isHrd ? 'All offices' : Office::label($user?->type),
+            'asOf'       => $today->format('l, j F Y, g:i A'),
+            'totals'     => [
+                'registered'    => $programmes->sum('registered'),
+                'paid'          => $programmes->sum('paid'),
+                'pending'       => $programmes->sum('pending'),
+                'promissory'    => $programmes->sum('promissory'),
+                'closed'        => $programmes->sum('closed'),
+                'toReview'      => $programmes->sum('toReview'),
+                'paidAmount'    => $programmes->sum(fn (array $p) => $p['fee'] * $p['paid']),
+                'pendingAmount' => $programmes->sum(fn (array $p) => $p['fee'] * $p['pending']),
             ],
-            'totals' => [
-                'registered' => $total,
-                'paid'       => $paid,
-                'pending'    => $pending,
-            ],
+            'trend'      => $this->trend($user, $today),
             'programmes' => $programmes,
+            'upcoming'   => Training::query()
+                ->whereDate('start_date', '>=', $today->toDateString())
+                ->orderBy('start_date')
+                ->limit(5)
+                ->get()
+                ->map(fn (Training $t): array => ['id' => $t->id, 'name' => $t->name, 'dateRange' => $t->dateRange()]),
+            'hrd'        => $isHrd ? $this->hrd($today, $backups) : null,
         ]);
+    }
+
+    /**
+     * One row per run of a programme with registrations this account can see.
+     *
+     * Matched on name AND dates: 90 programmes share 71 names, so matching on
+     * the name alone shows every run the combined count of all of them.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function programmes(?StaffUser $user, CarbonImmutable $today): Collection
+    {
+        $trainings = Training::query()->toBase()->get()->keyBy(fn (object $t) => Training::runKey($t->name, $t->start_date, $t->end_date));
+
+        $count = 'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END)';
+
+        return Participant::query()
+            ->visibleTo($user)
+            ->toBase()
+            ->select('training', 'training_start_date', 'training_end_date')
+            ->selectRaw('COUNT(*) as registered')
+            ->selectRaw("$count as paid", [Participant::STATUS_PAID])
+            ->selectRaw("$count as pending", [Participant::STATUS_PENDING])
+            ->selectRaw("$count as promissory", [Participant::STATUS_PROMISSORY_NOTE])
+            // Proof uploaded, payment not yet confirmed: the actual work queue.
+            ->selectRaw("SUM(CASE WHEN status = ? AND proof_file <> '' THEN 1 ELSE 0 END) as to_review", [Participant::STATUS_PENDING])
+            ->groupBy('training', 'training_start_date', 'training_end_date')
+            ->orderByDesc('training_start_date')
+            ->orderBy('training')
+            ->get()
+            ->map(function (object $row) use ($trainings, $today): array {
+                $training = $trainings->get(Training::runKey($row->training, $row->training_start_date, $row->training_end_date));
+
+                return [
+                    'id'         => $training?->id,
+                    'name'       => $row->training,
+                    'dates'      => $this->dates($row->training_start_date, $row->training_end_date),
+                    'status'     => $training?->status_trng,
+                    'published'  => $training?->status === 'Active',
+                    'ended'      => $row->training_end_date !== null && substr($row->training_end_date, 0, 10) < $today->toDateString(),
+                    'fee'        => Training::feeAmount($training?->fee),
+                    'registered' => (int) $row->registered,
+                    'paid'       => (int) $row->paid,
+                    'pending'    => (int) $row->pending,
+                    'promissory' => (int) $row->promissory,
+                    'closed'     => $row->registered - $row->paid - $row->pending - $row->promissory,
+                    'toReview'   => (int) $row->to_review,
+                ];
+            });
+    }
+
+    /**
+     * Registrations per month for the last twelve, empty months included.
+     *
+     * @return list<array{label:string, count:int}>
+     */
+    private function trend(?StaffUser $user, CarbonImmutable $today): array
+    {
+        $first = $today->startOfMonth()->subMonths(11);
+
+        // `timereg` is a varchar, but every row holds 'Y-m-d H:i:s'.
+        $counts = Participant::query()
+            ->visibleTo($user)
+            ->toBase()
+            ->where('timereg', '>=', $first->format('Y-m-d'))
+            ->selectRaw('SUBSTR(timereg, 1, 7) as month, COUNT(*) as n')
+            ->groupBy('month')
+            ->pluck('n', 'month');
+
+        return array_map(function (int $i) use ($first, $counts): array {
+            $month = $first->addMonths($i);
+
+            return ['label' => $month->format('M Y'), 'count' => (int) ($counts[$month->format('Y-m')] ?? 0)];
+        }, range(0, 11));
+    }
+
+    /** @return array<string, mixed> */
+    private function hrd(CarbonImmutable $today, DatabaseBackupService $backups): array
+    {
+        $lastBackup = collect($backups->list())->max('modified');
+
+        return [
+            'siteClosed'      => MaintenanceMode::isEnabled(),
+            'published'       => Training::query()->published()->count(),
+            'lastBackup'      => $lastBackup ? CarbonImmutable::createFromTimestamp($lastBackup, 'Asia/Manila')->format('j M Y') : null,
+            'backupStale'     => ! $lastBackup || $lastBackup < $today->subDays(self::BACKUP_STALE_DAYS)->getTimestamp(),
+            'draftDocuments'  => DB::table('hrd_documents')->where('status', 'DRAFT')->whereNull('deleted_at')->count(),
+            'statusUpdates'   => $this->trainings->statusSuggestions()->countBy('suggested'),
+            'failedSignIns'   => DB::table('audit_log')
+                ->where('action', 'LOGIN_FAILED')
+                ->where('created_at', '>=', now()->subDay())
+                ->count(),
+            'offices'         => DB::table('participants')
+                ->selectRaw('UPPER(TRIM(location)) as office, COUNT(*) as registered')
+                ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as paid', [Participant::STATUS_PAID])
+                ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending', [Participant::STATUS_PENDING])
+                ->groupBy('office')
+                ->orderByDesc('pending')
+                ->get()
+                ->map(fn (object $o): array => [
+                    'office'     => $o->office !== '' ? $o->office : 'No office recorded',
+                    'registered' => (int) $o->registered,
+                    'paid'       => (int) $o->paid,
+                    'pending'    => (int) $o->pending,
+                ]),
+            // Routine sign-ins outnumber everything else and would bury it.
+            'activity'        => DB::table('audit_log')
+                ->whereNotIn('action', ['LOGIN_SUCCESS', 'LOGOUT'])
+                ->orderByDesc('id')
+                ->limit(8)
+                ->get(['id', 'action', 'entity_type', 'entity_id', 'actor', 'created_at'])
+                ->map(fn (object $a): array => [
+                    'id'      => $a->id,
+                    'action'  => ucfirst(strtolower(str_replace('_', ' ', $a->action))),
+                    'subject' => trim(str_replace('_', ' ', (string) $a->entity_type) . ' ' . $a->entity_id),
+                    'actor'   => $a->actor,
+                    'at'      => CarbonImmutable::parse($a->created_at)->timezone('Asia/Manila')->format('j M, g:i A'),
+                ]),
+        ];
+    }
+
+    private function dates(?string $start, ?string $end): string
+    {
+        return (new Training())->forceFill(['start_date' => $start, 'end_date' => $end])->dateRange();
     }
 }

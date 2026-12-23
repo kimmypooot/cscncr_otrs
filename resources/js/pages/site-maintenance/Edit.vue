@@ -63,11 +63,11 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Site maintenance" />
+    <Head title="System Maintenance" />
 
     <div class="flex max-w-3xl flex-1 flex-col gap-5 p-4">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">Site maintenance</h1>
+            <h1 class="text-xl font-semibold tracking-tight">System Maintenance</h1>
             <p class="text-sm text-muted-foreground">
                 Closes the public pages of both the old and the new OTRS. Staff can still sign in,
                 and document verification stays open.
@@ -87,25 +87,25 @@ defineOptions({
                 <form class="flex flex-col gap-5" @submit.prevent="submit">
                     <div class="flex items-center gap-3">
                         <Switch id="enabled" v-model="form.enabled" />
-                        <Label for="enabled">Close the public site for maintenance</Label>
+                        <Label for="enabled">Maintenance Mode (closes the public site)</Label>
                     </div>
                     <div class="grid gap-2">
-                        <Label for="title">Title</Label>
+                        <Label for="title">Maintenance Title</Label>
                         <Input id="title" v-model="form.title" maxlength="150" />
                         <InputError :message="form.errors.title" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="message">Message</Label>
+                        <Label for="message">Maintenance Message</Label>
                         <Textarea id="message" v-model="form.message" rows="4" maxlength="2000" />
                         <InputError :message="form.errors.message" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="eta">Expected back by (optional)</Label>
+                        <Label for="eta">Estimated Restoration (optional)</Label>
                         <Input id="eta" v-model="form.eta" maxlength="100" placeholder="26 August 2026, 3:00 PM" />
                         <InputError :message="form.errors.eta" />
                     </div>
                     <div>
-                        <Button type="submit" :disabled="form.processing">Save changes</Button>
+                        <Button type="submit" :disabled="form.processing">Save Changes</Button>
                     </div>
                 </form>
             </CardContent>

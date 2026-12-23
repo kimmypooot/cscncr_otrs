@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sealUrl } from '@/lib/seal';
 import { Link, usePage } from '@inertiajs/vue3';
 import { home, login } from '@/routes';
 import { index as trainingsIndex } from '@/routes/trainings';
@@ -35,7 +36,7 @@ const isCurrent = (path: string) => currentPath() === path;
             <div class="mx-auto flex max-w-5xl flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
                 <Link :href="home()" class="group flex items-center gap-3.5">
                     <img
-                        src="/assets/csc-seal.png"
+                        :src="sealUrl"
                         alt=""
                         class="size-11 shrink-0"
                         width="44"
@@ -64,7 +65,7 @@ const isCurrent = (path: string) => currentPath() === path;
                                 : 'border-transparent text-ink/75'
                         "
                     >
-                        Programmes
+                        Trainings
                     </Link>
                     <Link
                         :href="home()"
@@ -73,7 +74,7 @@ const isCurrent = (path: string) => currentPath() === path;
                             isCurrent('/') ? 'border-seal text-seal' : 'border-transparent text-ink/75'
                         "
                     >
-                        About
+                        About Us
                     </Link>
                     <Link
                         :href="verifyAbout()"
@@ -110,13 +111,13 @@ const isCurrent = (path: string) => currentPath() === path;
                         <ul class="flex flex-col gap-1.5">
                             <li>
                                 <Link :href="trainingsIndex()" class="hover:text-seal hover:underline">
-                                    Programme register
+                                    CSC NCR Offered Trainings
                                 </Link>
                             </li>
                             <li>
                                 <!-- Legacy app, at the domain root: root-absolute on purpose. -->
                                 <a href="/proof_payment" class="hover:text-seal hover:underline">
-                                    Submit proof of payment
+                                    Upload Proof of Payment
                                 </a>
                             </li>
                             <li>

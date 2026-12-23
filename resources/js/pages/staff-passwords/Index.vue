@@ -71,11 +71,11 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Field office passwords" />
+    <Head title="Password Management" />
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">Field office passwords</h1>
+            <h1 class="text-xl font-semibold tracking-tight">Password Management for CSC Field Offices</h1>
             <p class="text-sm text-muted-foreground">
                 Set a new password when an office is locked out. An office with no email on file
                 cannot use "Forgot password", so this is its only way back in.
@@ -88,8 +88,8 @@ defineOptions({
                     <TableHeader>
                         <TableRow>
                             <TableHead>Username</TableHead>
-                            <TableHead>Office</TableHead>
-                            <TableHead>Email on file</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
                             <TableHead>Password last changed</TableHead>
                             <TableHead></TableHead>
                         </TableRow>
@@ -133,7 +133,7 @@ defineOptions({
                 </DialogHeader>
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-2">
-                        <Label for="password">New password</Label>
+                        <Label for="password">New Password</Label>
                         <PasswordInput id="password" v-model="form.password" autocomplete="new-password" required />
                         <p class="text-xs text-muted-foreground">
                             At least {{ minLength }} characters, without the office's username.
@@ -141,7 +141,7 @@ defineOptions({
                         <InputError :message="form.errors.password" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="password_confirmation">Confirm new password</Label>
+                        <Label for="password_confirmation">Confirm New Password</Label>
                         <PasswordInput
                             id="password_confirmation"
                             v-model="form.password_confirmation"
@@ -151,7 +151,7 @@ defineOptions({
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" @click="open = false">Cancel</Button>
-                        <Button type="submit" :disabled="form.processing">Set password</Button>
+                        <Button type="submit" :disabled="form.processing">Save</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

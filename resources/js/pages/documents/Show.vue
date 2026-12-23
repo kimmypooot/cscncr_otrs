@@ -25,6 +25,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -122,23 +123,10 @@ defineOptions({
     layout: {
         breadcrumbs: [
             { title: 'Document Management', href: documents.index() },
-            { title: 'Details', href: '#' },
+            { title: 'Document Details', href: '#' },
         ],
     },
 });
-
-const statusVariant = (status: unknown) => {
-    switch (status) {
-        case 'ACTIVE':
-            return 'default';
-        case 'DRAFT':
-            return 'secondary';
-        case 'REVOKED':
-            return 'destructive';
-        default:
-            return 'outline';
-    }
-};
 
 const formatDateTime = (value: string | null) =>
     value ? new Date(value).toLocaleString() : '—';
@@ -180,7 +168,7 @@ const details = [
             <Button variant="ghost" size="sm" as-child>
                 <Link :href="documents.index()">
                     <ArrowLeft class="size-4" />
-                    Back to repository
+                    Back to Document Management
                 </Link>
             </Button>
             <Badge :variant="statusVariant(document.effective_status)">

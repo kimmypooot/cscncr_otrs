@@ -30,16 +30,16 @@ const mandate = [
  */
 const steps = [
     {
-        title: 'Choose a programme',
+        title: 'Select a Course',
         body: 'Check the eligibility note on each entry. Some courses are open only to staff with supervisory functions.',
     },
     {
         title: 'Register before the closing date',
-        body: 'Registration closes on the date shown against each programme, or earlier once the slots are filled.',
+        body: 'Registration closes on the date shown against each training, or earlier once the slots are filled.',
     },
     {
         title: 'Settle the fee and send your proof',
-        body: 'Programmes that charge a fee ask for proof of payment before your slot is confirmed.',
+        body: 'Trainings that charge a fee ask for proof of payment before your slot is confirmed.',
     },
 ];
 </script>
@@ -57,21 +57,21 @@ const steps = [
     <section class="border-b border-rule bg-white">
         <div class="mx-auto max-w-5xl px-5 py-12 sm:py-16">
             <h1 class="max-w-2xl font-serif text-[2rem] leading-[1.15] font-600 text-balance text-ink sm:text-[2.625rem]">
-                Learning and development programmes for the National Capital Region
+                Welcome to CSC NCR Online Training Registration System
             </h1>
 
             <p class="mt-5 max-w-[62ch] text-[1.0625rem] leading-relaxed text-ink/70">
-                The Civil Service Commission runs these programmes for public servants in
+                The Civil Service Commission runs these Learning and Development trainings for public servants in
                 government agencies across the region. Registration is handled here.
             </p>
 
             <div class="mt-10">
                 <div class="mb-3 flex items-baseline justify-between gap-4 border-b border-rule pb-2.5">
                     <h2 class="font-serif text-[1.125rem] font-600 text-ink">
-                        Open for registration
+                        CSC NCR Offered Trainings
                     </h2>
                     <p v-if="openCount" class="text-[0.8125rem] text-ink/55 tabular-nums">
-                        {{ openCount }} {{ openCount === 1 ? 'programme' : 'programmes' }}
+                        {{ openCount }} {{ openCount === 1 ? 'training' : 'trainings' }}
                     </p>
                 </div>
 
@@ -82,7 +82,7 @@ const steps = [
                         :href="trainingsIndex()"
                         class="text-[0.9375rem] text-seal underline underline-offset-4 hover:text-seal-ink"
                     >
-                        See all {{ openCount }} programmes
+                        See all {{ openCount }} trainings
                     </Link>
                 </p>
             </div>
@@ -105,7 +105,7 @@ const steps = [
                     <p>
                         This registration system was built by the Information Technology
                         Group of CSC NCR to make it easier for public servants to find and
-                        join the division's learning and development programmes.
+                        join the division's Learning and Development trainings.
                     </p>
                 </div>
 

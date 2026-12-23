@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
+import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -74,15 +75,15 @@ function savePayment() {
  * government terms the office actually uses on these fields.
  */
 const details = [
-    ['Programme', props.participant.training],
+    ['Name of Training', props.participant.training],
     ['Registration Type', props.participant.isExclusive ? 'Exclusive' : 'Normal'],
     ['PRIME-HRM 20%', props.participant.primeHrm ? 'Yes' : 'No'],
-    ['Training Dates', props.participant.dateTraining],
-    ['Field Office', props.participant.officeLabel],
+    ['Date of Training', props.participant.dateTraining],
+    ['CSC Field Office', props.participant.officeLabel],
     ['Email Address', props.participant.email],
     ['Contact No.', props.participant.mobileno],
     ['Agency/Office', props.participant.agency],
-    ['Agency Unit', props.participant.agency_unit],
+    ['Agency Unit/Division', props.participant.agency_unit],
     ['Position Title', props.participant.positiontitle],
     ['Position Level', props.participant.position_level],
     ['Nature of Appointment', props.participant.employment_status],
@@ -94,7 +95,7 @@ const details = [
     ['Home Address', props.participant.home_address],
     ['Food Restrictions', props.participant.food_restrictions],
     ['Remarks', props.participant.remarks],
-    ['Registered', props.participant.timereg],
+    ['Reg Date & Time', props.participant.timereg],
 ].filter(([, value]) => value !== null && value !== '' && value !== undefined) as [string, string][];
 
 defineOptions({
@@ -112,7 +113,7 @@ defineOptions({
             <h1 class="text-xl font-semibold tracking-tight">{{ participant.name }}</h1>
             <p class="text-sm text-muted-foreground">
                 {{ participant.training }}
-                <Badge class="ml-2" :variant="participant.hasPaid ? 'default' : 'secondary'">
+                <Badge class="ml-2" :variant="statusVariant(participant.status)">
                     {{ participant.status }}
                 </Badge>
             </p>
@@ -121,7 +122,7 @@ defineOptions({
         <div class="grid gap-5 lg:grid-cols-3">
             <Card class="lg:col-span-2">
                 <CardHeader>
-                    <CardTitle>Registration details</CardTitle>
+                    <CardTitle>Participant Details</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -142,7 +143,7 @@ defineOptions({
                     </CardHeader>
                     <CardContent class="flex flex-col gap-3">
                         <div class="grid gap-1.5">
-                            <Label for="status">Status</Label>
+                            <Label for="status">Payment Status</Label>
                             <Select v-model="payment.status">
                                 <SelectTrigger id="status">
                                     <SelectValue />
@@ -159,7 +160,7 @@ defineOptions({
                         </div>
 
                         <div class="grid gap-1.5">
-                            <Label for="orno">OR number</Label>
+                            <Label for="orno">OR No.</Label>
                             <Input id="orno" v-model="payment.orno" maxlength="12" />
                             <p v-if="payment.errors.orno" class="text-sm text-destructive">
                                 {{ payment.errors.orno }}
@@ -167,17 +168,17 @@ defineOptions({
                         </div>
 
                         <div class="grid gap-1.5">
-                            <Label for="ordate">OR date</Label>
+                            <Label for="ordate">Date of OR</Label>
                             <Input id="ordate" v-model="payment.ordate" type="date" />
                         </div>
 
                         <div class="grid gap-1.5">
-                            <Label for="collecting_officer">Collecting officer</Label>
+                            <Label for="collecting_officer">Collecting Officer</Label>
                             <Input id="collecting_officer" v-model="payment.collecting_officer" maxlength="64" />
                         </div>
 
                         <Button :disabled="payment.processing" @click="savePayment">
-                            Save payment
+                            Save Changes
                         </Button>
                     </CardContent>
                 </Card>

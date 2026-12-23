@@ -36,7 +36,7 @@ defineProps<{
                 </h2>
                 <p class="mt-2 text-[0.9375rem] leading-relaxed text-ink/75">
                     To confirm it, settle the registration fee and upload your proof of
-                    payment. Disregard the payment details if this programme is free of
+                    payment. Disregard the payment details if this training is free of
                     charge.
                 </p>
 
@@ -61,7 +61,7 @@ defineProps<{
                         href="/proof_payment"
                         class="bg-seal px-4 py-2 text-[0.9375rem] text-white transition-colors hover:bg-seal-ink"
                     >
-                        Upload proof of payment
+                        Upload Proof of Payment
                     </a>
                 </p>
             </div>

@@ -123,7 +123,7 @@ const fieldClass =
         >
             <p class="font-serif text-[1.0625rem] text-ink">Registration has closed</p>
             <p class="mt-1.5 text-[0.9375rem] text-ink/70">
-                The closing date for this programme has passed. The Human Resource
+                The closing date for this training has passed. The Human Resource
                 Division can tell you when the next run is scheduled.
             </p>
         </div>
@@ -145,30 +145,30 @@ const fieldClass =
             </div>
 
             <fieldset class="border-t border-rule pt-6">
-                <legend class="font-serif text-[1.125rem] font-600 text-ink">Your details</legend>
+                <legend class="font-serif text-[1.125rem] font-600 text-ink">Personal Information</legend>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">First name</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">First Name</span>
                         <input v-model="form.fname" :class="fieldClass" maxlength="64" required />
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Middle name</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Middle Initial</span>
                         <input v-model="form.mname" :class="fieldClass" maxlength="64" />
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Last name</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Last Name</span>
                         <input v-model="form.lname" :class="fieldClass" maxlength="64" required />
                     </label>
                 </div>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Email</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Email Address</span>
                         <input v-model="form.email" type="email" :class="fieldClass" maxlength="64" required />
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Mobile number</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Mobile Number</span>
                         <input
                             v-model="form.mobileno"
                             :class="fieldClass"
@@ -193,14 +193,14 @@ const fieldClass =
                         <input v-model="form.age" :class="fieldClass" inputmode="numeric" required />
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Civil status</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Civil Status</span>
                         <select v-model="form.civilstatus" :class="fieldClass" required>
                             <option value="" disabled>Select</option>
                             <option v-for="c in options.civil_statuses" :key="c" :value="c">{{ c }}</option>
                         </select>
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Person with disability</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">PWD?</span>
                         <select v-model="form.pwd" :class="fieldClass" required>
                             <option value="No">No</option>
                             <option value="Yes">Yes</option>
@@ -210,22 +210,22 @@ const fieldClass =
             </fieldset>
 
             <fieldset class="mt-9 border-t border-rule pt-6">
-                <legend class="font-serif text-[1.125rem] font-600 text-ink">Your post</legend>
+                <legend class="font-serif text-[1.125rem] font-600 text-ink">Employment Details</legend>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Agency</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Name of Agency/Organization</span>
                         <input v-model="form.agency_name" :class="fieldClass" maxlength="254" required />
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Office or unit</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Agency Unit/Division</span>
                         <input v-model="form.agency_unit" :class="fieldClass" maxlength="254" />
                     </label>
                 </div>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Position title</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Position Title (Do not abbreviate)</span>
                         <input v-model="form.positiontitle" :class="fieldClass" maxlength="254" required />
                     </label>
                     <label class="block">
@@ -239,7 +239,7 @@ const fieldClass =
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Position level</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Position Level</span>
                         <select
                             v-model="form.position_level"
                             :class="fieldClass"
@@ -251,7 +251,7 @@ const fieldClass =
                         </select>
                     </label>
                     <label class="block">
-                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Employment status</span>
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">Employment Status</span>
                         <select v-model="form.employment_status" :class="fieldClass" required>
                             <option value="" disabled>Select</option>
                             <option v-for="e in options.employment_statuses" :key="e" :value="e">{{ e }}</option>
@@ -259,7 +259,7 @@ const fieldClass =
                     </label>
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">
-                            Salary grade
+                            Salary Grade
                         </span>
                         <input
                             v-model="form.salary_grade"
@@ -275,7 +275,7 @@ const fieldClass =
 
                 <label class="mt-4 block">
                     <span class="mb-1 block text-[0.8125rem] text-ink/65">
-                        CSC field office handling your registration
+                        CSC Field Office Where Your Agency is Clustered
                     </span>
                     <select v-model="form.location" :class="fieldClass" required>
                         <option value="" disabled>Select</option>
@@ -286,12 +286,12 @@ const fieldClass =
 
             <fieldset class="mt-9 border-t border-rule pt-6">
                 <legend class="font-serif text-[1.125rem] font-600 text-ink">
-                    Anything we should know
+                    Food Restrictions
                 </legend>
 
                 <label class="mt-4 block">
                     <span class="mb-1 block text-[0.8125rem] text-ink/65">
-                        Dietary requirements <span class="text-ink/45">(optional)</span>
+                        Food Restrictions <span class="text-ink/45">(optional)</span>
                     </span>
                     <input v-model="form.food_restrictions" :class="fieldClass" maxlength="254" />
                 </label>
@@ -310,8 +310,8 @@ const fieldClass =
                             v-model="form.radioPersonal"
                         />
                         <span class="text-[0.9375rem] leading-relaxed text-ink/80">
-                            I consent to CSC NCR processing the personal information above for
-                            this programme, in line with the Data Privacy Act.
+                            I hereby agree and give consent for the processing of my personal data
+                            information, as well as agree to be bound by the Privacy Policy.
                         </span>
                     </label>
 
@@ -324,9 +324,10 @@ const fieldClass =
                             v-model="form.radioCharge"
                         />
                         <span class="text-[0.9375rem] leading-relaxed text-ink/80">
-                            I understand my slot is confirmed only once the fee is settled and
-                            proof of payment is received, and that the fee is non-refundable
-                            if I do not attend without notice.
+                            I hereby agree that by registering for this seminar, I will be charged with
+                            the amount equivalent to 100% of the registration fee if I fail to attend
+                            the training or fail to cancel my registration before the conduct of the
+                            said training.
                         </span>
                     </label>
 
@@ -339,8 +340,9 @@ const fieldClass =
                             v-model="form.radioCert"
                         />
                         <span class="text-[0.9375rem] leading-relaxed text-ink/80">
-                            I understand a certificate is issued only on full attendance and
-                            completion of the programme requirements.
+                            I agree that the Certificate of Completion shall only be issued to me if I
+                            pay the registration fee and completely submit all the accomplished Session
+                            Journals, Level 1 Evaluation tools, and other activity outputs.
                         </span>
                     </label>
                 </div>
@@ -352,10 +354,11 @@ const fieldClass =
                     class="bg-seal px-5 py-2.5 text-[0.9375rem] text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
                     :disabled="form.processing"
                 >
-                    {{ form.processing ? 'Registering…' : 'Register' }}
+                    {{ form.processing ? 'Registering…' : 'Complete Registration' }}
                 </button>
                 <p class="text-[0.8125rem] text-ink/55">
-                    You will receive payment instructions by email.
+                    You will receive payment instructions by email. Data information asked will be
+                    exclusively used for the purpose of training.
                 </p>
             </div>
         </form>

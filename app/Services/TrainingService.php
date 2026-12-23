@@ -128,8 +128,8 @@ class TrainingService
         if ($renaming && $registrations > 0) {
             throw ValidationException::withMessages([
                 'name' => sprintf(
-                    'This programme cannot be renamed: %d registration(s) are linked to it by name, '
-                    . 'and renaming it would detach every one of them. Create a new programme instead.',
+                    'This training cannot be renamed: %d registration(s) are linked to it by name, '
+                    . 'and renaming it would detach every one of them. Create a new training instead.',
                     $registrations,
                 ),
             ]);
@@ -175,7 +175,7 @@ class TrainingService
 
         if ($training->isPublished()) {
             throw ValidationException::withMessages([
-                'status' => 'This programme is already published.',
+                'status' => 'This training is already published.',
             ]);
         }
 
@@ -183,7 +183,7 @@ class TrainingService
 
         if ($blockers !== []) {
             throw ValidationException::withMessages([
-                'status' => 'This programme cannot be published yet. ' . implode(' ', $blockers),
+                'status' => 'This training cannot be published yet. ' . implode(' ', $blockers),
             ]);
         }
 
@@ -217,7 +217,7 @@ class TrainingService
 
         if (! $training->isPublished()) {
             throw ValidationException::withMessages([
-                'status' => 'This programme is not currently published.',
+                'status' => 'This training is not currently published.',
             ]);
         }
 
@@ -269,7 +269,7 @@ class TrainingService
 
         if ($training->isPublished()) {
             throw ValidationException::withMessages([
-                'status' => 'Unpublish this programme before deleting it, so withdrawing it from the '
+                'status' => 'Unpublish this training before deleting it, so withdrawing it from the '
                     . 'public catalogue is a decision of its own.',
             ]);
         }
@@ -279,7 +279,7 @@ class TrainingService
         if ($registrations > 0) {
             throw ValidationException::withMessages([
                 'status' => sprintf(
-                    'Cannot delete: %d registration(s) are linked to this programme by name and would be '
+                    'Cannot delete: %d registration(s) are linked to this training by name and would be '
                     . 'left pointing at nothing. Mark it Completed or Cancelled instead.',
                     $registrations,
                 ),
@@ -301,7 +301,7 @@ class TrainingService
             'training',
             $id,
             before: $snapshot,
-            detail: 'Deleted unpublished programme with no registrations: ' . $name,
+            detail: 'Deleted unpublished training with no registrations: ' . $name,
         );
     }
 
@@ -328,6 +328,100 @@ class TrainingService
             ->where('training_id', $trainingId)
             ->where('status', 'PENDING')
             ->update(['status' => 'CANCELLED']);
+    }
+
+    // ------------------------------------------------------- training status
+
+    /**
+     * Trainings whose status has fallen behind their dates and payments.
+     *
+     * - Registration closed, still "Ongoing Registration": "Accepting Payments".
+     * - Ended, everyone settled: "Completed".
+     *
+     * Never "Completed" while anyone is Pending or on a promissory note: the
+     * legacy proof-of-payment page lists only the two open statuses, so
+     * completing a training stops its participants from uploading. Cancelled and
+     * Scheduled Until Further Notice are decisions, so they are never suggested
+     * or changed here.
+     *
+     * @return \Illuminate\Support\Collection<int, array{id:int, name:string, dateRange:string, current:string, suggested:string, outstanding:int}>
+     */
+    public function statusSuggestions(): \Illuminate\Support\Collection
+    {
+        $today = now('Asia/Manila')->toDateString();
+
+        $runs = Participant::query()
+            ->toBase()
+            ->select('training', 'training_start_date', 'training_end_date')
+            ->selectRaw(
+                'SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) as outstanding',
+                [Participant::STATUS_PENDING, Participant::STATUS_PROMISSORY_NOTE],
+            )
+            ->groupBy('training', 'training_start_date', 'training_end_date')
+            ->get()
+            ->keyBy(fn (object $r) => Training::runKey($r->training, $r->training_start_date, $r->training_end_date));
+
+        return Training::query()
+            ->whereIn('status_trng', [Training::CYCLE_ONGOING_REGISTRATION, Training::CYCLE_ACCEPTING_PAYMENTS])
+            ->orderByDesc('start_date')
+            ->get()
+            ->map(function (Training $t) use ($runs, $today): array {
+                $run = $runs->get(Training::runKey($t->name, $t->start_date?->toDateString(), $t->end_date?->toDateString()));
+                $ended = $t->end_date !== null && $t->end_date->toDateString() < $today;
+
+                return [
+                    'id'          => $t->id,
+                    'name'        => $t->name,
+                    'dateRange'   => $t->dateRange(),
+                    'current'     => $t->status_trng,
+                    'suggested'   => match (true) {
+                        // No matching registrations can mean a rescheduled training
+                        // whose people are stored under the old dates, so it is not
+                        // proof that everyone has settled.
+                        $ended && $run !== null && (int) $run->outstanding === 0 => Training::CYCLE_COMPLETED,
+                        $ended || $t->registrationClosed() => Training::CYCLE_ACCEPTING_PAYMENTS,
+                        default => $t->status_trng,
+                    },
+                    'outstanding' => (int) ($run->outstanding ?? 0),
+                ];
+            })
+            ->filter(fn (array $s): bool => $s['suggested'] !== $s['current'])
+            ->values();
+    }
+
+    /**
+     * Apply one suggested status to the trainings HRD was shown.
+     *
+     * Suggestions are worked out again here, so an id that no longer qualifies
+     * (someone's payment was reopened meanwhile) is skipped, not forced.
+     *
+     * @param  list<int>  $ids
+     */
+    public function applySuggestedStatus(string $status, array $ids, StaffUser $actor): int
+    {
+        $this->assertHrd($actor);
+
+        $changed = DB::transaction(function () use ($status, $ids) {
+            Training::query()->whereKey($ids)->lockForUpdate()->get();
+
+            return $this->statusSuggestions()
+                ->where('suggested', $status)
+                ->whereIn('id', $ids)
+                ->each(fn (array $s) => Training::query()->whereKey($s['id'])->update(['status_trng' => $status]));
+        });
+
+        foreach ($changed as $s) {
+            AuditLog::recordChange(
+                'TRAINING_STATUS_CHANGED',
+                'training',
+                $s['id'],
+                ['status_trng' => $s['current']],
+                ['status_trng' => $status],
+                'Suggested status applied: ' . $s['name'] . ' (' . $s['outstanding'] . ' with payment outstanding)',
+            );
+        }
+
+        return $changed->count();
     }
 
     // ------------------------------------------------------------- counting

@@ -246,6 +246,22 @@ class Training extends Model
         return $this->start_date->format('j M Y') . ' – ' . $end->format('j M Y');
     }
 
+    /**
+     * Identifies one run of a training. Registrations hold no training id, only
+     * its name and dates, and the database compares names case-insensitively.
+     */
+    public static function runKey(?string $name, mixed $start, mixed $end): string
+    {
+        return mb_strtolower(trim((string) $name))
+            . '|' . substr((string) $start, 0, 10) . '|' . substr((string) $end, 0, 10);
+    }
+
+    /** A stored fee as a number, for reports: the column holds both "3200" and "3,200". */
+    public static function feeAmount(?string $fee): float
+    {
+        return (float) preg_replace('/[^0-9.]/', '', (string) $fee);
+    }
+
     /** Fee as display text. Blank or "0" means no fee is charged. */
     public function feeLabel(): string
     {

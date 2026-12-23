@@ -35,7 +35,7 @@ class RegistrationController extends Controller
         // not confirm its own existence either.
         if ($training->status !== 'Active') {
             return Inertia::render('public/RegistrationClosed', [
-                'reason' => 'This programme is not open for registration.',
+                'reason' => 'This training is not open for registration.',
             ])->toResponse(request())->setStatusCode(404);
         }
 

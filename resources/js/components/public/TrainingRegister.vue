@@ -61,7 +61,7 @@ const deadlineText = (entry: RegisterEntry) => {
         class="border border-rule bg-white px-6 py-10 text-center"
     >
         <p class="font-serif text-[1.125rem] text-ink">
-            No programmes are open for registration right now
+            No trainings are open for registration right now
         </p>
         <p class="mx-auto mt-2.5 max-w-[52ch] text-[0.9375rem] leading-relaxed text-ink/65">
             The division publishes each batch as it opens. If you are waiting on a
@@ -79,7 +79,7 @@ const deadlineText = (entry: RegisterEntry) => {
                     </h3>
 
                     <!--
-                        Programme facts read as a line of record, each labelled by
+                        Training facts read as a line of record, each labelled by
                         position rather than by a caps header above it.
                     -->
                     <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[0.875rem] text-ink/65">

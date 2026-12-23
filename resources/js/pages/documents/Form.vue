@@ -88,19 +88,19 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Edit document' : 'New document'" />
+    <Head :title="isEdit ? 'Edit Document' : 'New Document'" />
 
     <div class="flex h-full flex-1 flex-col gap-4 p-4">
         <Button variant="ghost" size="sm" class="self-start" as-child>
             <Link :href="documents.index()">
                 <ArrowLeft class="size-4" />
-                Back to repository
+                Back to Document Management
             </Link>
         </Button>
 
         <Card class="max-w-3xl">
             <CardHeader>
-                <CardTitle>{{ isEdit ? 'Edit document' : 'New document' }}</CardTitle>
+                <CardTitle>{{ isEdit ? 'Edit Document' : 'New Document' }}</CardTitle>
                 <CardDescription>
                     <template v-if="isEdit">
                         Document type and date are locked — together they determine the
@@ -117,7 +117,7 @@ const submit = () => {
                 <form class="flex flex-col gap-5" @submit.prevent="submit">
                     <div class="grid gap-2">
                         <Label for="document_type">
-                            Document type
+                            Document Type
                             <Lock v-if="isEdit" class="ml-1 inline size-3 text-muted-foreground" />
                         </Label>
                         <Select v-model="form.document_type" :disabled="isEdit">
@@ -138,7 +138,7 @@ const submit = () => {
                     <div class="grid gap-2 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label for="date_issued">
-                                Date issued
+                                Date
                                 <Lock v-if="isEdit" class="ml-1 inline size-3 text-muted-foreground" />
                             </Label>
                             <div class="flex gap-2">
@@ -163,7 +163,7 @@ const submit = () => {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="sequence_no">Series number</Label>
+                            <Label for="sequence_no">Sequence No.</Label>
                             <Input
                                 id="sequence_no"
                                 v-model="form.sequence_no"
@@ -172,7 +172,7 @@ const submit = () => {
                                 :placeholder="
                                     suggestedSequence
                                         ? `Auto — next is ${suggestedSequence}`
-                                        : 'Series number'
+                                        : 'Sequence No.'
                                 "
                             />
                             <p class="text-xs text-muted-foreground">
@@ -206,10 +206,10 @@ const submit = () => {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="remarks">Remarks</Label>
+                        <Label for="remarks">Remarks (internal only)</Label>
                         <Textarea id="remarks" v-model="form.remarks" rows="3" />
                         <p class="text-xs text-muted-foreground">
-                            Internal only — never shown on the public verification page.
+                            Never shown on the public verification page.
                         </p>
                         <p v-if="form.errors.remarks" class="text-sm text-destructive">
                             {{ form.errors.remarks }}
@@ -217,14 +217,14 @@ const submit = () => {
                     </div>
 
                     <div v-if="!isEdit" class="grid gap-2">
-                        <Label for="status">Initial status</Label>
+                        <Label for="status">Save as</Label>
                         <Select v-model="form.status">
                             <SelectTrigger id="status" class="sm:w-60">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="ACTIVE">Active — publicly verifiable</SelectItem>
-                                <SelectItem value="DRAFT">Draft — not yet verifiable</SelectItem>
+                                <SelectItem value="ACTIVE">Active (issue now)</SelectItem>
+                                <SelectItem value="DRAFT">Draft (not yet publicly verifiable)</SelectItem>
                             </SelectContent>
                         </Select>
                         <p class="text-xs text-muted-foreground">
@@ -238,7 +238,7 @@ const submit = () => {
 
                     <div class="flex gap-2">
                         <Button type="submit" :disabled="form.processing">
-                            {{ isEdit ? 'Save changes' : 'Create document' }}
+                            {{ isEdit ? 'Save Changes' : 'Save Document' }}
                         </Button>
                         <Button variant="outline" as-child>
                             <Link :href="isEdit ? documents.show(document!.id) : documents.index()">

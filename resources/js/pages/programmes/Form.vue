@@ -101,33 +101,33 @@ function submit() {
 </script>
 
 <template>
-    <Head :title="isEdit ? 'Edit programme' : 'New programme'" />
+    <Head :title="isEdit ? 'Edit Training' : 'Add Training'" />
 
     <div class="flex h-full flex-1 flex-col gap-4 p-4">
         <Button variant="ghost" size="sm" class="self-start" as-child>
             <Link :href="programmesIndex()">
                 <ArrowLeft class="size-4" />
-                Back to programmes
+                Back to Manage Trainings
             </Link>
         </Button>
 
         <Card class="max-w-3xl">
             <CardHeader>
                 <CardTitle class="flex items-center gap-2">
-                    {{ isEdit ? 'Edit programme' : 'New programme' }}
+                    {{ isEdit ? 'Edit Training' : 'Add Training' }}
                     <Badge v-if="programme?.is_published" class="ml-1">
                         <Globe class="size-3" />
-                        On the public register
+                        Displayed to the public
                     </Badge>
                 </CardTitle>
                 <CardDescription>
                     <template v-if="isEdit">
                         Saving changes does not publish or withdraw anything — the public
-                        register is controlled from the programme list.
+                        register is controlled from the training list.
                     </template>
                     <template v-else>
-                        A new programme is saved unpublished. Nothing appears on the public
-                        register until you publish it from the programme list.
+                        A new training is saved unpublished. Nothing appears on the public
+                        register until you publish it from the training list.
                     </template>
                 </CardDescription>
             </CardHeader>
@@ -142,10 +142,10 @@ function submit() {
                     <TriangleAlert class="size-4" />
                     <AlertTitle>
                         {{ registrations.toLocaleString() }} registration(s) are linked to
-                        this programme
+                        this training
                     </AlertTitle>
                     <AlertDescription>
-                        They are matched by programme name, so the name is locked. Changing
+                        They are matched by training name, so the name is locked. Changing
                         the dates here does not change the dates stored on those
                         registrations — they keep what they were registered under.
                     </AlertDescription>
@@ -154,7 +154,7 @@ function submit() {
                 <form class="flex flex-col gap-5" @submit.prevent="submit">
                     <div class="grid gap-2">
                         <Label for="name">
-                            Name of training
+                            Name of Training
                             <Lock v-if="nameLocked" class="ml-1 inline size-3 text-muted-foreground" />
                         </Label>
                         <Input
@@ -166,7 +166,7 @@ function submit() {
                         />
                         <!--
                             Suggestions, not a closed list: 16 of the 90 existing
-                            programmes carry a name that is not in otrs_list_trainings,
+                            trainings carry a name that is not in otrs_list_trainings,
                             so enforcing that table would make them uneditable.
                         -->
                         <datalist id="programme-name-suggestions">
@@ -174,30 +174,30 @@ function submit() {
                         </datalist>
                         <p v-if="nameLocked" class="text-xs text-muted-foreground">
                             Renaming would detach the registrations already made under this
-                            name. Create a new programme for a renamed course.
+                            name. Create a new training for a renamed course.
                         </p>
                         <InputError :message="form.errors.name" />
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="location">Venue</Label>
+                        <Label for="location">Place of Training</Label>
                         <Input id="location" v-model="form.location" required />
                         <InputError :message="form.errors.location" />
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-3">
                         <div class="grid gap-2">
-                            <Label for="start_date">Start date</Label>
+                            <Label for="start_date">Start Date</Label>
                             <Input id="start_date" v-model="form.start_date" type="date" required />
                             <InputError :message="form.errors.start_date" />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="end_date">End date</Label>
+                            <Label for="end_date">End Date</Label>
                             <Input id="end_date" v-model="form.end_date" type="date" required />
                             <InputError :message="form.errors.end_date" />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="deadline">Registration deadline</Label>
+                            <Label for="deadline">Registration Deadline</Label>
                             <Input id="deadline" v-model="form.deadline" type="date" required />
                             <InputError :message="form.errors.deadline" />
                         </div>
@@ -205,7 +205,7 @@ function submit() {
 
                     <div class="grid gap-4 sm:grid-cols-3">
                         <div class="grid gap-2">
-                            <Label for="mode">Mode of delivery</Label>
+                            <Label for="mode">Mode of Training</Label>
                             <Select v-model="form.mode">
                                 <SelectTrigger id="mode"><SelectValue /></SelectTrigger>
                                 <SelectContent>
@@ -222,7 +222,7 @@ function submit() {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="fee">Registration fee (₱)</Label>
+                            <Label for="fee">Registration Fee (₱)</Label>
                             <Input id="fee" v-model="form.fee" type="number" min="0" step="1" required />
                             <p class="text-xs text-muted-foreground">0 for no fee.</p>
                             <InputError :message="form.errors.fee" />
@@ -237,7 +237,7 @@ function submit() {
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
-                            <Label for="level">Curriculum area</Label>
+                            <Label for="level">Curriculum Area</Label>
                             <Select v-model="form.level">
                                 <SelectTrigger id="level"><SelectValue /></SelectTrigger>
                                 <SelectContent>
@@ -254,7 +254,7 @@ function submit() {
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="status_trng">Training status</Label>
+                            <Label for="status_trng">Training Status</Label>
                             <Select v-model="form.status_trng">
                                 <SelectTrigger id="status_trng"><SelectValue /></SelectTrigger>
                                 <SelectContent>
@@ -269,10 +269,10 @@ function submit() {
                             </Select>
                             <!--
                                 Worth spelling out on the form itself: this label is shown
-                                ON a published programme and publishes nothing by itself.
+                                ON a published training and publishes nothing by itself.
                             -->
                             <p class="text-xs text-muted-foreground">
-                                Where the programme is in its own cycle. This does not
+                                Where the training is in its own cycle. This does not
                                 control whether the public can see it.
                             </p>
                             <InputError :message="form.errors.status_trng" />
@@ -280,7 +280,7 @@ function submit() {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="target">Target participants</Label>
+                        <Label for="target">Target Participants</Label>
                         <Textarea id="target" v-model="form.target" rows="3" required />
                         <InputError :message="form.errors.target" />
                     </div>
@@ -307,7 +307,7 @@ function submit() {
                             <Link :href="programmesIndex()">Cancel</Link>
                         </Button>
                         <Button type="submit" :disabled="form.processing">
-                            {{ isEdit ? 'Save changes' : 'Save as unpublished' }}
+                            {{ isEdit ? 'Save Changes' : 'Add Training' }}
                         </Button>
                     </div>
                 </form>

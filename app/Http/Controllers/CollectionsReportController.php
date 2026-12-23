@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Participant;
+use App\Models\Training;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -113,8 +114,7 @@ class CollectionsReportController extends Controller
             ->orderBy('p.training')
             ->get()
             ->map(function (object $row): array {
-                // `fee` is a varchar holding both "3200" and "3,200".
-                $fee = (float) preg_replace('/[^0-9.]/', '', (string) $row->fee);
+                $fee = Training::feeAmount($row->fee);
 
                 return [
                     'training'      => $row->training,

@@ -23,9 +23,9 @@ import { email } from '@/routes/password';
  */
 defineOptions({
     layout: {
-        title: 'Forgotten password',
+        title: 'Forgot Password',
         description:
-            'Enter your username and the email address on your OTRS account',
+            "Enter your username and the email address on file. We'll email you a secure reset link.",
     },
 });
 
@@ -35,7 +35,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Forgotten password" />
+    <Head title="Forgot Password" />
 
     <div
         v-if="status"
@@ -61,32 +61,31 @@ defineProps<{
                 autocapitalize="none"
                 autocomplete="username"
                 spellcheck="false"
-                placeholder="e.g. cscncr.hrd"
+                placeholder="Enter your username"
             />
             <InputError :message="errors.username" />
         </div>
 
         <div class="grid gap-2">
-            <Label for="email">Registered email address</Label>
+            <Label for="email">Registered Email</Label>
             <Input
                 id="email"
                 type="email"
                 name="email"
                 required
                 autocomplete="email"
-                placeholder="name@csc.gov.ph"
+                placeholder="Enter your registered email"
             />
             <InputError :message="errors.email" />
         </div>
 
         <Button type="submit" class="w-full" :disabled="processing">
             <Spinner v-if="processing" />
-            Email a reset link
+            Reset Password
         </Button>
 
         <p class="text-center text-sm text-muted-foreground">
-            Remembered it?
-            <TextLink :href="login()">Back to sign in</TextLink>
+            <TextLink :href="login()">Back to Login</TextLink>
         </p>
     </Form>
 </template>

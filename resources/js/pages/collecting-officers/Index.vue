@@ -181,12 +181,12 @@ function confirmDelete() {
 </script>
 
 <template>
-    <Head title="Collecting officers" />
+    <Head title="Manage Collecting Officer" />
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Collecting officers</h1>
+                <h1 class="text-xl font-semibold tracking-tight">Manage Collecting Officer</h1>
                 <p class="text-sm text-muted-foreground">
                     CSC staff authorised to receive training payments. Their names are
                     written onto participant records and printed on receipts.
@@ -194,7 +194,7 @@ function confirmDelete() {
             </div>
             <Button size="sm" @click="openAdd">
                 <Plus class="size-4" />
-                Add collecting officer
+                Add Collecting Officer
             </Button>
         </div>
 
@@ -233,11 +233,11 @@ function confirmDelete() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Office</TableHead>
-                            <TableHead>Name</TableHead>
+                            <TableHead>RO/FO</TableHead>
+                            <TableHead>Name of Collecting Officer</TableHead>
                             <TableHead>Position</TableHead>
                             <TableHead class="text-right">On receipts</TableHead>
-                            <TableHead class="text-right">Actions</TableHead>
+                            <TableHead class="text-right">Action</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -314,7 +314,7 @@ function confirmDelete() {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {{ editing ? 'Edit collecting officer' : 'Add collecting officer' }}
+                        {{ editing ? 'Edit Collecting Officer' : 'Add Collecting Officer' }}
                     </DialogTitle>
                     <DialogDescription v-if="editing">
                         {{ editing.name }} — {{ editing.locationLabel }}
@@ -323,7 +323,7 @@ function confirmDelete() {
 
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-2">
-                        <Label for="name">Name of collecting officer</Label>
+                        <Label for="name">Name of Collecting Officer</Label>
                         <Input id="name" v-model="form.name" maxlength="64" autofocus />
                         <p v-if="form.errors.name" class="text-sm text-destructive">
                             {{ form.errors.name }}
@@ -339,10 +339,10 @@ function confirmDelete() {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="location">Office</Label>
+                        <Label for="location">Select FO</Label>
                         <Select v-model="form.location">
                             <SelectTrigger id="location">
-                                <SelectValue placeholder="Select an office" />
+                                <SelectValue placeholder="Select Field Office" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem
@@ -400,7 +400,7 @@ function confirmDelete() {
                                 (renamingAwayFromReferences && !form.rewrite_references)
                             "
                         >
-                            {{ editing ? 'Save changes' : 'Add officer' }}
+                            {{ editing ? 'Update' : 'Save' }}
                         </Button>
                     </DialogFooter>
                 </form>

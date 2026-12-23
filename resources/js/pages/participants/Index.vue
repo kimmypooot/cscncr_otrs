@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
+import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -79,13 +80,6 @@ function selectStatus(status: string) {
     reload({ status: status === 'All' ? '' : status });
 }
 
-/** Paid reads as settled; everything else is an outstanding state worth seeing. */
-function statusVariant(row: ParticipantRow) {
-    if (row.hasPaid) return 'default';
-    if (row.status === 'Cancelled' || row.status === 'Not Qualified') return 'outline';
-    return 'secondary';
-}
-
 defineOptions({
     layout: {
         breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
@@ -94,14 +88,16 @@ defineOptions({
 </script>
 
 <template>
-    <Head :title="training.name" />
+    <Head :title="'List of Participants - ' + training.name" />
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">{{ training.name }}</h1>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    List of Participants - {{ training.name }} - {{ training.dateRange }}
+                </h1>
                 <p class="text-sm text-muted-foreground">
-                    {{ training.dateRange }} · {{ officeLabel }}
+                    {{ officeLabel }}
                 </p>
             </div>
             <div class="flex items-center gap-3">
@@ -141,9 +137,9 @@ defineOptions({
                         <TableRow>
                             <TableHead class="w-[22%]">Name of Participant</TableHead>
                             <TableHead class="w-[22%]">Agency/Office</TableHead>
-                            <TableHead v-if="canTransfer" class="w-[9%]">Field Office</TableHead>
+                            <TableHead v-if="canTransfer" class="w-[9%]">FO</TableHead>
                             <TableHead class="w-[11%]">Registration Type</TableHead>
-                            <TableHead class="w-[11%]">Payment Status</TableHead>
+                            <TableHead class="w-[11%]">Status</TableHead>
                             <TableHead class="w-[9%]">OR No.</TableHead>
                             <TableHead class="w-[11%]">Training Status</TableHead>
                             <TableHead class="w-[5%] text-right">Files</TableHead>
@@ -155,7 +151,7 @@ defineOptions({
                                 No participants match this filter.
                             </template>
                             <template v-else>
-                                Nobody has registered for this programme yet.
+                                Nobody has registered for this training yet.
                             </template>
                         </TableEmpty>
                         <TableRow v-for="row in participants.data" :key="row.id">
@@ -183,7 +179,7 @@ defineOptions({
                                 </Badge>
                             </TableCell>
                             <TableCell class="whitespace-nowrap">
-                                <Badge :variant="statusVariant(row)">{{ row.status }}</Badge>
+                                <Badge :variant="statusVariant(row.status)">{{ row.status }}</Badge>
                             </TableCell>
                             <TableCell class="whitespace-nowrap tabular-nums text-muted-foreground">
                                 {{ row.orno || '—' }}

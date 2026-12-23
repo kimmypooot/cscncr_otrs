@@ -82,6 +82,14 @@ class NoHardCodedPathsTest extends TestCase
         )));
     }
 
+    /** The seal was a 404 on every public page: src="/assets/…" is the legacy site's root. */
+    public function test_no_vue_file_hard_codes_an_asset_path(): void
+    {
+        foreach ($this->frontendFiles() as $file) {
+            $this->assertDoesNotMatchRegularExpression('#\bsrc\s*=\s*"/#', (string) file_get_contents($file), $file);
+        }
+    }
+
     /**
      * Strip comments before scanning.
      *

@@ -198,8 +198,8 @@ class RegisterParticipantRequest extends FormRequest
             'radioPersonal.in'     => 'Consent to the use of your personal data is required to register.',
             'radioCharge.in'       => 'Agreement to the payment terms is required to register.',
             'radioCert.in'         => 'Agreement to the certificate terms is required to register.',
-            'training_id.exists'   => 'That programme is not open for registration.',
-            'training_id.required' => 'Choose a programme to register for.',
+            'training_id.exists'   => 'That training is not open for registration.',
+            'training_id.required' => 'Choose a training to register for.',
         ];
     }
 

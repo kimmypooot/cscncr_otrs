@@ -174,6 +174,8 @@ Route::middleware(['auth', 'hrd'])->group(function () {
         ->name('programmes.create');
     Route::post('programmes', [TrainingProgrammeController::class, 'store'])
         ->name('programmes.store');
+    Route::post('programmes/apply-status', [TrainingProgrammeController::class, 'applyStatus'])
+        ->name('programmes.apply-status');
     Route::get('programmes/{training}/edit', [TrainingProgrammeController::class, 'edit'])
         ->whereNumber('training')
         ->name('programmes.edit');

@@ -598,4 +598,44 @@ class TrainingManagementTest extends TestCase
      * RefreshDatabase trait for exactly this reason and reads information_schema
      * only. Do not move it back here, and do not run this file against MySQL.
      */
+
+    // ------------------------------------------------------ suggested status
+
+    /** Completing a training stops proof-of-payment uploads, so unpaid people must block it. */
+    public function test_suggested_statuses_follow_dates_and_payments(): void
+    {
+        $past = ['start_date' => '2026-03-02', 'end_date' => '2026-03-03', 'deadline' => '2026-02-20'];
+        $dates = ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-03'];
+
+        $unpaid = $this->programme(['name' => 'Unpaid', ...$past]);
+        $this->registration($unpaid, ['status' => Participant::STATUS_PROMISSORY_NOTE, ...$dates]);
+        $settled = $this->programme(['name' => 'Settled', ...$past]);
+        $this->registration($settled, ['status' => Participant::STATUS_PAID, ...$dates]);
+        $rescheduled = $this->programme(['name' => 'Rescheduled', ...$past]);
+        $cancelled = $this->programme(['name' => 'Cancelled', 'status_trng' => Training::CYCLE_CANCELLED, ...$past]);
+        $open = $this->programme(['name' => 'Open']);
+
+        $all = [$unpaid->id, $settled->id, $rescheduled->id, $cancelled->id, $open->id];
+
+        $this->actingAs($this->fieldOffice('DOH'))
+            ->post(route('programmes.apply-status'), ['status' => Training::CYCLE_ACCEPTING_PAYMENTS, 'ids' => $all])
+            ->assertForbidden();
+        $this->assertSame(0, DB::table('audit_log')->where('action', 'TRAINING_STATUS_CHANGED')->count());
+
+        $this->actingAs($this->hrdAdmin());
+
+        // Every id is offered for Completed; only the settled one may take it.
+        $this->post(route('programmes.apply-status'), ['status' => Training::CYCLE_COMPLETED, 'ids' => $all]);
+        $this->post(route('programmes.apply-status'), ['status' => Training::CYCLE_ACCEPTING_PAYMENTS, 'ids' => $all]);
+
+        $this->assertSame([
+            Training::CYCLE_ACCEPTING_PAYMENTS, Training::CYCLE_COMPLETED, Training::CYCLE_ACCEPTING_PAYMENTS,
+            Training::CYCLE_CANCELLED, Training::CYCLE_ONGOING_REGISTRATION,
+        ], array_map(fn (int $id) => Training::findOrFail($id)->status_trng, $all));
+        $this->assertSame(3, DB::table('audit_log')->where('action', 'TRAINING_STATUS_CHANGED')->count());
+        $this->assertSame(0, Training::query()->published()->count());
+
+        $this->post(route('programmes.apply-status'), ['status' => Training::CYCLE_CANCELLED, 'ids' => $all])
+            ->assertSessionHasErrors('status');
+    }
 }
