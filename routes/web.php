@@ -5,6 +5,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
 use App\Http\Controllers\ManageParticipantsController;
 use App\Http\Controllers\ParticipantController;
+use App\Http\Controllers\ParticipantNoticeController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\TrainingProgrammeController;
@@ -96,6 +97,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('trainings/{training}/participants', [ParticipantController::class, 'index'])
         ->whereNumber('training')
         ->name('participants.index');
+
+    // Scoped per participant like the routes below. Throttled: each one sends real mail.
+    Route::post('trainings/{training}/participants/notify', ParticipantNoticeController::class)
+        ->whereNumber('training')
+        ->middleware('throttle:10,1')
+        ->name('participants.notify');
 
     Route::get('participants/{participant}', [ParticipantController::class, 'show'])
         ->whereNumber('participant')

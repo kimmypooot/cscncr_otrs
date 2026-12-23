@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DataPagination from '@/components/DataPagination.vue';
+import SendParticipantEmail from '@/components/SendParticipantEmail.vue';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Award, Paperclip, Search, ShieldCheck } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { index as participantsIndex, show as participantShow } from '@/routes/participants';
@@ -55,6 +57,7 @@ const props = defineProps<{
     filters: { q: string; status: string };
     counts: Record<string, number>;
     statuses: string[];
+    emailRecipients: Record<'acknowledgment' | 'zoom' | 'advisory', string[]>;
     canTransfer: boolean;
     officeLabel: string;
 }>();
@@ -67,6 +70,21 @@ watch(search, (value) => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => reload({ q: value }), 300);
 });
+
+// Selection covers the page in view, so nobody is emailed from a page staff cannot see.
+const selectedIds = ref<number[]>([]);
+const selected = computed(() => props.participants.data.filter((p) => selectedIds.value.includes(p.id)));
+const allSelected = computed(
+    () => props.participants.data.length > 0 && selected.value.length === props.participants.data.length,
+);
+watch(
+    () => props.participants.data.map((p) => p.id).join(),
+    () => (selectedIds.value = []),
+);
+
+function toggle(id: number, on: boolean) {
+    selectedIds.value = on ? [...selectedIds.value, id] : selectedIds.value.filter((x) => x !== id);
+}
 
 function reload(changes: Record<string, string>) {
     router.get(
@@ -130,11 +148,25 @@ defineOptions({
             <Input v-model="search" placeholder="Name, email, agency, or OR number" class="pl-8" />
         </div>
 
+        <SendParticipantEmail
+            :training-id="training.id"
+            :selected="selected"
+            :recipients="emailRecipients"
+            @sent="selectedIds = []"
+        />
+
         <Card>
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
                         <TableRow>
+                            <TableHead class="w-10">
+                                <Checkbox
+                                    :model-value="allSelected"
+                                    aria-label="Select everyone on this page"
+                                    @update:model-value="(v) => (selectedIds = v === true ? participants.data.map((p) => p.id) : [])"
+                                />
+                            </TableHead>
                             <TableHead class="w-[22%]">Name of Participant</TableHead>
                             <TableHead class="w-[22%]">Agency/Office</TableHead>
                             <TableHead v-if="canTransfer" class="w-[9%]">FO</TableHead>
@@ -146,7 +178,7 @@ defineOptions({
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableEmpty v-if="participants.data.length === 0" :colspan="canTransfer ? 8 : 7">
+                        <TableEmpty v-if="participants.data.length === 0" :colspan="canTransfer ? 9 : 8">
                             <template v-if="filters.q || filters.status">
                                 No participants match this filter.
                             </template>
@@ -155,6 +187,13 @@ defineOptions({
                             </template>
                         </TableEmpty>
                         <TableRow v-for="row in participants.data" :key="row.id">
+                            <TableCell>
+                                <Checkbox
+                                    :model-value="selectedIds.includes(row.id)"
+                                    :aria-label="'Select ' + row.name"
+                                    @update:model-value="(v) => toggle(row.id, v === true)"
+                                />
+                            </TableCell>
                             <TableCell>
                                 <Link
                                     :href="participantShow(row.id)"

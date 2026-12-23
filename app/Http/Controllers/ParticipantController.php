@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RecordPaymentRequest;
 use App\Http\Requests\TransferParticipantsRequest;
 use App\Http\Requests\UpdateParticipantRequest;
+use App\Mail\ParticipantNotice;
 use App\Models\Participant;
 use App\Models\Training;
 use App\Services\ParticipantService;
@@ -73,6 +74,7 @@ class ParticipantController extends Controller
             ],
             'counts'         => $this->counts(clone $base),
             'statuses'       => Participant::PAYMENT_STATUSES,
+            'emailRecipients' => ParticipantNotice::RECIPIENTS,
             'canTransfer'    => (bool) $user?->isHrdAdmin(),
             'officeLabel'    => $user?->isHrdAdmin() ? 'All offices' : Office::label($user?->type),
         ]);

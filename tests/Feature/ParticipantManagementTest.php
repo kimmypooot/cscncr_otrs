@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ParticipantNotice;
 use App\Models\Participant;
 use App\Models\Training;
 use App\Services\AuditLog;
+use App\Services\ParticipantNoticeService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
@@ -539,5 +543,78 @@ class ParticipantManagementTest extends TestCase
                 ->where('participants.total', 1)
                 ->has('participants.data.0.trainings', 2));
         }
+    }
+
+    // =====================================================================
+    // EMAILS TO PARTICIPANTS
+    // =====================================================================
+
+    /** Another office, another run and the wrong payment status must never be mailed. */
+    public function test_emails_reach_only_eligible_participants_of_this_office_and_training(): void
+    {
+        Mail::fake();
+        $training = $this->training();
+        $run = ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04'];
+
+        $paid = $this->participant([...$run, 'status' => Participant::STATUS_PAID, 'email' => 'paid@example.ph']);
+        $pending = $this->participant([...$run, 'email' => 'pending@example.ph']);
+        $theirs = $this->participant([...$run, 'status' => Participant::STATUS_PAID, 'location' => 'MANILA', 'email' => 'theirs@example.ph']);
+        $elsewhere = $this->participant([...$run, 'status' => Participant::STATUS_PAID, 'training' => 'Another', 'email' => 'else@example.ph']);
+        $ids = [$paid->id, $pending->id, $theirs->id, $elsewhere->id];
+
+        $this->actingAs($this->fieldOffice('DOH'));
+        $url = route('participants.notify', $training);
+
+        $this->post($url, [
+            'type' => 'zoom', 'ids' => $ids, 'zoom_link' => 'https://zoom.us/j/1',
+            'advisory' => UploadedFile::fake()->createWithContent('advisory.pdf', "%PDF-1.4\n%%EOF"),
+        ])->assertSessionHasNoErrors();
+        Mail::assertSent(ParticipantNotice::class, 1);
+        Mail::assertSent(ParticipantNotice::class, fn ($m) => $m->hasTo('paid@example.ph') && count($m->attachments()) === 1);
+
+        $this->post($url, ['type' => 'advisory', 'ids' => $ids])->assertSessionHasNoErrors();
+        Mail::assertSent(ParticipantNotice::class, fn ($m) => $m->type === 'advisory' && $m->hasTo('pending@example.ph'));
+        Mail::assertSent(ParticipantNotice::class, 2);
+
+        $this->assertStringContainsString('Zoom Link: 1 sent, 0 failed', DB::table('audit_log')->where('action', 'PARTICIPANT_EMAIL_SENT')->value('detail'));
+
+        $this->post($url, ['type' => 'zoom', 'ids' => $ids, 'zoom_link' => 'javascript:alert(1)'])->assertSessionHasErrors('zoom_link');
+        // A real file: fake() reports its type from the name, so it cannot be disguised.
+        $disguised = tempnam(sys_get_temp_dir(), 'adv');
+        file_put_contents($disguised, '<?php echo 1;');
+        $this->post($url, [
+            'type' => 'zoom', 'ids' => $ids, 'zoom_link' => 'https://zoom.us/j/1',
+            'advisory' => new UploadedFile($disguised, 'advisory.pdf', test: true),
+        ])->assertSessionHasErrors('advisory');
+        Mail::assertSent(ParticipantNotice::class, 2);
+    }
+
+    public function test_every_participant_email_renders_its_details(): void
+    {
+        $training = $this->training();
+        $participant = $this->participant(['fname' => 'ANA <b>']);
+
+        foreach (['acknowledgment', 'zoom', 'advisory'] as $type) {
+            $html = (new ParticipantNotice($type, $participant, $training, 'https://zoom.us/j/1?pwd=a&b=2'))->render();
+
+            $this->assertStringContainsString('March 02-04, 2026', $html);
+            $this->assertStringNotContainsString('ANA <b>', $html);
+            $this->assertStringNotContainsString('**', $html, "$type shows raw Markdown");
+            $type === 'zoom'
+                ? $this->assertStringContainsString('https://zoom.us/j/1?pwd=a&amp;b=2', $html)
+                : $this->assertStringContainsString('0662-1002-18', $html);
+        }
+    }
+
+    public function test_a_failing_mailbox_is_reported_and_not_hammered(): void
+    {
+        $training = $this->training();
+        $ids = array_map(fn () => $this->participant()->id, range(1, 6));
+        Mail::shouldReceive('to->send')->times(3)->andThrow(new \RuntimeException('refused'));
+
+        $result = app(ParticipantNoticeService::class)->send('acknowledgment', $training, $ids, $this->fieldOffice('DOH'));
+
+        $this->assertSame(0, $result['sent']);
+        $this->assertCount(6, $result['failed']);
     }
 }
