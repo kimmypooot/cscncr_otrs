@@ -7,6 +7,7 @@ use App\Models\Participant;
 use App\Support\Office;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Staff editing a participant's own details.
@@ -54,7 +55,22 @@ class UpdateParticipantRequest extends FormRequest
             'location' => ['nullable', Rule::in(Office::CODES)],
 
             'status_training' => ['nullable', Rule::in(Participant::TRAINING_STATUSES)],
+            'prime_hrm_discount' => ['nullable', Rule::in(['Yes', 'No'])],
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            foreach ($this->all() as $field => $value) {
+                if (is_string($value) && ! Registration::isLatin1Representable(Registration::foldToLatin1($value))) {
+                    $validator->errors()->add(
+                        $field,
+                        'This field contains a character that cannot be stored. Please use plain text.',
+                    );
+                }
+            }
+        }];
     }
 
     /**
@@ -73,6 +89,11 @@ class UpdateParticipantRequest extends FormRequest
 
         foreach ($validated as $key => $value) {
             if ($value === null) {
+                // Emptied by the user (the columns are NOT NULL); these three always hold a value.
+                if (! in_array($key, ['location', 'status_training', 'prime_hrm_discount'], true)) {
+                    $clean[$key] = '';
+                }
+
                 continue;
             }
 

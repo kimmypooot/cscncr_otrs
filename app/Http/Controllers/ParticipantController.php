@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RecordPaymentRequest;
+use App\Http\Requests\RegisterParticipantRequest;
 use App\Http\Requests\TransferParticipantsRequest;
 use App\Http\Requests\UpdateParticipantRequest;
 use App\Mail\ParticipantNotice;
@@ -35,6 +36,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ParticipantController extends Controller
 {
+    private const EDITABLE = [
+        'fname', 'mname', 'lname', 'email', 'age', 'gender', 'civilstatus', 'mobileno',
+        'positiontitle', 'position_level', 'employment_status', 'sector', 'agency_name',
+        'agency_unit', 'agency_address', 'home_address', 'food_restrictions', 'remarks',
+        'status_training', 'prime_hrm_discount', 'location',
+    ];
+
     public function __construct(private readonly ParticipantService $participants)
     {
     }
@@ -115,6 +123,10 @@ class ParticipantController extends Controller
             ]),
             'files'    => $this->presentFiles($participant),
             'statuses' => Participant::PAYMENT_STATUSES,
+            // The raw columns, for the Update Participant form.
+            'record'   => $participant->only(self::EDITABLE),
+            'choices'  => RegisterParticipantRequest::options() + ['training_statuses' => Participant::TRAINING_STATUSES],
+            'offices'  => $request->user()->isHrdAdmin() ? Office::options() : [],
             'officers' => CollectingOfficer::query()
                 ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
                 ->orderBy('name')
@@ -164,13 +176,14 @@ class ParticipantController extends Controller
 
     public function destroy(Request $request, Participant $participant): RedirectResponse
     {
-        $training = $participant->training;
+        $training = $this->participants->trainingOf($participant);
 
         $this->participants->delete($participant, $request->user());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Registration for ' . $training . ' deleted.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Participant deleted successfully']);
 
-        return back();
+        // Not back(): this participant's own page no longer exists.
+        return $training === null ? to_route('dashboard') : to_route('participants.index', $training);
     }
 
     public function transfer(TransferParticipantsRequest $request): RedirectResponse

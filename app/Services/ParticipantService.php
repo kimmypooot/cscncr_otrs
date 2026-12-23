@@ -247,6 +247,20 @@ class ParticipantService
         return $count;
     }
 
+    /** The run this person registered for, or null when that is not certain. */
+    public function trainingOf(Participant $participant): ?Training
+    {
+        $start = substr((string) $participant->getRawOriginal('training_start_date'), 0, 10);
+        $end = substr((string) $participant->getRawOriginal('training_end_date'), 0, 10);
+        $runs = Training::query()->where('name', $participant->training)->get();
+
+        return $runs->first(
+            fn (Training $t) => $t->start_date?->toDateString() === $start && $t->end_date?->toDateString() === $end,
+            // Rescheduled since: still certain when the course ran only once.
+            $runs->count() === 1 ? $runs->first() : null,
+        );
+    }
+
     /** Detaches the proof of payment. The file stays in storage, with its path in the audit entry. */
     public function deleteProof(Participant $participant, StaffUser $actor): void
     {
@@ -289,12 +303,14 @@ class ParticipantService
         $status = $participant->status;
         $files = $participant->uploadedFiles();
 
-        DB::transaction(function () use ($participant, $training): void {
+        $run = $this->trainingOf($participant);
+
+        DB::transaction(function () use ($participant, $run): void {
             $participant->delete();
 
-            // Return the seat to the programme, if it still exists.
+            // Return the seat to that run only: other runs share the name.
             Training::query()
-                ->where('name', $training)
+                ->whereKey($run?->id)
                 ->whereNotNull('slots')
                 ->increment('slots');
         });
@@ -368,8 +384,7 @@ class ParticipantService
                 ]);
 
                 $origin = $participant->training;
-                $originStart = substr((string) $participant->getRawOriginal('training_start_date'), 0, 10);
-                $originEnd = substr((string) $participant->getRawOriginal('training_end_date'), 0, 10);
+                $originRun = $this->trainingOf($participant);
 
                 // Programme identity comes from the locked row, exactly as it
                 // does at registration — never from the request body.
@@ -388,13 +403,6 @@ class ParticipantService
                 ])->save();
 
                 // The seat moves: the origin gets one back, the target gives one up.
-                $originRuns = Training::query()->where('name', $origin)->get();
-                $originRun = $originRuns->first(
-                    fn (Training $t) => $t->start_date?->toDateString() === $originStart
-                        && $t->end_date?->toDateString() === $originEnd,
-                    // Rescheduled since: still certain when the course ran only once.
-                    $originRuns->count() === 1 ? $originRuns->first() : null,
-                );
                 Training::query()->whereKey($originRun?->id)->whereNotNull('slots')->increment('slots');
                 Training::query()->whereKey($target->id)->whereNotNull('slots')
                     ->where('slots', '>', 0)->decrement('slots');

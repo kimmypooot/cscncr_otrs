@@ -363,6 +363,31 @@ class ParticipantManagementTest extends TestCase
         $this->assertSame('MANILA', $p->refresh()->location);
     }
 
+    public function test_an_emptied_field_is_cleared_and_unstorable_text_is_refused(): void
+    {
+        $this->training();
+        $p = $this->participant(['remarks' => 'Old note']);
+        $this->actingAs($this->hrdAdmin());
+        $same = ['fname' => 'Juan', 'lname' => 'Santos', 'email' => 'juan@example.ph', 'age' => 34];
+
+        $this->put('/participants/' . $p->id, $same + ['remarks' => '', 'location' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(['', 'DOH'], [$p->refresh()->remarks, $p->location]);
+
+        $this->put('/participants/' . $p->id, $same + ['remarks' => '漢字'])->assertSessionHasErrors('remarks');
+    }
+
+    public function test_deletion_returns_the_seat_to_that_run_only(): void
+    {
+        $run = $this->training(['slots' => 3]);
+        $other = $this->training(['slots' => 3, 'start_date' => '2026-06-01', 'end_date' => '2026-06-02']);
+        $p = $this->participant(['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04']);
+
+        $this->actingAs($this->hrdAdmin())->delete('/participants/' . $p->id)
+            ->assertRedirect('/trainings/' . $run->id . '/participants');
+
+        $this->assertSame([4, 3], [$run->refresh()->slots, $other->refresh()->slots]);
+    }
+
     public function test_an_unknown_office_code_is_refused(): void
     {
         $this->training();

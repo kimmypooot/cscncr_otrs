@@ -11,6 +11,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import EditParticipant from '@/components/EditParticipant.vue';
 import { Badge } from '@/components/ui/badge';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { FileText, FileX, Trash2 } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { destroy as destroyProof } from '@/routes/participants/proof';
-import { file as participantFile, payment as participantPayment } from '@/routes/participants';
+import { destroy as participantDestroy, file as participantFile, payment as participantPayment } from '@/routes/participants';
 
 interface ParticipantDetail {
     id: number;
@@ -68,6 +69,9 @@ const props = defineProps<{
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
     officers: string[];
+    record: InstanceType<typeof EditParticipant>['$props']['record'];
+    choices: InstanceType<typeof EditParticipant>['$props']['choices'];
+    offices: { code: string; label: string }[];
 }>();
 
 const payment = useForm({
@@ -94,13 +98,19 @@ function deleteProof() {
     router.delete(destroyProof(props.participant.id).url, { preserveScroll: true });
 }
 
+const confirmingDelete = ref(false);
+
+function deleteParticipant() {
+    router.delete(participantDestroy(props.participant.id).url);
+}
+
 /** Rows that are blank are left out rather than shown as empty labels. */
 /*
  * Labels are the legacy page's own column names (admin/hrd/participants.php),
  * not paraphrases. "Nature of Appointment" and "Food Restrictions" are the
  * government terms the office actually uses on these fields.
  */
-const details = [
+const details = computed(() => [
     ['Name of Training', props.participant.training],
     ['Registration Type', props.participant.isExclusive ? 'Exclusive' : 'Normal'],
     ['PRIME-HRM 20%', props.participant.primeHrm ? 'Yes' : 'No'],
@@ -122,7 +132,7 @@ const details = [
     ['Food Restrictions', props.participant.food_restrictions],
     ['Remarks', props.participant.remarks],
     ['Reg Date & Time', props.participant.timereg],
-].filter(([, value]) => value !== null && value !== '' && value !== undefined) as [string, string][];
+].filter(([, value]) => value !== null && value !== '' && value !== undefined) as [string, string][]);
 
 defineOptions({
     layout: {
@@ -135,6 +145,7 @@ defineOptions({
     <Head :title="participant.name" />
 
     <div class="flex flex-1 flex-col gap-5 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="text-xl font-semibold tracking-tight">{{ participant.name }}</h1>
             <p class="text-sm text-muted-foreground">
@@ -143,6 +154,14 @@ defineOptions({
                     {{ participant.status }}
                 </Badge>
             </p>
+        </div>
+        <div class="flex gap-2">
+            <EditParticipant :id="participant.id" :record="record" :choices="choices" :offices="offices" />
+            <Button variant="outline" size="sm" @click="confirmingDelete = true">
+                <Trash2 class="size-4" />
+                Delete Participant
+            </Button>
+        </div>
         </div>
 
         <div class="grid gap-5 lg:grid-cols-3">
@@ -258,6 +277,22 @@ defineOptions({
                 </Card>
             </div>
         </div>
+
+        <AlertDialog v-model:open="confirmingDelete">
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Participant</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Are you sure you want to delete this participant? {{ participant.name }} will be removed from
+                        {{ participant.training }}.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction @click="deleteParticipant">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
         <AlertDialog v-model:open="confirmingProof">
             <AlertDialogContent>
