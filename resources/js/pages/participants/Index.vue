@@ -17,11 +17,12 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DataPagination from '@/components/DataPagination.vue';
+import ParticipantBulkActions from '@/components/ParticipantBulkActions.vue';
 import SendParticipantEmail from '@/components/SendParticipantEmail.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Award, Paperclip, Search, ShieldCheck } from '@lucide/vue';
+import { Award, Download, Paperclip, Search, ShieldCheck } from '@lucide/vue';
 import { dashboard } from '@/routes';
-import { index as participantsIndex, show as participantShow } from '@/routes/participants';
+import { exportMethod, index as participantsIndex, show as participantShow } from '@/routes/participants';
 import { index as certificatesIndex } from '@/routes/certificates';
 
 interface ParticipantRow {
@@ -59,6 +60,8 @@ const props = defineProps<{
     statuses: string[];
     emailRecipients: Record<'acknowledgment' | 'zoom' | 'advisory', string[]>;
     canTransfer: boolean;
+    trainingStatuses: string[];
+    transferTargets: { id: number; label: string; slots: number | null }[];
     officeLabel: string;
 }>();
 
@@ -120,6 +123,12 @@ defineOptions({
             </div>
             <div class="flex items-center gap-3">
                 <Button variant="outline" size="sm" as-child>
+                    <a :href="exportMethod(training.id, { query: filters }).url">
+                        <Download class="size-4" />
+                        Export to Excel
+                    </a>
+                </Button>
+                <Button variant="outline" size="sm" as-child>
                     <Link :href="certificatesIndex(training.id)">
                         <Award class="size-4" />
                         Certificates
@@ -153,6 +162,16 @@ defineOptions({
             :selected="selected"
             :recipients="emailRecipients"
             @sent="selectedIds = []"
+        />
+        <ParticipantBulkActions
+            v-if="canTransfer"
+            :training-id="training.id"
+            :selected-ids="selectedIds"
+            :total="participants.total"
+            :filters="filters"
+            :training-statuses="trainingStatuses"
+            :targets="transferTargets"
+            @done="selectedIds = []"
         />
 
         <Card>

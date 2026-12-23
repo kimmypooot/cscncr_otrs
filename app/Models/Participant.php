@@ -66,11 +66,13 @@ class Participant extends Model
     public const TRAINING_NOT_COMPLETED = 'Not Completed';
 
     public const TRAINING_COMPLETED = 'Completed';
+    public const TRAINING_FOR_COMPLIANCE = 'For Compliance';
 
     /** @var list<string> */
     public const TRAINING_STATUSES = [
         self::TRAINING_COMPLETED,
         self::TRAINING_NOT_COMPLETED,
+        self::TRAINING_FOR_COMPLIANCE,
     ];
 
     /** The statuses that count as money received. */

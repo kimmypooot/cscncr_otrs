@@ -147,7 +147,7 @@ const fieldClass =
             <fieldset class="border-t border-rule pt-6">
                 <legend class="font-serif text-[1.125rem] font-600 text-ink">Personal Information</legend>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-3">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">First Name</span>
                         <input v-model="form.fname" :class="fieldClass" maxlength="64" required />
@@ -162,7 +162,7 @@ const fieldClass =
                     </label>
                 </div>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">Email Address</span>
                         <input v-model="form.email" type="email" :class="fieldClass" maxlength="64" required />
@@ -180,7 +180,7 @@ const fieldClass =
                     </label>
                 </div>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-4">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-4">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">Sex</span>
                         <select v-model="form.gender" :class="fieldClass" required>
@@ -212,7 +212,7 @@ const fieldClass =
             <fieldset class="mt-9 border-t border-rule pt-6">
                 <legend class="font-serif text-[1.125rem] font-600 text-ink">Employment Details</legend>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">Name of Agency/Organization</span>
                         <input v-model="form.agency_name" :class="fieldClass" maxlength="254" required />
@@ -223,7 +223,7 @@ const fieldClass =
                     </label>
                 </div>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">Position Title (Do not abbreviate)</span>
                         <input v-model="form.positiontitle" :class="fieldClass" maxlength="254" required />
@@ -237,7 +237,7 @@ const fieldClass =
                     </label>
                 </div>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-3">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">Position Level</span>
                         <select
@@ -283,7 +283,7 @@ const fieldClass =
                     </select>
                 </label>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                     <label class="block">
                         <span class="mb-1 block text-[0.8125rem] text-ink/65">
                             Agency Address <span class="text-ink/45">(optional)</span>

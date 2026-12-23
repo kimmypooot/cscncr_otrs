@@ -617,4 +617,69 @@ class ParticipantManagementTest extends TestCase
         $this->assertSame(0, $result['sent']);
         $this->assertCount(6, $result['failed']);
     }
+
+    // =====================================================================
+    // BULK ACTIONS
+    // =====================================================================
+
+    public function test_bulk_training_status_stays_inside_the_training_and_records_what_was_there(): void
+    {
+        $training = $this->training();
+        $run = ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04'];
+        $paid = $this->participant([...$run, 'status' => Participant::STATUS_PAID]);
+        $pending = $this->participant($run);
+        $elsewhere = $this->participant([...$run, 'training' => 'Another', 'status' => Participant::STATUS_PAID]);
+        $url = route('participants.training-status', $training);
+        $completed = ['status_training' => Participant::TRAINING_COMPLETED];
+        $statuses = fn (): array => array_map(fn ($p) => $p->fresh()->status_training, [$paid, $pending, $elsewhere]);
+
+        $this->actingAs($this->fieldOffice('DOH'))->post($url, ['all' => true, ...$completed])->assertForbidden();
+
+        $this->actingAs($this->hrdAdmin());
+        $this->post($url, $completed)->assertSessionHasErrors('ids');
+        $this->post($url, ['ids' => [$elsewhere->id], ...$completed]);
+        $this->assertSame(['Not Completed', 'Not Completed', 'Not Completed'], $statuses());
+
+        // "Everyone in this list" respects the tab staff are looking at.
+        $this->post($url, ['all' => true, 'status' => 'Paid', ...$completed])->assertSessionHasNoErrors();
+        $this->assertSame(['Completed', 'Not Completed', 'Not Completed'], $statuses());
+        $this->assertSame(['Not Completed' => [$paid->id]], json_decode($this->audit('PARTICIPANTS_STATUS_CHANGED')->before_json, true));
+    }
+
+    public function test_rescheduling_changes_only_the_chosen_and_never_joins_another_run(): void
+    {
+        $training = $this->training();
+        $this->training(['start_date' => '2026-06-01', 'end_date' => '2026-06-02']);
+        $run = ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04'];
+        $moved = $this->participant($run);
+        $stays = $this->participant($run);
+        $url = route('participants.reschedule', $training);
+        $this->actingAs($this->hrdAdmin());
+
+        $this->post($url, ['ids' => [$moved->id], 'start_date' => '2026-06-01', 'end_date' => '2026-06-02'])->assertSessionHasErrors('start_date');
+        $this->post($url, ['ids' => [$moved->id], 'start_date' => '2026-04-10', 'end_date' => '2026-04-09'])->assertSessionHasErrors('end_date');
+        $this->post($url, ['ids' => [$moved->id], 'start_date' => '2026-04-10'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['April 10, 2026', '2026-04-10'], [$moved->fresh()->date_training, $moved->fresh()->training_end_date->toDateString()]);
+        $this->assertSame('2026-03-02', $stays->fresh()->training_start_date->toDateString());
+        $this->assertSame('2026-03-02', $training->fresh()->start_date->toDateString());
+    }
+
+    public function test_the_export_is_scoped_and_safe_to_open_in_excel(): void
+    {
+        $training = $this->training();
+        $this->participant(['lname' => 'MINE', 'mobileno' => '09171234567', 'agency_name' => '=HYPERLINK("http://x")', 'home_address' => '12 Private Street']);
+        $this->participant(['lname' => 'THEIRS', 'location' => 'MANILA']);
+
+        $csv = $this->actingAs($this->fieldOffice('DOH'))->get(route('participants.export', $training))->streamedContent();
+        $this->assertStringContainsString('MINE', $csv);
+        $this->assertStringContainsString("\t09171234567", $csv);
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringNotContainsString('THEIRS', $csv);
+        $this->assertStringNotContainsString('12 Private Street', $csv);
+
+        $csv = $this->actingAs($this->hrdAdmin())->get(route('participants.export', $training))->streamedContent();
+        $this->assertStringContainsString('THEIRS', $csv);
+        $this->assertStringContainsString('12 Private Street', $csv);
+    }
 }

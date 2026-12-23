@@ -76,6 +76,15 @@ class ParticipantController extends Controller
             'statuses'       => Participant::PAYMENT_STATUSES,
             'emailRecipients' => ParticipantNotice::RECIPIENTS,
             'canTransfer'    => (bool) $user?->isHrdAdmin(),
+            'trainingStatuses' => Participant::TRAINING_STATUSES,
+            'transferTargets' => $user?->isHrdAdmin()
+                ? Training::query()->whereKeyNot($training->id)->orderByDesc('start_date')->orderBy('name')->get()
+                    ->map(fn (Training $t): array => [
+                        'id'    => $t->id,
+                        'label' => $t->name . ' - ' . $t->dateRange(),
+                        'slots' => $t->slots,
+                    ])
+                : [],
             'officeLabel'    => $user?->isHrdAdmin() ? 'All offices' : Office::label($user?->type),
         ]);
     }
@@ -116,7 +125,9 @@ class ParticipantController extends Controller
             $request->user(),
         );
 
-        return back()->with('status', 'Participant updated.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Participant updated.']);
+
+        return back();
     }
 
     public function recordPayment(RecordPaymentRequest $request, Participant $participant): RedirectResponse
@@ -132,7 +143,9 @@ class ParticipantController extends Controller
             $request->user(),
         );
 
-        return back()->with('status', 'Payment recorded.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment recorded.']);
+
+        return back();
     }
 
     public function destroy(Request $request, Participant $participant): RedirectResponse
@@ -141,7 +154,9 @@ class ParticipantController extends Controller
 
         $this->participants->delete($participant, $request->user());
 
-        return back()->with('status', 'Registration for ' . $training . ' deleted.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Registration for ' . $training . ' deleted.']);
+
+        return back();
     }
 
     public function transfer(TransferParticipantsRequest $request): RedirectResponse
@@ -152,7 +167,9 @@ class ParticipantController extends Controller
             $request->user(),
         );
 
-        return back()->with('status', $moved . ' participant(s) transferred.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => $moved . ' participant(s) transferred.']);
+
+        return back();
     }
 
     /**

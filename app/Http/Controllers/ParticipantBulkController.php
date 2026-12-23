@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Participant;
+use App\Models\Training;
+use App\Services\AuditLog;
+use App\Services\ParticipantService;
+use App\Support\Office;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** Actions on several participants of one training at once. */
+class ParticipantBulkController extends Controller
+{
+    public function __construct(private readonly ParticipantService $participants)
+    {
+    }
+
+    public function trainingStatus(Request $request, Training $training): RedirectResponse
+    {
+        $data = $request->validate([
+            ...$this->selectionRules(),
+            'status_training' => ['required', Rule::in(Participant::TRAINING_STATUSES)],
+        ]);
+
+        $count = $this->participants->setTrainingStatuses(
+            $this->selection($request, $training),
+            $data['status_training'],
+            $training,
+            $request->user(),
+        );
+
+        return $this->done($count . ' participant(s) updated to ' . $data['status_training'] . '.');
+    }
+
+    public function reschedule(Request $request, Training $training): RedirectResponse
+    {
+        $data = $request->validate([
+            ...$this->selectionRules(),
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date'   => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+        ]);
+
+        [$count, $dates] = $this->participants->reschedule(
+            $this->selection($request, $training),
+            $data['start_date'],
+            $data['end_date'] ?? $data['start_date'],
+            $training,
+            $request->user(),
+        );
+
+        return $this->done($count . ' participant(s) rescheduled to ' . $dates . '.');
+    }
+
+    /** The current list, every page of it. Field offices get their own rows and the legacy's shorter columns. */
+    public function export(Request $request, Training $training): StreamedResponse
+    {
+        $user = $request->user();
+        $hrd = $user->isHrdAdmin();
+        $query = $this->filtered($request, $training)->withExclusiveFlag()->inRosterOrder();
+
+        $columns = array_filter([
+            'Name of Participant'   => fn (Participant $p) => $p->fullName(),
+            'Registration Type'     => $hrd ? fn (Participant $p) => $p->isExclusiveRegistration() ? 'Exclusive' : 'Normal' : null,
+            'Gender'                => fn (Participant $p) => $p->gender,
+            'Age'                   => fn (Participant $p) => $p->age,
+            'Civil Status'          => fn (Participant $p) => $p->civilstatus,
+            'Position Title'        => fn (Participant $p) => $p->positiontitle,
+            'Salary Grade'          => $hrd ? fn (Participant $p) => $p->salary_grade : null,
+            'Nature of Appointment' => $hrd ? fn (Participant $p) => $p->employment_status : null,
+            'Position Level'        => $hrd ? fn (Participant $p) => $p->position_level : null,
+            'Home Address'          => $hrd ? fn (Participant $p) => $p->home_address : null,
+            'Agency/Office'         => fn (Participant $p) => $p->agency_name,
+            'Sector'                => $hrd ? fn (Participant $p) => $p->sector : null,
+            'Agency Address'        => fn (Participant $p) => $p->agency_address,
+            'Email Address'         => fn (Participant $p) => $p->email,
+            'Contact No.'           => fn (Participant $p) => $p->mobileno,
+            'FO'                    => fn (Participant $p) => $p->officeCode(),
+            'Status'                => fn (Participant $p) => $p->status,
+            'PRIME-HRM 20%'         => fn (Participant $p) => $p->hasPrimeHrmDiscount() ? 'Yes' : 'No',
+            'OR No.'                => fn (Participant $p) => $p->orno,
+            'Date of OR'            => fn (Participant $p) => $p->ordate,
+            'Collecting Officer'    => fn (Participant $p) => $p->collecting_officer,
+            'Food Restrictions'     => fn (Participant $p) => $p->food_restrictions,
+            'Remarks'               => fn (Participant $p) => $p->remarks,
+            'Training Status'       => fn (Participant $p) => $p->status_training,
+            'Reg Date & Time'       => fn (Participant $p) => $p->timereg,
+        ]);
+
+        AuditLog::record(
+            'PARTICIPANTS_EXPORTED',
+            'training',
+            $training->id,
+            detail: (clone $query)->count() . ' participant(s) of ' . $training->name,
+        );
+
+        $name = Str::limit(Str::slug($training->name), 80, '') . '_' . ($hrd ? 'HRD' : Office::normalize($user->type))
+            . '_' . now('Asia/Manila')->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($query, $columns): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // Excel reads the file as ANSI without it.
+            fputcsv($out, array_keys($columns), escape: '');
+
+            foreach ($query->lazy(500) as $participant) {
+                fputcsv($out, array_map(fn ($value) => self::cell($value($participant)), array_values($columns)), escape: '');
+            }
+
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Text the public typed must not run as a formula in Excel, and numbers
+     * starting with 0 (mobile, OR No.) must keep it.
+     */
+    private static function cell(mixed $value): string
+    {
+        $text = (string) $value;
+
+        return match (true) {
+            preg_match('/^[=+\-@\t\r]/', $text) === 1 => "'" . $text,
+            preg_match('/^0\d+$/', $text) === 1       => "\t" . $text,
+            default                                   => $text,
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function selectionRules(): array
+    {
+        return [
+            'all'   => ['boolean'],
+            'ids'   => ['exclude_if:all,true', 'required', 'array', 'max:200'],
+            'ids.*' => ['integer'],
+        ];
+    }
+
+    /** The ticked rows, or everyone the list currently shows. Never beyond this training and account. */
+    private function selection(Request $request, Training $training): Builder
+    {
+        return $request->boolean('all')
+            ? $this->filtered($request, $training)
+            : Participant::query()->forTraining($training)->visibleTo($request->user())->whereKey($request->input('ids'));
+    }
+
+    private function filtered(Request $request, Training $training): Builder
+    {
+        return Participant::query()
+            ->forTraining($training)
+            ->visibleTo($request->user())
+            ->search($request->string('q')->toString())
+            ->withPaymentStatus($request->string('status')->toString());
+    }
+
+    private function done(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+}

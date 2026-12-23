@@ -90,6 +90,13 @@ class RegistrationService
             }
 
             if (! $bypassCapacity) {
+                if ($training->registrationClosed()) {
+                    return [
+                        'success' => false,
+                        'message' => 'Registration for this training has closed.',
+                    ];
+                }
+
                 if ((int) $training->slots <= 0) {
                     return [
                         'success' => false,

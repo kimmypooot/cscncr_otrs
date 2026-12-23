@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import StatCard from '@/components/StatCard.vue';
-import { CircleCheck, Clock, Download, Printer, TriangleAlert } from '@lucide/vue';
+import { Download, Printer, TriangleAlert } from '@lucide/vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -55,6 +54,13 @@ function apply() {
 
 const peso = (amount: number) =>
     '₱' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const cards = computed(() => [
+    { label: 'Total Pending', value: props.totals.pending.toLocaleString() },
+    { label: 'Pending Amount', value: peso(props.totals.pendingAmount), blue: true },
+    { label: 'Total Paid', value: props.totals.paid.toLocaleString() },
+    { label: 'Paid Amount', value: peso(props.totals.paidAmount) },
+]);
 
 const print = () => window.print();
 
@@ -110,22 +116,23 @@ defineOptions({
             </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-            <StatCard
-                label="Total Paid"
-                :value="peso(totals.paidAmount)"
-                :note="totals.paid.toLocaleString() + ' participants'"
-                :icon="CircleCheck"
-                tone="success"
-            />
-            <StatCard
-                label="Total Pending"
-                :value="peso(totals.pendingAmount)"
-                :note="totals.pending.toLocaleString() + ' participants'"
-                :icon="Clock"
-                tone="warning"
-            />
-        </div>
+        <!-- The four cards of the legacy report, in its order and colours. -->
+        <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div
+                v-for="card in cards"
+                :key="card.label"
+                class="rounded-md border-l-4 bg-card p-4 shadow-sm"
+                :class="card.blue ? 'border-[#0d6efd]' : 'border-[#198754]'"
+            >
+                <dt class="text-sm text-muted-foreground">{{ card.label }}</dt>
+                <dd
+                    class="mt-1 text-2xl font-medium tabular-nums"
+                    :class="card.blue ? 'text-[#0d6efd] dark:text-blue-400' : 'text-[#198754] dark:text-green-400'"
+                >
+                    {{ card.value }}
+                </dd>
+            </div>
+        </dl>
 
         <Alert v-if="notes.promissory || notes.withoutFee || notes.discounted">
             <TriangleAlert class="size-4" />

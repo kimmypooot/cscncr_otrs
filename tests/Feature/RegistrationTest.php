@@ -185,6 +185,25 @@ class RegistrationTest extends TestCase
         $this->assertSame(0, $training->fresh()->slots);
     }
 
+    /** Open through the deadline date in Manila (UTC+8), refused from the next midnight there. */
+    public function test_registration_closes_after_the_deadline_day_not_on_it(): void
+    {
+        $training = $this->makeTraining(['deadline' => '2027-02-20', 'start_date' => '2027-03-01', 'end_date' => '2027-03-02', 'slots' => 5]);
+        $url = "/trainings/{$training->id}/register";
+
+        $this->travelTo('2027-02-20 15:59:00');
+        $this->assertSame(0, $training->daysUntilDeadline());
+        $this->assertSame([], $training->publishingBlockers());
+        $this->post($url, $this->validPayload())->assertSessionHasNoErrors();
+
+        $this->travelTo('2027-02-20 16:00:00');
+        $this->assertNull($training->daysUntilDeadline());
+        $this->post($url, $this->validPayload(['fname' => 'Late', 'email' => 'late@example.ph']))->assertSessionHasErrors('training_id');
+
+        $this->assertSame(1, Participant::query()->count());
+        $this->assertSame(4, $training->fresh()->slots);
+    }
+
     public function test_slots_can_never_be_driven_below_zero(): void
     {
         $training = $this->makeTraining(['slots' => 1]);

@@ -239,7 +239,7 @@ defineOptions({
                         <Input id="title" v-model="form.title" maxlength="255" required />
                         <InputError :message="form.errors.title" />
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid items-start gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label for="start">Start Date</Label>
                             <Input id="start" v-model="form.start" type="datetime-local" required />

@@ -86,11 +86,13 @@ class CertificateController extends Controller
             $request->user(),
         );
 
-        return back()->with('status', $result['issued'] . ' certificate(s) issued.'
+        Inertia::flash('toast', ['type' => 'success', 'message' => $result['issued'] . ' certificate(s) issued.'
             . ($result['skipped'] > 0 ? ' ' . $result['skipped'] . ' skipped.' : '')
             . ($result['remaining'] > 0
                 ? ' ' . $result['remaining'] . ' still to do — run it again.'
-                : ''));
+                : '')]);
+
+        return back();
     }
 
     /** Issue, or re-issue, one participant's certificate. */
@@ -103,7 +105,9 @@ class CertificateController extends Controller
             $request->user(),
         );
 
-        return back()->with('status', 'Certificate issued for ' . $participant->rosterName() . '.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Certificate issued for ' . $participant->rosterName() . '.']);
+
+        return back();
     }
 
     /**

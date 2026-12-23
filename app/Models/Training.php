@@ -189,7 +189,7 @@ class Training extends Model
 
         if ($this->deadline === null) {
             $blockers[] = 'It has no registration deadline.';
-        } elseif ($this->deadline->isPast()) {
+        } elseif ($this->registrationClosed()) {
             $blockers[] = 'Its registration deadline has already passed.';
         }
 
@@ -200,10 +200,11 @@ class Training extends Model
         return $blockers;
     }
 
-    /** Whether registration has closed, by the program's own deadline. */
+    /** Whether registration has closed. The deadline day itself is still open, by Manila's calendar. */
     public function registrationClosed(): bool
     {
-        return $this->deadline !== null && $this->deadline->isPast();
+        return $this->deadline !== null
+            && $this->deadline->toDateString() < now('Asia/Manila')->toDateString();
     }
 
     /**
@@ -212,11 +213,11 @@ class Training extends Model
      */
     public function daysUntilDeadline(): ?int
     {
-        if ($this->deadline === null || $this->deadline->isPast()) {
+        if ($this->deadline === null || $this->registrationClosed()) {
             return null;
         }
 
-        return (int) now()->startOfDay()->diffInDays($this->deadline->startOfDay());
+        return (int) now()->parse(now('Asia/Manila')->toDateString())->diffInDays($this->deadline->toDateString());
     }
 
     /**

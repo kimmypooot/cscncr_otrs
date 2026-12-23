@@ -135,7 +135,7 @@ const submit = () => {
                         </p>
                     </div>
 
-                    <div class="grid gap-2 sm:grid-cols-2">
+                    <div class="grid items-start gap-2 sm:grid-cols-2">
                         <div class="grid gap-2">
                             <Label for="date_issued">
                                 Date

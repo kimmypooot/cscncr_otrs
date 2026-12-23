@@ -6,6 +6,7 @@ use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Support\Office;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -164,6 +165,86 @@ class ParticipantService
         );
 
         return $participant->refresh();
+    }
+
+    /**
+     * Mark many participants at once. HRD only, as in the legacy.
+     *
+     * One audit entry for the batch, holding who had which status before: a
+     * training can have 3,000 people.
+     */
+    public function setTrainingStatuses(Builder $selection, string $status, Training $training, StaffUser $actor): int
+    {
+        abort_unless($actor->isHrdAdmin(), 403);
+
+        return $this->changeAll(
+            $selection->where('status_training', '!=', $status),
+            ['status_training' => $status],
+            fn (Participant $p): string => (string) $p->status_training,
+            'PARTICIPANTS_STATUS_CHANGED',
+            'marked ' . $status,
+            $training,
+        );
+    }
+
+    /**
+     * Change the dates stored on registrations, not on the training. HRD only.
+     *
+     * @return array{int, string}  How many, and the dates as stored.
+     */
+    public function reschedule(Builder $selection, string $start, string $end, Training $training, StaffUser $actor): array
+    {
+        abort_unless($actor->isHrdAdmin(), 403);
+
+        // Taking another run's dates would move people into it without their slots.
+        $anotherRun = Training::query()
+            ->where('name', $training->name)
+            ->whereKeyNot($training->id)
+            ->whereDate('start_date', $start)
+            ->whereDate('end_date', $end)
+            ->exists();
+
+        if ($anotherRun) {
+            throw ValidationException::withMessages([
+                'start_date' => 'This course already has a schedule on those dates. Use Transfer Training instead, so the slots are updated.',
+            ]);
+        }
+
+        $dates = RegistrationService::formatTrainingDate($start, $end);
+
+        $count = $this->changeAll(
+            $selection,
+            ['training_start_date' => $start, 'training_end_date' => $end, 'date_training' => $dates],
+            fn (Participant $p): string => $p->training_start_date?->toDateString() . ' to ' . $p->training_end_date?->toDateString(),
+            'PARTICIPANTS_RESCHEDULED',
+            'rescheduled to ' . $dates,
+            $training,
+        );
+
+        return [$count, $dates];
+    }
+
+    /**
+     * @param  array<string, string>  $changes
+     * @param  callable(Participant): string  $previous
+     */
+    private function changeAll(Builder $selection, array $changes, callable $previous, string $action, string $what, Training $training): int
+    {
+        $before = DB::transaction(function () use ($selection, $changes, $previous): array {
+            $rows = $selection->lockForUpdate()->get(['id', ...array_keys($changes)]);
+            Participant::query()->whereKey($rows->modelKeys())->update($changes);
+
+            return $rows->groupBy($previous)->map->modelKeys()->all();
+        });
+
+        $count = array_sum(array_map(count(...), $before));
+
+        if ($count > 0) {
+            AuditLog::record($action, 'training', $training->id, before: $before, after: $changes,
+                detail: $count . ' participant(s) ' . $what . ' — ' . $training->name);
+        }
+
+        return $count;
     }
 
     /**

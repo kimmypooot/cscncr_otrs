@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
 use App\Http\Controllers\ManageParticipantsController;
+use App\Http\Controllers\ParticipantBulkController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ParticipantNoticeController;
 use App\Http\Controllers\PublicSiteController;
@@ -103,6 +104,17 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('training')
         ->middleware('throttle:10,1')
         ->name('participants.notify');
+
+    Route::get('trainings/{training}/participants/export', [ParticipantBulkController::class, 'export'])
+        ->whereNumber('training')
+        ->name('participants.export');
+
+    Route::middleware('hrd')->whereNumber('training')->group(function () {
+        Route::post('trainings/{training}/participants/training-status', [ParticipantBulkController::class, 'trainingStatus'])
+            ->name('participants.training-status');
+        Route::post('trainings/{training}/participants/reschedule', [ParticipantBulkController::class, 'reschedule'])
+            ->name('participants.reschedule');
+    });
 
     Route::get('participants/{participant}', [ParticipantController::class, 'show'])
         ->whereNumber('participant')

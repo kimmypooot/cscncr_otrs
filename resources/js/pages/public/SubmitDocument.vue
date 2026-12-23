@@ -280,7 +280,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         The document
                     </legend>
 
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                         <label class="block">
                             <span :class="labelClass">Document type</span>
                             <select v-model="encodeForm.document_type" :class="fieldClass" required>
@@ -437,7 +437,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                             />
                         </label>
 
-                        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
                             <label class="block">
                                 <span :class="labelClass">Document type</span>
                                 <select v-model="lookupForm.document_type" :class="fieldClass" required>
