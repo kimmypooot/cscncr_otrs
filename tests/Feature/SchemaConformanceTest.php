@@ -292,6 +292,8 @@ class SchemaConformanceTest extends TestCase
             'slots'         => 9999,
             'status_trng'   => $longest(Training::CYCLES),
             'special_event' => 'Yes',
+            'pillar'        => $longest(Training::PILLARS),
+            'allow_late_registration' => true,
             'target'        => str_repeat('T', 2000),
             'description'   => str_repeat('D', 5000),
         ], true);
