@@ -28,6 +28,7 @@ class OfficeScopeTest extends TestCase
         parent::setUp();
 
         $this->createParticipantsTable();
+        $this->createExclusiveRegistrationsTable();
     }
 
     private function participant(string $location, string $lname = 'SANTOS'): Participant

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\StaffUser;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -189,6 +190,59 @@ class Participant extends Model
         $given = trim($this->fname . ' ' . $this->mname);
 
         return trim(mb_strtoupper($this->lname) . ', ' . $given, ' ,');
+    }
+
+    /**
+     * Selects the legacy roster's derived `is_exclusive` flag.
+     *
+     * Whether this registration came through an Exclusive Registration link
+     * rather than the public form. There is no column for it — the legacy
+     * fetch_participants_ajax.php derives it with an EXISTS subquery against
+     * exclusive_registrations, and this mirrors that exactly. Informational
+     * only: it does not affect slots or fees.
+     *
+     * Kept as an opt-in scope rather than a global select so list queries that
+     * never show the flag do not pay for the subquery.
+     */
+    public function scopeWithExclusiveFlag(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'participants.*',
+            'is_exclusive' => DB::table('exclusive_registrations')
+                ->selectRaw('1')
+                ->whereColumn('exclusive_registrations.participant_id', 'participants.id')
+                ->where('exclusive_registrations.status', 'USED')
+                ->limit(1),
+        ]);
+    }
+
+    /**
+     * True when this seat came from an Exclusive Registration link.
+     *
+     * Falls back to a direct lookup when the attribute was not selected, so a
+     * caller that forgot withExclusiveFlag() gets the right answer rather than
+     * a silent false — the detail page loads one row, where the extra query is
+     * cheaper than the risk of mislabelling a registration.
+     */
+    public function isExclusiveRegistration(): bool
+    {
+        if (array_key_exists('is_exclusive', $this->attributes)) {
+            return (bool) $this->attributes['is_exclusive'];
+        }
+
+        return DB::table('exclusive_registrations')
+            ->where('participant_id', $this->id)
+            ->where('status', 'USED')
+            ->exists();
+    }
+
+    /**
+     * The 20% PRIME-HRM rate. Stored as the strings 'Yes'/'No', not a boolean,
+     * and NULL on older rows — all three have to read as "no discount".
+     */
+    public function hasPrimeHrmDiscount(): bool
+    {
+        return strcasecmp((string) ($this->prime_hrm_discount ?? 'No'), 'Yes') === 0;
     }
 
     public function hasPaid(): bool

@@ -20,6 +20,7 @@ class DashboardTest extends TestCase
         // The dashboard counts registrations, so both legacy tables must exist.
         $this->createTrainingsTable();
         $this->createParticipantsTable();
+        $this->createExclusiveRegistrationsTable();
     }
 
 

@@ -53,6 +53,7 @@ class ParticipantController extends Controller
         $rows = (clone $base)
             ->search($request->string('q')->toString())
             ->withPaymentStatus($request->string('status')->toString())
+            ->withExclusiveFlag()
             ->inRosterOrder()
             ->paginate(50)
             ->withQueryString()
@@ -216,6 +217,13 @@ class ParticipantController extends Controller
             'training'        => $participant->training,
             'dateTraining'    => $participant->date_training,
             'fileCount'       => count($participant->uploadedFiles()),
+
+            // Two roster facts the legacy page showed and this port had dropped.
+            // `prime_hrm_discount` is a real column (the 20% PRIME-HRM rate);
+            // `isExclusive` is derived, so it is only present when the query
+            // selected it — see Participant::scopeWithExclusiveFlag().
+            'primeHrm'        => $participant->hasPrimeHrmDiscount(),
+            'isExclusive'     => $participant->isExclusiveRegistration(),
         ];
     }
 

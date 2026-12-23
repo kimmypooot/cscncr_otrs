@@ -47,6 +47,7 @@ class TrainingManagementTest extends TestCase
 
         $this->createTrainingsTable();
         $this->createParticipantsTable();
+        $this->createExclusiveRegistrationsTable();
         $this->createTrainingNamesTable();
 
         Schema::create('audit_log', function (Blueprint $table) {

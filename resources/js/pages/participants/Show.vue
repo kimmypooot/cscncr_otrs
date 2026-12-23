@@ -46,6 +46,8 @@ interface ParticipantDetail {
     food_restrictions: string | null;
     remarks: string | null;
     timereg: string | null;
+    primeHrm: boolean;
+    isExclusive: boolean;
 }
 
 const props = defineProps<{
@@ -66,24 +68,31 @@ function savePayment() {
 }
 
 /** Rows that are blank are left out rather than shown as empty labels. */
+/*
+ * Labels are the legacy page's own column names (admin/hrd/participants.php),
+ * not paraphrases. "Nature of Appointment" and "Food Restrictions" are the
+ * government terms the office actually uses on these fields.
+ */
 const details = [
     ['Programme', props.participant.training],
-    ['Training dates', props.participant.dateTraining],
-    ['Office', props.participant.officeLabel],
-    ['Email', props.participant.email],
-    ['Mobile', props.participant.mobileno],
-    ['Agency', props.participant.agency],
-    ['Unit', props.participant.agency_unit],
-    ['Position', props.participant.positiontitle],
-    ['Position level', props.participant.position_level],
-    ['Employment status', props.participant.employment_status],
+    ['Registration Type', props.participant.isExclusive ? 'Exclusive' : 'Normal'],
+    ['PRIME-HRM 20%', props.participant.primeHrm ? 'Yes' : 'No'],
+    ['Training Dates', props.participant.dateTraining],
+    ['Field Office', props.participant.officeLabel],
+    ['Email Address', props.participant.email],
+    ['Contact No.', props.participant.mobileno],
+    ['Agency/Office', props.participant.agency],
+    ['Agency Unit', props.participant.agency_unit],
+    ['Position Title', props.participant.positiontitle],
+    ['Position Level', props.participant.position_level],
+    ['Nature of Appointment', props.participant.employment_status],
     ['Sector', props.participant.sector],
     ['Gender', props.participant.gender],
     ['Age', props.participant.age ? String(props.participant.age) : null],
-    ['Civil status', props.participant.civilstatus],
-    ['Agency address', props.participant.agency_address],
-    ['Home address', props.participant.home_address],
-    ['Dietary needs', props.participant.food_restrictions],
+    ['Civil Status', props.participant.civilstatus],
+    ['Agency Address', props.participant.agency_address],
+    ['Home Address', props.participant.home_address],
+    ['Food Restrictions', props.participant.food_restrictions],
     ['Remarks', props.participant.remarks],
     ['Registered', props.participant.timereg],
 ].filter(([, value]) => value !== null && value !== '' && value !== undefined) as [string, string][];

@@ -15,7 +15,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Award, Paperclip, Search } from '@lucide/vue';
+import DataPagination from '@/components/DataPagination.vue';
+import { Award, Paperclip, Search, ShieldCheck } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { index as participantsIndex, show as participantShow } from '@/routes/participants';
 import { index as certificatesIndex } from '@/routes/certificates';
@@ -33,11 +34,15 @@ interface ParticipantRow {
     statusTraining: string | null;
     completed: boolean;
     fileCount: number;
+    primeHrm: boolean;
+    isExclusive: boolean;
 }
 
 interface Paginated<T> {
     data: T[];
-    links: { url: string | null; label: string; active: boolean }[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
     from: number | null;
     to: number | null;
     total: number;
@@ -134,17 +139,18 @@ defineOptions({
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Agency</TableHead>
-                            <TableHead v-if="canTransfer">Office</TableHead>
-                            <TableHead>Payment</TableHead>
-                            <TableHead>OR no.</TableHead>
-                            <TableHead>Attendance</TableHead>
-                            <TableHead class="text-right">Files</TableHead>
+                            <TableHead class="w-[22%]">Name of Participant</TableHead>
+                            <TableHead class="w-[22%]">Agency/Office</TableHead>
+                            <TableHead v-if="canTransfer" class="w-[9%]">Field Office</TableHead>
+                            <TableHead class="w-[11%]">Registration Type</TableHead>
+                            <TableHead class="w-[11%]">Payment Status</TableHead>
+                            <TableHead class="w-[9%]">OR No.</TableHead>
+                            <TableHead class="w-[11%]">Training Status</TableHead>
+                            <TableHead class="w-[5%] text-right">Files</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableEmpty v-if="participants.data.length === 0" :colspan="canTransfer ? 7 : 6">
+                        <TableEmpty v-if="participants.data.length === 0" :colspan="canTransfer ? 8 : 7">
                             <template v-if="filters.q || filters.status">
                                 No participants match this filter.
                             </template>
@@ -166,16 +172,26 @@ defineOptions({
                             <TableCell v-if="canTransfer" class="text-muted-foreground">
                                 {{ row.office || '—' }}
                             </TableCell>
-                            <TableCell>
+                            <TableCell class="whitespace-nowrap">
+                                <Badge v-if="row.isExclusive" variant="secondary">
+                                    <ShieldCheck class="size-3" />
+                                    Exclusive
+                                </Badge>
+                                <span v-else class="text-muted-foreground">Normal</span>
+                                <Badge v-if="row.primeHrm" variant="outline" class="ml-1">
+                                    PRIME-HRM 20%
+                                </Badge>
+                            </TableCell>
+                            <TableCell class="whitespace-nowrap">
                                 <Badge :variant="statusVariant(row)">{{ row.status }}</Badge>
                             </TableCell>
-                            <TableCell class="tabular-nums text-muted-foreground">
+                            <TableCell class="whitespace-nowrap tabular-nums text-muted-foreground">
                                 {{ row.orno || '—' }}
                             </TableCell>
                             <TableCell class="text-muted-foreground">
                                 {{ row.statusTraining || '—' }}
                             </TableCell>
-                            <TableCell class="text-right">
+                            <TableCell class="whitespace-nowrap text-right">
                                 <span
                                     v-if="row.fileCount > 0"
                                     class="inline-flex items-center gap-1 text-muted-foreground"
@@ -191,16 +207,6 @@ defineOptions({
             </CardContent>
         </Card>
 
-        <div v-if="participants.links.length > 3" class="flex flex-wrap gap-1">
-            <Button
-                v-for="link in participants.links"
-                :key="link.label"
-                :variant="link.active ? 'default' : 'outline'"
-                size="sm"
-                :disabled="!link.url"
-                @click="link.url && router.visit(link.url, { preserveScroll: true })"
-                v-html="link.label"
-            />
-        </div>
+        <DataPagination :meta="participants" unit="participant" />
     </div>
 </template>

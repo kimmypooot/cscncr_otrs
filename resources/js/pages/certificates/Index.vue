@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import DataPagination from '@/components/DataPagination.vue';
 import {
     Select,
     SelectContent,
@@ -47,7 +48,11 @@ interface EligibleParticipant {
 
 interface Paginated<T> {
     data: T[];
-    links: { url: string | null; label: string; active: boolean }[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    from: number | null;
+    to: number | null;
     total: number;
 }
 
@@ -270,18 +275,6 @@ defineOptions({
             </CardContent>
         </Card>
 
-        <div v-if="participants.links.length > 3" class="flex flex-wrap gap-1">
-            <Button
-                v-for="link in participants.links"
-                :key="link.label"
-                :variant="link.active ? 'default' : 'outline'"
-                size="sm"
-                :disabled="!link.url"
-                @click="
-                    link.url && router.visit(link.url, { preserveScroll: true })
-                "
-                v-html="link.label"
-            />
-        </div>
+        <DataPagination :meta="participants" unit="participant" />
     </div>
 </template>

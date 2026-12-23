@@ -237,4 +237,36 @@ trait CreatesLegacyTables
             $table->timestamp('created_at')->useCurrent();
         });
     }
+
+    /**
+     * The exclusive-registration log.
+     *
+     * Needed by any test that renders the participant roster, because
+     * Participant::scopeWithExclusiveFlag() derives the legacy "Registration
+     * Type" column from an EXISTS subquery against this table — there is no
+     * is_exclusive column.
+     */
+    protected function createExclusiveRegistrationsTable(): void
+    {
+        Schema::create('exclusive_registrations', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('training', 255)->nullable();
+            $table->string('participant_fname', 100)->nullable();
+            $table->string('participant_mname', 10)->nullable();
+            $table->string('participant_lname', 100)->nullable();
+            $table->string('participant_email', 150)->nullable();
+            $table->string('agency_name', 150)->nullable();
+            $table->string('remarks', 255)->nullable();
+            $table->char('token_hash', 64);
+            $table->string('status', 20)->default('PENDING');
+            $table->dateTime('expires_at')->nullable();
+            $table->dateTime('used_at')->nullable();
+            $table->integer('participant_id')->nullable();
+            $table->string('created_by', 64)->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->dateTime('revoked_at')->nullable();
+            $table->string('revoked_by', 64)->nullable();
+            $table->integer('replaced_by_id')->nullable();
+        });
+    }
 }

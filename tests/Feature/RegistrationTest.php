@@ -35,6 +35,7 @@ class RegistrationTest extends TestCase
 
         $this->createTrainingsTable();
         $this->createParticipantsTable();
+        $this->createExclusiveRegistrationsTable();
     }
 
     private function makeTraining(array $overrides = []): Training

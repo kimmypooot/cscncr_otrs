@@ -38,6 +38,7 @@ class CollectingOfficerTest extends TestCase
         parent::setUp();
 
         $this->createParticipantsTable();
+        $this->createExclusiveRegistrationsTable();
         $this->createCollectingOfficerTable();
 
         Schema::create('audit_log', function (Blueprint $table) {
