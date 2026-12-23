@@ -40,6 +40,7 @@ final class HrdOnlyAccessTest extends TestCase
         ['get', 'documents'],
         ['get', 'documents/create'],
         ['get', 'programmes'],
+        ['get', 'participants'],
         ['get', 'collecting-officers'],
         ['get', 'backups'],
         ['get', 'collections'],

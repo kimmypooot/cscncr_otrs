@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
+use App\Http\Controllers\ManageParticipantsController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
@@ -168,6 +169,9 @@ Route::get('verify/{token}', VerificationController::class)
  * GET, so no prefetcher or crawler can trip it.
  */
 Route::middleware(['auth', 'hrd'])->group(function () {
+    // Every person across all offices, so HRD only, unlike participants.index.
+    Route::get('participants', ManageParticipantsController::class)->name('participants.manage');
+
     Route::get('programmes', [TrainingProgrammeController::class, 'index'])
         ->name('programmes.index');
     Route::get('programmes/create', [TrainingProgrammeController::class, 'create'])

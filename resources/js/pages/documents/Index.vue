@@ -6,6 +6,7 @@ import { Head, Link } from '@inertiajs/vue3';
 // the array and throws at runtime — which is exactly what happened.
 import documentRoutes from '@/routes/documents';
 import { Badge } from '@/components/ui/badge';
+import { downloadCsv } from '@/lib/csv';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,26 +116,10 @@ const formatDate = (value: string | null) =>
  * Exports whatever is currently filtered, not the whole table — the legacy
  * screen's behaviour, and the reason the button sits next to the filters.
  */
-const exportCsv = () => {
-    const header = [
-        'Verification Code',
-        'Series Number',
-        'Document Type',
-        'To / For',
-        'Subject',
-        'Date Issued',
-        'Status',
-        'Has File',
-        'External Submission',
-    ];
-
-    const escape = (value: unknown) => {
-        const text = value === null || value === undefined ? '' : String(value);
-        return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-    };
-
-    const rows = filtered.value.map((d) =>
-        [
+const exportCsv = () =>
+    downloadCsv(`documents-${new Date().toISOString().slice(0, 10)}.csv`, [
+        ['Verification Code', 'Series Number', 'Document Type', 'To / For', 'Subject', 'Date Issued', 'Status', 'Has File', 'External Submission'],
+        ...filtered.value.map((d) => [
             d.document_code,
             d.series_label,
             d.document_type,
@@ -144,22 +129,8 @@ const exportCsv = () => {
             d.effective_status,
             d.has_file ? 'Yes' : 'No',
             d.is_external ? 'Yes' : 'No',
-        ]
-            .map(escape)
-            .join(','),
-    );
-
-    const blob = new Blob([[header.join(','), ...rows].join('\n')], {
-        type: 'text/csv;charset=utf-8;',
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `documents-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-};
+        ]),
+    ]);
 </script>
 
 <template>

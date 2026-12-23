@@ -514,4 +514,30 @@ class ParticipantManagementTest extends TestCase
         $response->assertDontSee('09171234567');
         $response->assertDontSee('Allergic to shellfish');
     }
+
+    // =====================================================================
+    // MANAGE PARTICIPANTS (every training, HRD only)
+    // =====================================================================
+
+    public function test_manage_participants_lists_each_person_once_with_all_their_trainings(): void
+    {
+        $this->participant(['location' => 'DOH', 'home_address' => '12 Private Street']);
+        $this->participant(['location' => 'MANILA', 'training' => 'Deleted Course', 'email' => 'other@example.ph']);
+        $this->participant(['location' => 'MANILA', 'fname' => 'ANA', 'lname' => 'REYES', 'email' => 'ana@example.ph', 'training' => 'Deleted Course Part 2']);
+
+        $this->actingAs($this->hrdAdmin());
+
+        $this->get(route('participants.manage'))->assertDontSee('12 Private Street')->assertInertia(fn ($page) => $page
+            ->component('participants/Manage')
+            ->where('participants.total', 2)
+            ->has('participants.data.0.trainings', 1)
+            ->has('participants.data.1.trainings', 2));
+
+        // A full name spans columns; an office filter still shows the whole history.
+        foreach ([['q' => 'juan santos'], ['office' => 'DOH'], ['q' => 'Deleted Course']] as $filter) {
+            $this->get(route('participants.manage', $filter))->assertInertia(fn ($page) => $page
+                ->where('participants.total', 1)
+                ->has('participants.data.0.trainings', 2));
+        }
+    }
 }

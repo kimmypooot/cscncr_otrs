@@ -37,7 +37,7 @@ import { index as backupsIndex } from '@/routes/backups';
 import { index as collectionsIndex } from '@/routes/collections';
 import { create as documentCreate, index as documentsIndex } from '@/routes/documents';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
-import { index as participantsIndex } from '@/routes/participants';
+import { index as participantsIndex, manage as manageParticipants } from '@/routes/participants';
 import { create as programmeCreate, index as programmesIndex } from '@/routes/programmes';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 
@@ -517,6 +517,13 @@ defineOptions({
                             <TableRow v-for="programme in visible" :key="programme.name + programme.dates">
                                 <TableCell class="whitespace-normal">
                                     <Link v-if="programme.id" :href="rosterOf(programme)" class="font-medium hover:underline">
+                                        {{ programme.name }}
+                                    </Link>
+                                    <Link
+                                        v-else-if="hrd"
+                                        :href="manageParticipants({ query: { q: programme.name } })"
+                                        class="font-medium hover:underline"
+                                    >
                                         {{ programme.name }}
                                     </Link>
                                     <span v-else class="font-medium">{{ programme.name }}</span>

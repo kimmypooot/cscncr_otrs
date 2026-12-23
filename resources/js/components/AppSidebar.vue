@@ -9,6 +9,7 @@ import {
     KeyRound,
     LayoutGrid,
     PhilippinePeso,
+    Users,
     Wallet,
     Wrench,
 } from '@lucide/vue';
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as documentsIndex } from '@/routes/documents';
+import { manage as manageParticipants } from '@/routes/participants';
 import { index as programmesIndex } from '@/routes/programmes';
 import { index as collectingOfficersIndex } from '@/routes/collecting-officers';
 import { index as backupsIndex } from '@/routes/backups';
@@ -51,6 +53,13 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: programmesIndex(),
         icon: CalendarDays,
+    },
+    {
+        title: 'Manage Participants',
+        group: 'Manage',
+        hrdOnly: true,
+        href: manageParticipants(),
+        icon: Users,
     },
     {
         title: 'HRD Calendar of Activities',
