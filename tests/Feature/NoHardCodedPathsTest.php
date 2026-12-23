@@ -44,6 +44,10 @@ class NoHardCodedPathsTest extends TestCase
         'backups',
         'certificates',
         'document-submission',
+        'collections',
+        'hrd-calendar',
+        'site-maintenance',
+        'staff-passwords',
     ];
 
     public function test_no_vue_file_hard_codes_an_internal_path(): void

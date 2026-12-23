@@ -14,9 +14,10 @@
 | stay disabled; so does profile rewriting. See config/fortify.php and
 | routes/settings.php, and StaffAuthTest, which fails if any of them returns.
 |
-| Two flows, ported from the legacy admin:
+| Three flows, ported from the legacy admin:
 |
 |   admin/hrd/change_pw.php   -> GET|PUT settings/password   (signed in)
+|   admin/hrd/pw-mgmt.php     -> GET|PUT staff-passwords     (HRD, for an office)
 |   admin/forgot_pw.php       -> GET|POST forgot-password    (locked out)
 |   admin/reset_password.php  -> GET|POST reset-password     (locked out)
 |
@@ -28,6 +29,7 @@
 | is what used to throttle an entire office sharing one NAT.
 */
 
+use App\Http\Controllers\OfficePasswordController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\StaffPasswordController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +45,16 @@ Route::middleware('auth')->group(function (): void {
     Route::put('settings/password', [StaffPasswordController::class, 'update'])
         ->middleware('throttle:10,5')
         ->name('password.update');
+});
+
+Route::middleware(['auth', 'hrd'])->group(function (): void {
+    Route::get('staff-passwords', [OfficePasswordController::class, 'index'])
+        ->name('staff-passwords.index');
+
+    Route::put('staff-passwords/{staff}', [OfficePasswordController::class, 'update'])
+        ->whereNumber('staff')
+        ->middleware('throttle:30,5')
+        ->name('staff-passwords.update');
 });
 
 Route::middleware('guest')->group(function (): void {

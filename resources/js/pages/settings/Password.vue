@@ -36,7 +36,7 @@ defineProps<{
 }>();
 
 const page = usePage();
-const status = computed(() => page.props.status as string | undefined);
+const status = computed(() => page.props.flash?.status);
 </script>
 
 <template>

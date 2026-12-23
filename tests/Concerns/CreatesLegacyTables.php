@@ -73,6 +73,7 @@ trait CreatesLegacyTables
             $table->date('training_end_date')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
+            $table->string('prime_hrm_discount', 3)->default('No');
         });
     }
 
@@ -267,6 +268,29 @@ trait CreatesLegacyTables
             $table->dateTime('revoked_at')->nullable();
             $table->string('revoked_by', 64)->nullable();
             $table->integer('replaced_by_id')->nullable();
+        });
+    }
+
+    /** `system_settings` — key/value rows shared with the legacy app. */
+    protected function createSystemSettingsTable(): void
+    {
+        Schema::create('system_settings', function (Blueprint $table) {
+            $table->string('setting_key', 64)->primary();
+            $table->text('setting_value')->nullable();
+            $table->string('updated_by', 64)->nullable();
+            $table->timestamp('updated_at')->useCurrent();
+        });
+    }
+
+    /** `hrd_calendar` — entries HRD adds by hand; trainings are not stored here. */
+    protected function createHrdCalendarTable(): void
+    {
+        Schema::create('hrd_calendar', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('title');
+            $table->dateTime('start');
+            $table->dateTime('end');
+            $table->string('color', 20)->nullable();
         });
     }
 }

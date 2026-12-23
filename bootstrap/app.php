@@ -20,12 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(__DIR__.'/../routes/passwords.php');
             Route::middleware('web')->group(__DIR__.'/../routes/certificates.php');
             Route::middleware('web')->group(__DIR__.'/../routes/backups.php');
+            Route::middleware('web')->group(__DIR__.'/../routes/hrd-office.php');
         },
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        // Sign out every other session when an account's password changes, from
+        // either app. The counterpart of the legacy enforcePasswordEpoch().
+        $middleware->authenticateSessions();
 
         $middleware->web(append: [
             HandleAppearance::class,

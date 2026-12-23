@@ -8,7 +8,6 @@ use App\Services\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
@@ -258,15 +257,5 @@ final class MaintenanceModeTest extends TestCase
             ['setting_key' => $key],
             ['setting_value' => $value, 'updated_by' => 'tester'],
         );
-    }
-
-    private function createSystemSettingsTable(): void
-    {
-        Schema::create('system_settings', function (Blueprint $table) {
-            $table->string('setting_key', 64)->primary();
-            $table->text('setting_value')->nullable();
-            $table->string('updated_by', 64)->nullable();
-            $table->timestamp('updated_at')->useCurrent();
-        });
     }
 }

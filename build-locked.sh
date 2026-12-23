@@ -19,27 +19,38 @@ echo "build lock acquired"
 # pages crashed on load. A green build is not evidence the page runs.
 if [ "${SKIP_TYPECHECK:-0}" != "1" ]; then
     echo "type-checking..."
-    if ! ./node_modules/.bin/vue-tsc --noEmit 2>&1 | tee /tmp/otrs_v2_types.log | grep -q "error TS"; then
+    # Judged by exit status, never by the absence of "error TS": node is not on
+    # PATH here, so vue-tsc used to die before checking anything and that read as
+    # a pass.
+    export PATH="$HOME/.nvm/versions/node/v22.23.2/bin:$PATH"
+    # Pages import route helpers generated from routes/*.php; a new route has to
+    # exist as a helper before the types can be checked.
+    php artisan wayfinder:generate --with-form >/dev/null || { echo "could not generate route helpers"; exit 1; }
+    if ./node_modules/.bin/vue-tsc --noEmit > /tmp/otrs_v2_types.log 2>&1; then
         echo "TYPES OK"
     else
         echo "TYPE ERRORS — refusing to build:"
-        sed -e 's/\x1b\[[0-9;]*m//g' /tmp/otrs_v2_types.log | grep "error TS" | head -30
+        sed -e 's/\x1b\[[0-9;]*m//g' /tmp/otrs_v2_types.log | head -40
         exit 1
     fi
 fi
 
 for attempt in 1 2 3 4 5 6; do
-    if ./dev.sh build 2>&1 | tee /tmp/otrs_v2_build_out.log | grep -q "built in"; then
+    # Short of threads, the bundler sometimes deadlocks instead of panicking. A
+    # healthy build takes seconds, so a minute means it is stuck.
+    timeout -k 5 60 ./dev.sh build > /tmp/otrs_v2_build_out.log 2>&1
+    status=$?
+    if grep -q "built in" /tmp/otrs_v2_build_out.log; then
         echo "BUILD OK (attempt $attempt)"
         exit 0
     fi
-    if ! grep -q "global thread pool" /tmp/otrs_v2_build_out.log; then
-        echo "BUILD FAILED — not a thread-pool panic:"
+    if [ "$status" != 124 ] && [ "$status" != 137 ] && ! grep -qE "global thread pool|Resource temporarily unavailable|EAGAIN|uv_thread_create" /tmp/otrs_v2_build_out.log; then
+        echo "BUILD FAILED — not process-cap pressure:"
         sed -e 's/\x1b\[[0-9;]*m//g' /tmp/otrs_v2_build_out.log | tail -30
         exit 1
     fi
-    echo "  attempt $attempt: thread-pool panic, retrying in 20s"
-    sleep 20
+    echo "  attempt $attempt: process cap reached, retrying in 8s"
+    sleep 8
 done
 echo "BUILD FAILED after 6 attempts (thread-pool pressure)"
 exit 1

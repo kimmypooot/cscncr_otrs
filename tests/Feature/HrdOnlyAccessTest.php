@@ -42,6 +42,11 @@ final class HrdOnlyAccessTest extends TestCase
         ['get', 'programmes'],
         ['get', 'collecting-officers'],
         ['get', 'backups'],
+        ['get', 'collections'],
+        ['get', 'collections/export'],
+        ['get', 'hrd-calendar'],
+        ['get', 'site-maintenance'],
+        ['get', 'staff-passwords'],
     ];
 
     protected function setUp(): void
@@ -55,6 +60,8 @@ final class HrdOnlyAccessTest extends TestCase
         $this->createAuditLogTable();
         $this->createCollectingOfficerTable();
         $this->createTrainingNamesTable();
+        $this->createHrdCalendarTable();
+        $this->createSystemSettingsTable();
     }
 
     public function test_a_field_office_account_is_refused_every_hrd_route(): void

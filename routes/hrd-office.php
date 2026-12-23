@@ -1,0 +1,30 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| HRD office tools — HRD ONLY
+|--------------------------------------------------------------------------
+|
+| Report of Collections, the HRD calendar and the maintenance switch. The
+| switch closes the public pages of BOTH applications, so it is a PUT.
+*/
+
+use App\Http\Controllers\CollectionsReportController;
+use App\Http\Controllers\HrdCalendarController;
+use App\Http\Controllers\SiteMaintenanceController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'hrd'])->group(function (): void {
+    Route::get('collections', [CollectionsReportController::class, 'index'])->name('collections.index');
+    Route::get('collections/export', [CollectionsReportController::class, 'export'])->name('collections.export');
+
+    Route::get('site-maintenance', [SiteMaintenanceController::class, 'edit'])->name('site-maintenance.edit');
+    Route::put('site-maintenance', [SiteMaintenanceController::class, 'update'])
+        ->middleware('throttle:20,1')
+        ->name('site-maintenance.update');
+
+    Route::get('hrd-calendar', [HrdCalendarController::class, 'index'])->name('hrd-calendar.index');
+    Route::post('hrd-calendar', [HrdCalendarController::class, 'store'])->name('hrd-calendar.store');
+    Route::put('hrd-calendar/{event}', [HrdCalendarController::class, 'update'])->whereNumber('event')->name('hrd-calendar.update');
+    Route::delete('hrd-calendar/{event}', [HrdCalendarController::class, 'destroy'])->whereNumber('event')->name('hrd-calendar.destroy');
+});

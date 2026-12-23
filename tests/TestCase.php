@@ -13,4 +13,16 @@ abstract class TestCase extends BaseTestCase
             $this->markTestSkipped($message ?? "Fortify feature [{$feature}] is not enabled.");
         }
     }
+
+    /**
+     * Switching user inside one test keeps one session, which no real sign-in
+     * does. AuthenticateSession would see the previous user's password hash and
+     * sign the new one out, so drop it.
+     */
+    public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
+    {
+        $this->app['session']->forget('password_hash_' . ($guard ?? config('auth.defaults.guard')));
+
+        return parent::actingAs($user, $guard);
+    }
 }

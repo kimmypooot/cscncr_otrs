@@ -17,12 +17,14 @@ use Throwable;
  * registering through the new public pages while the office believed OTRS was
  * shut. Two apps on one database need one flag, not two.
  *
- * READ-ONLY on purpose. The management UI is still the legacy
- * admin/hrd/maintenance.php, which keeps working; there is no point in two
- * places to flip the same switch, and a second writer is a second way to get
- * the stored copy out of step. `save()` is deliberately absent — if the toggle
- * is ever ported, it belongs behind the HRD guard with an audit entry, which is
- * a separate piece of work.
+ * Written from either app: the legacy admin/hrd/maintenance.php, or save()
+ * below via SiteMaintenanceController (HRD-only, audited).
+ *
+ * THE STORED COPY IS HTML-ENCODED. The legacy runs it through
+ * Security::sanitize() on the way in and echoes it RAW on its public page. So
+ * save() has to encode too — a plain string written here would be stored XSS
+ * over there — and settings() decodes, because Blade and Vue escape for
+ * themselves and would otherwise show "We&#039;ll be back".
  *
  * The semantics below are the legacy class's, not reinterpretations:
  *
@@ -85,7 +87,7 @@ final class MaintenanceMode
                 ->get();
 
             foreach ($rows as $row) {
-                $values[$row->setting_key] = $row->setting_value ?? '';
+                $values[$row->setting_key] = html_entity_decode($row->setting_value ?? '', ENT_QUOTES, 'UTF-8');
 
                 // maintenance_mode is the row that changes when the toggle is
                 // flipped, so its author and timestamp are the headline ones.
@@ -123,6 +125,37 @@ final class MaintenanceMode
     public static function isEnabled(): bool
     {
         return self::settings()['enabled'];
+    }
+
+    /**
+     * Write all four rows. Blank title or message falls back to the default on
+     * read, as it does in the legacy.
+     */
+    public static function save(bool $enabled, string $title, string $message, string $eta, string $updatedBy): void
+    {
+        // Security::sanitize(), exactly.
+        $encode = fn (string $text): string => htmlspecialchars(strip_tags(trim($text)), ENT_QUOTES, 'UTF-8');
+
+        $rows = [];
+
+        foreach ([
+            'maintenance_mode'    => $enabled ? '1' : '0',
+            'maintenance_title'   => $encode($title),
+            'maintenance_message' => $encode($message),
+            'maintenance_eta'     => $encode($eta),
+        ] as $key => $value) {
+            $rows[] = [
+                'setting_key'   => $key,
+                'setting_value' => $value,
+                'updated_by'    => mb_substr($updatedBy, 0, 64),
+                'updated_at'    => now()->format('Y-m-d H:i:s'),
+            ];
+        }
+
+        // One statement, so the switch and its copy cannot be saved separately.
+        DB::table('system_settings')->upsert($rows, ['setting_key'], ['setting_value', 'updated_by', 'updated_at']);
+
+        self::flush();
     }
 
     /** Clears the per-request cache. Used by tests, and after any write. */

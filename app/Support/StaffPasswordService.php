@@ -103,6 +103,21 @@ final class StaffPasswordService
     }
 
     /**
+     * HRD setting a field office's password, without knowing the old one.
+     *
+     * The audit entry's actor is the signed-in HRD account and its subject is
+     * the office. Outstanding reset links die too, as after an emailed reset.
+     */
+    public function setForOffice(StaffUser $staff, string $newPassword): void
+    {
+        DB::transaction(function () use ($staff, $newPassword): void {
+            $this->write($staff, $newPassword, 'PASSWORD_RESET', 'Set by HRD for ' . $staff->username . ' (otrs_v2)');
+
+            $this->tokens->consumeAllFor((int) $staff->id);
+        });
+    }
+
+    /**
      * The write itself.
      *
      * @param  string  $action  The audit verb: PASSWORD_CHANGED or PASSWORD_RESET.
@@ -124,6 +139,11 @@ final class StaffPasswordService
                 'password'            => Hash::driver('bcrypt')->make($newPassword),
                 'password_changed_at' => $now,
             ]);
+
+        // The query-builder write bypasses this instance. AuthenticateSession
+        // stores the signed-in user's hash after every request, so a stale one
+        // here would sign out the very person who just changed their password.
+        $staff->refresh();
 
         // The audit snapshot carries the epoch change and nothing else. The
         // password — raw or hashed — is never passed to AuditLog at all; it

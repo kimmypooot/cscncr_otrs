@@ -178,3 +178,11 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Printing a page (the Report of Collections) prints the page, not the app. */
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-inset'] > header {
+        display: none;
+    }
+}

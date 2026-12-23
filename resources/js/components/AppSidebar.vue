@@ -1,7 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { CalendarDays, Database, FileText, LayoutGrid, Wallet } from '@lucide/vue';
+import {
+    CalendarDays,
+    CalendarRange,
+    Database,
+    FileText,
+    KeyRound,
+    LayoutGrid,
+    PhilippinePeso,
+    Wallet,
+    Wrench,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -20,6 +30,10 @@ import { index as documentsIndex } from '@/routes/documents';
 import { index as programmesIndex } from '@/routes/programmes';
 import { index as collectingOfficersIndex } from '@/routes/collecting-officers';
 import { index as backupsIndex } from '@/routes/backups';
+import { index as collectionsIndex } from '@/routes/collections';
+import { index as calendarIndex } from '@/routes/hrd-calendar';
+import { edit as maintenanceEdit } from '@/routes/site-maintenance';
+import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
 import type { NavItem } from '@/types';
 
 type GatedNavItem = NavItem & { hrdOnly?: boolean };
@@ -37,6 +51,12 @@ const allNavItems: GatedNavItem[] = [
         icon: CalendarDays,
     },
     {
+        title: 'HRD Calendar',
+        hrdOnly: true,
+        href: calendarIndex(),
+        icon: CalendarRange,
+    },
+    {
         title: 'Document Management',
         hrdOnly: true,
         // The generated helper, not '/documents': this app is mounted under a
@@ -51,10 +71,28 @@ const allNavItems: GatedNavItem[] = [
         icon: Wallet,
     },
     {
+        title: 'Report of Collections',
+        hrdOnly: true,
+        href: collectionsIndex(),
+        icon: PhilippinePeso,
+    },
+    {
+        title: 'Field Office Passwords',
+        hrdOnly: true,
+        href: staffPasswordsIndex(),
+        icon: KeyRound,
+    },
+    {
         title: 'Database Backups',
         hrdOnly: true,
         href: backupsIndex(),
         icon: Database,
+    },
+    {
+        title: 'Site Maintenance',
+        hrdOnly: true,
+        href: maintenanceEdit(),
+        icon: Wrench,
     },
 ];
 
