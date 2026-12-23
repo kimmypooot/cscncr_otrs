@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PageBanner from '@/components/public/PageBanner.vue';
+import { login } from '@/routes';
 import { code as sendCode, signIn, signOut } from '@/routes/my-trainings';
 
 const props = defineProps<{ sentTo: string | null }>();
@@ -24,17 +25,17 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
 </script>
 
 <template>
-    <Head title="My Trainings" />
+    <Head title="Participant Login" />
 
-    <PageBanner title="My Trainings" eyebrow="Participant Account">
-        View your registrations and upload your proof of payment.
+    <PageBanner title="Participant Login" eyebrow="Participant Account">
+        View your trainings, QR code, certificates and profile, and upload your proof of payment.
     </PageBanner>
 
     <div class="mx-auto max-w-xl px-5 pt-4 pb-16">
         <div class="public-card">
             <form v-if="!sentTo" class="flex flex-col gap-5" novalidate @submit.prevent="emailForm.post(sendCode().url)">
                 <p class="text-[0.9375rem] text-ink/75">
-                    Enter the email address you registered with. We will send you a code to sign in. No password is needed.
+                    Enter the email address you registered with. We will send you a code to log in. No password is needed.
                 </p>
                 <label class="block">
                     <span :class="labelClass">Email Address</span>
@@ -74,13 +75,16 @@ const linkClass = 'text-[0.9375rem] font-medium text-seal hover:underline';
                     <span v-if="emailForm.errors.email" :class="errorClass" role="alert">{{ emailForm.errors.email }}</span>
                 </label>
                 <div class="flex flex-wrap items-center gap-5">
-                    <button type="submit" :class="buttonClass" :disabled="codeForm.processing">Sign In</button>
+                    <button type="submit" :class="buttonClass" :disabled="codeForm.processing">Log In</button>
                     <button type="button" :class="linkClass" :disabled="emailForm.processing" @click="resend">Send a new code</button>
                     <button type="button" :class="linkClass" @click="router.post(signOut().url)">Use a different email</button>
                 </div>
             </form>
 
             <p class="mt-6 border-t border-rule pt-4 text-[0.875rem] text-ink/65">
+                CSC staff? <Link :href="login()" class="font-medium text-seal hover:underline">Go to the Staff Login</Link>
+            </p>
+            <p class="mt-4 border-t border-rule pt-4 text-[0.875rem] text-ink/65">
                 No longer have access to that email address? Please contact the Human Resource Division (HRD).
             </p>
         </div>

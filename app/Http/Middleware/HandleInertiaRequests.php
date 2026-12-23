@@ -44,6 +44,8 @@ class HandleInertiaRequests extends Middleware
                 // middleware on the document routes — hiding a link is not a
                 // permission check.
                 'isHrdAdmin' => $request->user()?->isHrdAdmin() ?? false,
+                // Menu wording only: "My Trainings" instead of "Participant Login".
+                'isParticipant' => $request->hasSession() && $request->session()->has('participant_email'),
             ],
             /*
              * Flashed status messages. Controllers across this app end a write

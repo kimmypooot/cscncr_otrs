@@ -39,6 +39,8 @@ export type Auth = {
      * routes themselves — hiding a link is not a permission check.
      */
     isHrdAdmin: boolean;
+    /** Signed in to a participant account. Menu wording only. */
+    isParticipant: boolean;
 };
 
 /* @chisel-passkeys */

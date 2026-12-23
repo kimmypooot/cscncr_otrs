@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
+import { index as participantLogin } from '@/routes/my-trainings';
 import { request as forgotPassword } from '@/routes/password';
 
 /**
@@ -109,6 +110,9 @@ defineProps<{
 
         <p class="text-center text-sm text-muted-foreground">
             <TextLink :href="forgotPassword()">Forgot your password?</TextLink>
+        </p>
+        <p class="text-center text-sm text-muted-foreground">
+            Training participant? <TextLink :href="participantLogin()">Go to the Participant Login</TextLink>
         </p>
     </Form>
 </template>

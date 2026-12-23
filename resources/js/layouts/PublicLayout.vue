@@ -27,7 +27,7 @@ const menu = computed(() => [
         href: isHome.value ? '#trainings' : trainingsIndex().url,
         current: page.component === 'public/Trainings',
     },
-    { label: 'My Trainings', href: myTrainings().url, current: ['public/MyTrainings', 'public/MyProfile', 'public/ParticipantSignIn'].includes(page.component) },
+    { label: page.props.auth.isParticipant ? 'My Trainings' : 'Participant Login', href: myTrainings().url, current: ['public/MyTrainings', 'public/MyProfile', 'public/ParticipantSignIn'].includes(page.component) },
     { label: 'Verify a Document', href: verifyAbout().url, current: page.component.startsWith('verify/') },
 ]);
 
@@ -128,6 +128,7 @@ const linkClass = (current?: boolean) => [
             <div class="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-9 text-center">
                 <ul class="flex flex-wrap justify-center gap-x-7 gap-y-2 text-white/85">
                     <li><Link :href="trainingsIndex()" class="hover:text-mint">CSC NCR Offered Trainings</Link></li>
+                    <li><Link :href="myTrainings()" class="hover:text-mint">{{ page.props.auth.isParticipant ? 'My Trainings' : 'Participant Login' }}</Link></li>
                     <li><a href="/proof_payment" class="hover:text-mint">Upload Proof of Payment</a></li>
                     <li><Link :href="verifyAbout()" class="hover:text-mint">Verify a Document</Link></li>
                     <li><Link :href="login()" class="hover:text-mint">Staff Login</Link></li>

@@ -875,7 +875,9 @@ class ParticipantManagementTest extends TestCase
         ];
 
         $this->post(route('my-trainings.profile.update'), $profile)->assertRedirect(route('my-trainings.index'));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('auth.isParticipant', false));
         $this->signedIn('juan@example.ph');
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.isParticipant', true));
         // Until the table exists the profile can be seen but not saved.
         $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('editable', false)->where('values.fname', 'JUAN'));
         $this->post(route('my-trainings.profile.update'), $profile)->assertNotFound();
