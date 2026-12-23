@@ -1,0 +1,225 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Training;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * The public site.
+ *
+ * The rule that matters here is the publish gate: the legacy site shows
+ * `status = 'Active'` and nothing else, and these pages must not widen that.
+ * Which programmes the public can see is the office's decision, so a change
+ * that leaks an inactive row is a real fault, not a cosmetic one.
+ *
+ * `trainings` is a legacy table with no Laravel migration, so it is rebuilt
+ * here in the in-memory SQLite database phpunit.xml pins tests to.
+ */
+class PublicSiteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::create('trainings', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('name', 254);
+            $table->date('start_date')->nullable();
+            $table->date('end_date')->nullable();
+            $table->string('link', 254)->nullable();
+            $table->date('deadline')->nullable();
+            $table->string('location', 254)->nullable();
+            $table->string('fee', 12)->nullable();
+            $table->string('mode', 16)->nullable();
+            $table->string('special_event', 12)->nullable();
+            $table->string('status_trng', 254)->nullable();
+            $table->text('target')->nullable();
+            $table->string('level', 64)->nullable();
+            $table->integer('slots')->nullable();
+            $table->text('description')->nullable();
+            $table->string('status', 24)->nullable();
+        });
+    }
+
+    private function makeTraining(array $overrides = []): Training
+    {
+        // forceCreate, because the model stays fully guarded on purpose: this
+        // app does not write trainings outside tests.
+        return Training::forceCreate(array_merge([
+            'name'        => 'Supervisory Development Program Course 5',
+            'start_date'  => now()->addMonth()->toDateString(),
+            'end_date'    => now()->addMonth()->addDay()->toDateString(),
+            'deadline'    => now()->addWeeks(3)->toDateString(),
+            'location'    => 'Webinar Format',
+            'fee'         => '3,200',
+            'mode'        => 'Online',
+            'status_trng' => Training::CYCLE_ONGOING_REGISTRATION,
+            'target'      => 'Line Managers and Supervisors',
+            'level'       => 'Leadership and Management',
+            'slots'       => 16,
+            'description' => 'Elevates supervisors and managers.',
+            'status'      => 'Active',
+        ], $overrides));
+    }
+
+    // =====================================================================
+    // THE PUBLISH GATE
+    // =====================================================================
+
+    public function test_only_active_trainings_are_published(): void
+    {
+        $this->makeTraining(['name' => 'Published course', 'status' => 'Active']);
+        $this->makeTraining(['name' => 'Hidden course', 'status' => 'Inactive']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('public/Landing')
+                ->has('register', 1)
+                ->where('register.0.name', 'Published course'));
+    }
+
+    public function test_an_inactive_training_is_invisible_even_mid_registration(): void
+    {
+        // This is the live production state: rows still marked "Ongoing
+        // Registration" whose `status` is Inactive. status_trng must never
+        // publish anything by itself.
+        $this->makeTraining([
+            'status'      => 'Inactive',
+            'status_trng' => Training::CYCLE_ONGOING_REGISTRATION,
+        ]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page->where('register', []));
+        $this->get('/trainings')->assertInertia(fn ($page) => $page->where('register', []));
+    }
+
+    public function test_the_publish_gate_is_not_leaked_to_the_client(): void
+    {
+        // Sending `status` would only invite a client-side filter duplicating a
+        // decision the server already made.
+        $this->makeTraining();
+
+        $this->get('/')->assertInertia(fn ($page) => $page->missing('register.0.status'));
+    }
+
+    public function test_the_public_pages_need_no_authentication(): void
+    {
+        $this->makeTraining();
+
+        $this->get('/')->assertOk();
+        $this->get('/trainings')->assertOk();
+    }
+
+    // =====================================================================
+    // THE EMPTY STATE — the live state as of 2026-12-22
+    // =====================================================================
+
+    public function test_the_register_is_empty_when_nothing_is_published(): void
+    {
+        $this->makeTraining(['status' => 'Inactive']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('register', []));
+    }
+
+    public function test_the_landing_page_renders_with_no_trainings_at_all(): void
+    {
+        $this->get('/')->assertOk();
+        $this->get('/trainings')->assertOk();
+    }
+
+    // =====================================================================
+    // PRESENTATION
+    // =====================================================================
+
+    public function test_a_same_month_range_collapses_the_month(): void
+    {
+        $this->makeTraining([
+            'start_date' => '2026-03-02',
+            'end_date'   => '2026-03-05',
+        ]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('register.0.date_range', '2–5 March 2026'));
+    }
+
+    public function test_a_single_day_programme_shows_one_date(): void
+    {
+        $this->makeTraining([
+            'start_date' => '2026-03-02',
+            'end_date'   => '2026-03-02',
+        ]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('register.0.date_range', '2 March 2026'));
+    }
+
+    public function test_a_range_crossing_months_keeps_both(): void
+    {
+        $this->makeTraining([
+            'start_date' => '2026-03-30',
+            'end_date'   => '2026-04-02',
+        ]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('register.0.date_range', '30 Mar – 2 Apr 2026'));
+    }
+
+    public function test_fee_is_display_text_and_blank_means_no_fee(): void
+    {
+        // The column is a VARCHAR holding values like "3,200"; it is never
+        // arithmetic.
+        $this->makeTraining(['fee' => '3,200']);
+        $this->get('/')->assertInertia(fn ($page) => $page->where('register.0.fee_label', '₱3,200'));
+
+        Training::query()->delete();
+
+        $this->makeTraining(['fee' => '']);
+        $this->get('/')->assertInertia(fn ($page) => $page->where('register.0.fee_label', 'No fee'));
+    }
+
+    public function test_a_past_deadline_reads_as_closed(): void
+    {
+        $this->makeTraining(['deadline' => now()->subDay()->toDateString()]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('register.0.registration_closed', true)
+            ->where('register.0.days_until_deadline', null));
+    }
+
+    public function test_a_future_deadline_reports_days_remaining(): void
+    {
+        $this->makeTraining(['deadline' => now()->addDays(5)->toDateString()]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('register.0.registration_closed', false)
+            ->where('register.0.days_until_deadline', 5));
+    }
+
+    public function test_the_register_is_ordered_by_closing_date(): void
+    {
+        $this->makeTraining(['name' => 'Closes later', 'deadline' => now()->addWeeks(4)->toDateString()]);
+        $this->makeTraining(['name' => 'Closes sooner', 'deadline' => now()->addWeek()->toDateString()]);
+
+        $this->get('/')->assertInertia(fn ($page) => $page
+            ->where('register.0.name', 'Closes sooner')
+            ->where('register.1.name', 'Closes later'));
+    }
+
+    public function test_the_register_page_sends_the_filter_vocabulary(): void
+    {
+        $this->makeTraining();
+
+        $this->get('/trainings')->assertInertia(fn ($page) => $page
+            ->component('public/Trainings')
+            ->has('filters.levels', 3)
+            ->has('filters.modes', 2));
+    }
+}

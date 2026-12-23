@@ -1,0 +1,82 @@
+<?php
+
+return [
+
+    /*
+    |---------------------------------------------------------------------
+    | Legacy site base URL
+    |---------------------------------------------------------------------
+    |
+    | While the rebuild runs alongside the legacy plain-PHP app, some assets
+    | are still served by the old site rather than copied. The QR SVGs are the
+    | case that matters: document_qr/ holds 500+ files whose names are stored
+    | in hrd_documents.qr_path, and they are regenerated in place by the legacy
+    | endpoints. Pointing at them keeps one copy authoritative instead of
+    | leaving this app serving stale duplicates.
+    |
+    | Remove this once QR generation itself is ported and the files move.
+    |
+    */
+
+    'legacy_base_url' => env('LEGACY_BASE_URL', 'https://cscncrotrs.com'),
+
+    /*
+    |---------------------------------------------------------------------
+    | Shared legacy paths
+    |---------------------------------------------------------------------
+    |
+    | The rebuild lives in a subdirectory of the legacy document root, so these
+    | are all one level up.
+    |
+    | These are SHARED, not copied. Both apps write QR files into the same
+    | document_qr/ directory under the same filenames, because hrd_documents
+    | .qr_path is a single column read by both — a second copy in this app's
+    | public/ would mean one of the two serves stale bytes after a regeneration.
+    | For the same reason the QR encoder and seal image are the legacy ones:
+    | two encoders would eventually render two different codes for the same
+    | document.
+    |
+    | All three move here when the legacy Document module is finally deleted.
+    |
+    */
+
+    'legacy_root' => dirname(base_path()),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Secure storage
+    |--------------------------------------------------------------------------
+    |
+    | Participant uploads, generated certificates, document attachments and
+    | database dumps live OUTSIDE the web root, in a sibling of public_html.
+    | The legacy app resolves these as __DIR__.'/../secure_storage/...' from
+    | public_html; the paths below must resolve to the SAME directories, because
+    | both applications read and write the same bytes.
+    |
+    | These are config keys rather than constants specifically so tests can
+    | redirect them. The real hrd_outputs tree holds 4.2 GB of participants'
+    | personal documents and nothing in a test run should be able to touch it.
+    */
+    'secure_storage' => [
+        'root'         => env('OTRS_SECURE_STORAGE', dirname(dirname(base_path())).'/secure_storage'),
+        'outputs'      => 'hrd_outputs',
+        'certificates' => 'certificates',
+        'documents'    => 'hrd_documents',
+        'backups'      => 'db_backups',
+    ],
+
+    'qr' => [
+        // Output directory, and the path prefix stored in hrd_documents.qr_path.
+        'output_dir'  => dirname(base_path()) . '/document_qr',
+        'path_prefix' => '/document_qr/',
+
+        // phpqrcode's pure encoder. Loaded as a file, not over HTTP — the
+        // legacy .htaccess denies it to the web, which does not affect this.
+        'library' => dirname(base_path()) . '/phpqrcode/phpqrcode.php',
+
+        // Official seal, base64-embedded into each SVG so a downloaded file is
+        // portable.
+        'logo' => dirname(base_path()) . '/admin/hrd/img/cscncr-logo.png',
+    ],
+
+];

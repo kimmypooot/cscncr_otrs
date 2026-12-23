@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Training;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The public face of OTRS: the landing page and the programme register.
+ *
+ * No authentication. Everything served here goes through
+ * Training::scopePublished(), which mirrors the legacy site's single filter
+ * (`status = 'Active'`). Nothing else is exposed, and no other scope should be
+ * introduced here — which programmes the public can see is the office's call.
+ */
+class PublicSiteController extends Controller
+{
+    public function landing(): Response
+    {
+        $open = Training::query()
+            ->published()
+            ->orderBy('deadline')
+            ->orderBy('start_date')
+            ->get()
+            ->map(fn (Training $t) => $this->presentTraining($t));
+
+        return Inertia::render('public/Landing', [
+            'register' => $open,
+        ]);
+    }
+
+    /**
+     * The full register, with the filter vocabulary the office actually uses.
+     *
+     * Filtering is client-side: the published set is small (0 today, tens at
+     * most in a cycle), and sending it whole keeps each filter's count honest
+     * against the rows it reveals.
+     */
+    public function trainings(): Response
+    {
+        $trainings = Training::query()
+            ->published()
+            ->orderBy('deadline')
+            ->orderBy('start_date')
+            ->get()
+            ->map(fn (Training $t) => $this->presentTraining($t));
+
+        return Inertia::render('public/Trainings', [
+            'register' => $trainings,
+            'filters'  => [
+                'levels' => Training::LEVELS,
+                'modes'  => Training::MODES,
+                'cycles' => [
+                    Training::CYCLE_ONGOING_REGISTRATION,
+                    Training::CYCLE_ACCEPTING_PAYMENTS,
+                    Training::CYCLE_COMPLETED,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * The public projection.
+     *
+     * An explicit allowlist, like the document module's. `status` is
+     * deliberately absent: it is the publish gate, and every row that reaches
+     * here is published by definition, so sending it would only invite a
+     * client-side filter that duplicates the server's decision.
+     */
+    private function presentTraining(Training $training): array
+    {
+        return [
+            'id'                  => $training->id,
+            'name'                => $training->name,
+            'description'         => $training->description,
+            'target'              => $training->target,
+            'level'               => $training->level,
+            'mode'                => $training->mode,
+            'location'            => $training->location,
+            'date_range'          => $training->dateRange(),
+            'start_date'          => $training->start_date?->toDateString(),
+            'deadline'            => $training->deadline?->toDateString(),
+            'deadline_label'      => $training->deadline?->format('j F Y'),
+            'days_until_deadline' => $training->daysUntilDeadline(),
+            'registration_closed' => $training->registrationClosed(),
+            'fee_label'           => $training->feeLabel(),
+            'slots'               => $training->slots,
+            'cycle'               => $training->status_trng,
+            'special_event'       => trim((string) $training->special_event) !== ''
+                ? $training->special_event
+                : null,
+        ];
+    }
+}

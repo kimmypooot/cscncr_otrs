@@ -1,0 +1,22 @@
+# otrs_v2/.htaccess — default-deny for the rebuilt OTRS (Laravel/Inertia/Vue).
+#
+# This app root sits INSIDE the document root at the user's request, so every
+# file under it is nominally URL-addressable: .env (DB credentials + all four
+# Gmail passwords), vendor/, storage/ (logs, compiled Blade, session files),
+# app/, config/, database/. None of that may ever be served, so the whole
+# subtree is denied here and re-granted in exactly one place —
+# otrs_v2/public/.htaccess, Laravel's front controller — which is the only
+# directory that is supposed to be reachable.
+#
+# A child .htaccess can re-grant what a parent denied, so this costs nothing
+# at runtime and fails closed if public/'s own rules are ever lost. Same
+# belt-and-suspenders reasoning as tests/ and admin/hrd/db_backup/, applied
+# the other way round: deny the tree, open one leaf.
+Options -Indexes -ExecCGI
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

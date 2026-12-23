@@ -1,0 +1,50 @@
+<?php
+
+use App\Http\Middleware\EnsureHrdAdmin;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use App\Http\Middleware\HandleAppearance;
+use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->web(append: [
+            HandleAppearance::class,
+            HandleInertiaRequests::class,
+            AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        // 'hrd' gates the Document Management module. Every account in
+        // users_cscncr can sign in, but only the HRD administrator may touch
+        // documents — mirroring the legacy admin/hrd/ guard.
+        $middleware->alias([
+            'hrd' => EnsureHrdAdmin::class,
+        ]);
+
+        // Run the HRD check BEFORE route-model binding.
+        //
+        // SubstituteBindings sits in the `web` group and would otherwise resolve
+        // {document} first, so a field-office account would get 404 for an id
+        // that does not exist and 403 for one that does — telling it which
+        // document ids are real. Checking permission first makes both 403.
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: EnsureHrdAdmin::class,
+        );
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })->create();

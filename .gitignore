@@ -1,0 +1,59 @@
+/.phpunit.cache
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
+/vendor
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/auth.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+/.agents
+/.amp
+/.claude
+/.codex
+/.cursor
+/.factory
+/.grok
+/.junie
+/.kiro
+/.pi
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/boost.json
+/opencode.json
+/opencode.jsonc
+
+# Any .env variant, however it is named.
+#
+# Laravel's stock list covers .env and .env.backup but not the timestamped
+# copies made before editing (.env.bak.20261222_190527 and friends), which hold
+# the live database password and the Gmail app passwords in full. The legacy
+# repository is permanently carrying 3,591 participant scans because a gap like
+# this was noticed one commit too late, so the pattern here is deliberately
+# broad: anything that starts with .env is ignored unless explicitly allowed.
+.env*
+!.env.example
+
+# Local secure-storage override used by tests.
+/storage/framework/testing/secure_storage_*

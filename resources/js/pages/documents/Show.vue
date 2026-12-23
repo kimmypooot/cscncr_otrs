@@ -1,0 +1,390 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import documents from '@/routes/documents';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { ArrowLeft, Paperclip } from '@lucide/vue';
+
+interface AuditEntry {
+    id: number;
+    action: string;
+    actor: string | null;
+    detail: string | null;
+    ip_address: string | null;
+    created_at: string | null;
+}
+
+const props = defineProps<{
+    document: Record<string, string | number | boolean | null>;
+    auditLog: AuditEntry[];
+    verificationStats: { total_verifications: number; last_verified_at: string | null };
+    oneTimeToken?: string | null;
+    verifyUrl?: string | null;
+}>();
+
+const revokeOpen = ref(false);
+const revokeReason = ref('');
+
+/**
+ * Lifecycle actions, gated on the CURRENT status. The server re-checks every
+ * one of these — this only decides which buttons to render.
+ */
+const can = computed(() => {
+    const status = props.document.effective_status;
+    return {
+        activate: status === 'DRAFT',
+        archive: status === 'ACTIVE',
+        revoke: status === 'ACTIVE' || status === 'ARCHIVED',
+        restore: status === 'ARCHIVED' || status === 'REVOKED',
+        // Only a draft can be deleted: anything that ever reached ACTIVE had a
+        // publicly-resolvable token, so its verification history must survive.
+        destroy: status === 'DRAFT',
+    };
+});
+
+type LifecycleAction = 'activate' | 'archive' | 'restore' | 'revoke';
+
+const act = (action: LifecycleAction) => {
+    // Helpers carry the /otrs_v2/public mount prefix; literal paths would
+    // resolve against the domain root and hit the legacy site.
+    router.post(documents[action](props.document.id).url, {}, { preserveScroll: true });
+};
+
+const submitRevoke = () => {
+    router.post(
+        documents.revoke(props.document.id).url,
+        { revoke_reason: revokeReason.value },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                revokeOpen.value = false;
+                revokeReason.value = '';
+            },
+        },
+    );
+};
+
+const destroyDraft = () => {
+    router.delete(documents.destroy(props.document.id).url);
+};
+
+const copyToken = () => {
+    if (props.verifyUrl) {
+        void navigator.clipboard.writeText(props.verifyUrl);
+    }
+};
+
+defineOptions({
+    layout: {
+        breadcrumbs: [
+            { title: 'Document Management', href: documents.index() },
+            { title: 'Details', href: '#' },
+        ],
+    },
+});
+
+const statusVariant = (status: unknown) => {
+    switch (status) {
+        case 'ACTIVE':
+            return 'default';
+        case 'DRAFT':
+            return 'secondary';
+        case 'REVOKED':
+            return 'destructive';
+        default:
+            return 'outline';
+    }
+};
+
+const formatDateTime = (value: string | null) =>
+    value ? new Date(value).toLocaleString() : '—';
+
+const formatBytes = (bytes: unknown) => {
+    const size = Number(bytes);
+    if (!size) return '—';
+    const units = ['B', 'KB', 'MB'];
+    let index = 0;
+    let value = size;
+    while (value >= 1024 && index < units.length - 1) {
+        value /= 1024;
+        index += 1;
+    }
+    return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+};
+
+/** Fields shown as a definition list, in the office's own reading order. */
+const details = [
+    { label: 'Verification code', key: 'document_code', mono: true },
+    { label: 'Document type', key: 'document_type' },
+    { label: 'Series number', key: 'series_label' },
+    { label: 'To / For', key: 'to_for' },
+    { label: 'Subject', key: 'subject' },
+    { label: 'Date issued', key: 'date_issued' },
+    { label: 'Issuing office', key: 'issuing_office' },
+    { label: 'Issuing unit', key: 'issuing_unit' },
+    { label: 'Submission method', key: 'submission_method' },
+    { label: 'Created by', key: 'created_by' },
+    { label: 'Updated by', key: 'updated_by' },
+];
+</script>
+
+<template>
+    <Head :title="String(document.series_label ?? document.document_code ?? 'Document')" />
+
+    <div class="flex h-full flex-1 flex-col gap-4 p-4">
+        <div class="flex items-center gap-3">
+            <Button variant="ghost" size="sm" as-child>
+                <Link :href="documents.index()">
+                    <ArrowLeft class="size-4" />
+                    Back to repository
+                </Link>
+            </Button>
+            <Badge :variant="statusVariant(document.effective_status)">
+                {{ document.effective_status }}
+            </Badge>
+            <Badge v-if="document.is_external" variant="outline">External submission</Badge>
+
+            <div class="ml-auto flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" as-child>
+                    <Link :href="documents.edit(document.id)">Edit</Link>
+                </Button>
+                <Button v-if="can.activate" size="sm" @click="act('activate')">Activate</Button>
+                <Button v-if="can.archive" variant="outline" size="sm" @click="act('archive')">
+                    Archive
+                </Button>
+                <Button v-if="can.restore" variant="outline" size="sm" @click="act('restore')">
+                    Restore to Active
+                </Button>
+                <Button
+                    v-if="can.revoke"
+                    variant="destructive"
+                    size="sm"
+                    @click="revokeOpen = true"
+                >
+                    Revoke
+                </Button>
+
+                <AlertDialog v-if="can.destroy">
+                    <AlertDialogTrigger as-child>
+                        <Button variant="destructive" size="sm">Delete draft</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Only drafts can be deleted. This one was never activated, so no
+                                verification link of its own was ever able to resolve publicly.
+                                Its audit trail is retained.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction @click="destroyDraft">Delete draft</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
+        </div>
+
+        <Alert v-if="oneTimeToken">
+            <AlertTitle>Verification link — shown once</AlertTitle>
+            <AlertDescription class="flex flex-col gap-2">
+                <p>
+                    This is the only time this link will be displayed. Only a hash of its token
+                    is stored, so it cannot be recovered later — regenerating the QR issues a
+                    new one and invalidates this.
+                </p>
+                <code class="block overflow-x-auto rounded bg-muted p-2 font-mono text-xs">
+                    {{ verifyUrl }}
+                </code>
+                <Button variant="outline" size="sm" class="self-start" @click="copyToken">
+                    Copy link
+                </Button>
+            </AlertDescription>
+        </Alert>
+
+        <Dialog v-model:open="revokeOpen">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Revoke this document</DialogTitle>
+                    <DialogDescription>
+                        The document stays publicly resolvable and shows an explicit revoked
+                        notice, so revocation is distinguishable from a link that never existed.
+                        It can be restored later.
+                    </DialogDescription>
+                </DialogHeader>
+                <div class="grid gap-2">
+                    <Label for="revoke_reason">Reason</Label>
+                    <Textarea
+                        id="revoke_reason"
+                        v-model="revokeReason"
+                        rows="3"
+                        maxlength="255"
+                        placeholder="Why is this document being revoked?"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Recorded in the audit trail. Never shown publicly.
+                    </p>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" @click="revokeOpen = false">Cancel</Button>
+                    <Button
+                        variant="destructive"
+                        :disabled="revokeReason.trim() === ''"
+                        @click="submitRevoke"
+                    >
+                        Revoke document
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <div class="grid gap-4 lg:grid-cols-3">
+            <Card class="lg:col-span-2">
+                <CardHeader>
+                    <CardTitle>{{ document.subject }}</CardTitle>
+                    <CardDescription>{{ document.series_label ?? document.document_type }}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                        <div v-for="field in details" :key="field.key">
+                            <dt class="text-xs text-muted-foreground">{{ field.label }}</dt>
+                            <dd :class="['text-sm', field.mono ? 'font-mono' : '']">
+                                {{ document[field.key] ?? '—' }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <template v-if="document.remarks">
+                        <Separator class="my-4" />
+                        <dt class="text-xs text-muted-foreground">Remarks</dt>
+                        <dd class="text-sm whitespace-pre-line">{{ document.remarks }}</dd>
+                    </template>
+
+                    <template v-if="document.revoke_reason">
+                        <Separator class="my-4" />
+                        <dt class="text-xs text-muted-foreground">Revocation reason</dt>
+                        <dd class="text-sm">{{ document.revoke_reason }}</dd>
+                    </template>
+
+                    <template v-if="document.has_file">
+                        <Separator class="my-4" />
+                        <div class="flex items-center gap-2 text-sm">
+                            <Paperclip class="size-4 text-muted-foreground" />
+                            <span>{{ document.file_original_name }}</span>
+                            <span class="text-muted-foreground">({{ formatBytes(document.file_size) }})</span>
+                        </div>
+                        <p class="mt-2 text-xs text-muted-foreground">
+                            The file is stored outside the web root and is downloadable only
+                            through the legacy authenticated endpoint. Serving it from this app
+                            is not ported yet.
+                        </p>
+                    </template>
+                </CardContent>
+            </Card>
+
+            <div class="flex flex-col gap-4">
+                <Card>
+                    <CardHeader>
+                        <CardDescription>Public verifications</CardDescription>
+                        <CardTitle class="text-3xl tabular-nums">
+                            {{ verificationStats.total_verifications }}
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent class="text-sm text-muted-foreground">
+                        Last verified {{ formatDateTime(verificationStats.last_verified_at) }}
+                    </CardContent>
+                </Card>
+
+                <Card v-if="document.qr_url">
+                    <CardHeader>
+                        <CardTitle class="text-base">Verification QR</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <img
+                            :src="String(document.qr_url)"
+                            alt="Document verification QR code"
+                            class="mx-auto w-48 rounded bg-white p-2"
+                        />
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Audit trail</CardTitle>
+                <CardDescription>
+                    Append-only. Includes every public verification attempt.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div class="overflow-x-auto rounded-md border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>When</TableHead>
+                                <TableHead>Action</TableHead>
+                                <TableHead>Actor</TableHead>
+                                <TableHead>Detail</TableHead>
+                                <TableHead>IP</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableEmpty v-if="auditLog.length === 0" :colspan="5">
+                                No audit entries.
+                            </TableEmpty>
+                            <TableRow v-for="entry in auditLog" :key="entry.id">
+                                <TableCell class="whitespace-nowrap text-muted-foreground">
+                                    {{ formatDateTime(entry.created_at) }}
+                                </TableCell>
+                                <TableCell class="font-mono text-xs">{{ entry.action }}</TableCell>
+                                <TableCell>{{ entry.actor ?? 'public' }}</TableCell>
+                                <TableCell class="max-w-sm text-muted-foreground">
+                                    {{ entry.detail ?? '—' }}
+                                </TableCell>
+                                <TableCell class="font-mono text-xs text-muted-foreground">
+                                    {{ entry.ip_address ?? '—' }}
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                </div>
+            </CardContent>
+        </Card>
+    </div>
+</template>

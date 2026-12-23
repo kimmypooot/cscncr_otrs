@@ -1,0 +1,31 @@
+/**
+ * Shapes the server sends to the public pages.
+ *
+ * These mirror PublicSiteController::presentTraining() exactly. Note what is
+ * absent: `status`, the publish gate. Every entry that reaches the client is
+ * published by definition, so exposing it would only invite a client-side
+ * filter duplicating a decision the server already made.
+ */
+export interface RegisterEntry {
+    id: number;
+    name: string;
+    description: string | null;
+    target: string | null;
+    level: string | null;
+    mode: string | null;
+    location: string | null;
+    /** Pre-formatted, e.g. "2–5 March 2026". Built server-side so one rule governs it. */
+    date_range: string;
+    start_date: string | null;
+    deadline: string | null;
+    deadline_label: string | null;
+    /** Null when there is no deadline, or it has already passed. */
+    days_until_deadline: number | null;
+    registration_closed: boolean;
+    /** Display text, e.g. "₱3,200" or "No fee". The column is a VARCHAR, not a number. */
+    fee_label: string;
+    slots: number | null;
+    /** Where the programme is in its own cycle, e.g. "Ongoing Registration". */
+    cycle: string | null;
+    special_event: string | null;
+}
