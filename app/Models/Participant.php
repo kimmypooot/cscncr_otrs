@@ -120,6 +120,12 @@ class Participant extends Model
         return $query->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($user->type)]);
     }
 
+    /** Everything registered under one (already lowercased) email address. */
+    public function scopeRegisteredWith(Builder $query, string $email): Builder
+    {
+        return $query->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
+    }
+
     /** The office handling this registration, canonicalised. */
     public function officeCode(): string
     {

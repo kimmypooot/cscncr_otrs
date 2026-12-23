@@ -89,6 +89,10 @@ class ParticipantBulkController extends Controller
             'Collecting Officer'    => fn (Participant $p) => $p->collecting_officer,
             'Food Restrictions'     => fn (Participant $p) => $p->food_restrictions,
             'Remarks'               => fn (Participant $p) => $p->remarks,
+            'Attendance'            => fn (Participant $p) => implode('; ', array_filter(array_map(
+                fn (int $day): string => $p->{"day{$day}_status"} ? "Day {$day}: " . $p->{"day{$day}_status"} : '',
+                range(1, 5),
+            ))),
             'Training Status'       => fn (Participant $p) => $p->status_training,
             'Reg Date & Time'       => fn (Participant $p) => $p->timereg,
         ]);

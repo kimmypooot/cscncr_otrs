@@ -73,8 +73,8 @@ class QrCodeService
         return config('otrs.qr.path_prefix') . $safeName . '.svg';
     }
 
-    /** Builds the SVG markup for a verification URL. */
-    public function buildSvg(string $verifyUrl): string
+    /** Builds the SVG markup for a URL. Without the seal it is a fraction of the size. */
+    public function buildSvg(string $verifyUrl, bool $logo = true): string
     {
         $this->loadEncoder();
 
@@ -82,7 +82,7 @@ class QrCodeService
         // absorb the centre logo overlay.
         $matrix = \QRcode::text($verifyUrl, false, 'H', 1, 0);
 
-        return $this->buildSvgFromMatrix($matrix);
+        return $this->buildSvgFromMatrix($matrix, $logo);
     }
 
     /**
@@ -96,7 +96,7 @@ class QrCodeService
      * drawn in the file regardless of what the logo visually covers, so the
      * full grid is always recoverable from a saved file.
      */
-    public function buildSvgFromMatrix(array $matrix): string
+    public function buildSvgFromMatrix(array $matrix, bool $logo = true): string
     {
         $moduleCount = count($matrix);
         $quiet       = self::QUIET_ZONE_MODULES;
@@ -121,7 +121,7 @@ class QrCodeService
             . 'role="img" aria-label="QR code — scan to verify this document on the CSC NCR HRD verification page">'
             . '<rect width="100%" height="100%" fill="#ffffff"/>'
             . '<g fill="#000000">' . $rects . '</g>'
-            . $this->buildLogoOverlay($moduleCount, $quiet, $px, $sizePx)
+            . ($logo ? $this->buildLogoOverlay($moduleCount, $quiet, $px, $sizePx) : '')
             . '</svg>';
     }
 

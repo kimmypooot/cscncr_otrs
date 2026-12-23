@@ -69,6 +69,7 @@ const props = defineProps<{
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
     officers: string[];
+    attendance: { url: string; days: { date: string; today: boolean; time: string | null }[] } | null;
     record: InstanceType<typeof EditParticipant>['$props']['record'];
     choices: InstanceType<typeof EditParticipant>['$props']['choices'];
     offices: { code: string; label: string }[];
@@ -229,6 +230,21 @@ defineOptions({
 
                         <Button :disabled="payment.processing" @click="savePayment">
                             Save Changes
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                <Card v-if="attendance">
+                    <CardHeader>
+                        <CardTitle>Attendance</CardTitle>
+                    </CardHeader>
+                    <CardContent class="flex flex-col gap-2 text-sm">
+                        <p v-for="day in attendance.days" :key="day.date" class="flex justify-between gap-3">
+                            <span>{{ day.date }}</span>
+                            <span :class="day.time ? '' : 'text-muted-foreground'">{{ day.time ?? 'Not recorded' }}</span>
+                        </p>
+                        <Button v-if="attendance.days.some((day) => day.today)" variant="outline" size="sm" as-child>
+                            <a :href="attendance.url">Record Attendance</a>
                         </Button>
                     </CardContent>
                 </Card>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Mail\RegistrationReceived;
+use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Services\RegistrationService;
 use Illuminate\Http\RedirectResponse;
@@ -55,6 +56,10 @@ class RegistrationController extends Controller
                 'slots'               => $training->slots,
             ],
             'options' => RegisterParticipantRequest::options(),
+            // Signed in to My Trainings: the form starts filled in.
+            'account' => ($email = session('participant_email')) !== null
+                ? ['email' => $email, 'values' => ParticipantProfile::valuesFor($email)]
+                : null,
         ])->toResponse(request());
     }
 
@@ -73,7 +78,15 @@ class RegistrationController extends Controller
 
         RateLimiter::hit($key, 600);
 
-        $result = $this->registrations->register($request->validated());
+        $data = $request->validated();
+        $account = session('participant_email');
+
+        if ($account !== null) {
+            // Under any other address it would not appear in this account.
+            $data['email'] = $account;
+        }
+
+        $result = $this->registrations->register($data);
 
         if (! $result['success']) {
             // A capacity or duplicate refusal is a legitimate outcome, not a
@@ -82,6 +95,10 @@ class RegistrationController extends Controller
         }
 
         $participant = $result['participant'];
+
+        if ($account !== null) {
+            ParticipantProfile::store($account, $data);
+        }
 
         // Delivery failure must never undo a successful registration — the slot
         // is already reserved and the row written. Logged, not surfaced.

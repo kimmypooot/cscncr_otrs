@@ -854,4 +854,113 @@ class ParticipantManagementTest extends TestCase
             File::deleteDirectory($root);
         }
     }
+
+    private function signedIn(string $email): void
+    {
+        $this->withSession(['participant_email' => $email]);
+    }
+
+    public function test_the_profile_updates_unfinished_trainings_only_and_fills_the_registration_form(): void
+    {
+        $dates = fn (int $days) => ['training_start_date' => now()->addDays($days)->toDateString(), 'training_end_date' => now()->addDays($days)->toDateString()];
+        $past = $this->participant(['mobileno' => '09170000000', ...$dates(-30)]);
+        $colleague = $this->participant(['fname' => 'BEN', 'mobileno' => '09170000000', ...$dates(30)]);
+        $next = $this->participant(['mobileno' => '09170000000', ...$dates(30)]);
+        $profile = [
+            'gender' => 'Male', 'pwd' => 'No', 'age' => 35, 'civilstatus' => 'Married', 'mobileno' => '09189999999',
+            'salary_grade' => '11', 'positiontitle' => 'Analyst', 'position_level' => 'First Level',
+            'employment_status' => 'Permanent', 'agency_name' => 'DOH', 'agency_unit' => '', 'sector' => 'NGA',
+            'location' => 'MANILA', 'civil_servant' => 'CS', 'food_restrictions' => '', 'agency_address' => '',
+            'home_address' => '', 'fname' => 'HACKED', 'status' => 'Paid',
+        ];
+
+        $this->post(route('my-trainings.profile.update'), $profile)->assertRedirect(route('my-trainings.index'));
+        $this->signedIn('juan@example.ph');
+        // Until the table exists the profile can be seen but not saved.
+        $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('editable', false)->where('values.fname', 'JUAN'));
+        $this->post(route('my-trainings.profile.update'), $profile)->assertNotFound();
+
+        Schema::create('participant_profiles', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('email', 64)->unique();
+            $table->text('data');
+            $table->timestamps();
+        });
+        $this->post(route('my-trainings.profile.update'), ['age' => 5] + $profile)->assertSessionHasErrors('age');
+        $this->post(route('my-trainings.profile.update'), $profile)->assertSessionHasNoErrors();
+
+        $next->refresh();
+        $this->assertSame(['09189999999', 'JUAN', 'Pending', 'DOH'], [$next->mobileno, $next->fname, $next->status, $next->location]);
+        $this->assertSame('09170000000', $past->refresh()->mobileno);
+        $this->assertSame('09170000000', $colleague->refresh()->mobileno);
+        $this->assertNotNull($this->audit('PARTICIPANT_UPDATED'));
+
+        $this->get(route('registration.create', $this->training()->id))->assertInertia(fn ($page) => $page
+            ->where('account.email', 'juan@example.ph')
+            ->where('account.values.mobileno', '09189999999')
+            ->where('account.values.location', 'MANILA'));
+    }
+
+    public function test_the_qr_code_marks_todays_attendance_once_and_cannot_be_forged(): void
+    {
+        $this->travelTo(now('Asia/Manila')->setDate(2026, 3, 3)->setTime(8, 5));
+        $training = $this->training(['mode' => 'Face to Face']);
+        $p = $this->participant(['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04']);
+        $url = app(\App\Services\AttendanceService::class)->url($p);
+        $qr = route('my-trainings.file', [$p->id, 'qr']);
+
+        $this->get($url)->assertRedirect('/login');
+        $this->signedIn('someone@example.ph');
+        $this->get($qr)->assertNotFound();
+        $this->signedIn('juan@example.ph');
+        $this->get($qr)->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->assertStringContainsString('no-store', $this->get($qr)->headers->get('Cache-Control'));
+
+        $this->actingAs($this->fieldOffice('MANILA'))->post($url, ['present' => true])->assertForbidden();
+        $this->actingAs($this->fieldOffice('DOH'));
+        $this->get(route('attendance.show', [$p->id, str_repeat('a', 20)]))->assertNotFound();
+        $this->get($url)->assertInertia(fn ($page) => $page->has('days', 3)->where('days.1.today', true)->where('days.1.time', null));
+
+        $this->post($url, ['present' => true])->assertSessionHasNoErrors();
+        $this->travel(20)->minutes();
+        $this->post($url, ['present' => true])->assertSessionHasNoErrors();
+        $this->assertSame(['', 'Present 08:05 AM', ''], [$p->refresh()->day1_status, $p->day2_status, $p->day3_status]);
+        $this->assertSame(1, DB::table('audit_log')->where('action', 'ATTENDANCE_RECORDED')->count());
+
+        $this->post($url, ['present' => false]);
+        $this->assertSame('', $p->refresh()->day2_status);
+
+        // Signed in afresh: the staff session itself would have expired.
+        $this->travel(5)->days();
+        $this->flushSession();
+        $this->actingAs($this->fieldOffice('DOH'));
+        $this->post($url, ['present' => true])->assertSessionHasErrors('present');
+
+        $training->forceFill(['mode' => 'Online'])->save();
+        $this->get($url)->assertNotFound();
+        $this->signedIn('juan@example.ph');
+        $this->get($qr)->assertNotFound();
+    }
+
+    public function test_a_participant_opens_only_their_own_files(): void
+    {
+        $root = storage_path('framework/testing/secure_own_' . getmypid());
+        config(['otrs.secure_storage.root' => $root]);
+        $stored = 'admin/hrd/certificates/x/a.pdf';
+
+        try {
+            File::put(SecureStorage::writeTargetForCertificate('admin/hrd/certificates/x/') . '/a.pdf', '%PDF-1.4');
+            $mine = $this->participant(['cert_file' => $stored]);
+            $other = $this->participant(['email' => 'other@example.ph', 'cert_file' => $stored]);
+
+            $this->get(route('my-trainings.file', [$mine->id, 'certificate']))->assertRedirect(route('my-trainings.index'));
+            $this->signedIn('juan@example.ph');
+            $this->get(route('my-trainings.file', [$other->id, 'certificate']))->assertNotFound();
+            $this->get(route('my-trainings.file', [$mine->id, 'proof']))->assertNotFound();
+            $response = $this->get(route('my-trainings.file', [$mine->id, 'certificate']))->assertOk();
+            $this->assertStringNotContainsString('public', $response->headers->get('Cache-Control'));
+        } finally {
+            File::deleteDirectory($root);
+        }
+    }
 }

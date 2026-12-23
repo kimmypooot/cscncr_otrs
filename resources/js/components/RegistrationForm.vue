@@ -18,6 +18,12 @@ const props = defineProps<{
     /** A field office registers for itself only, so its office is fixed. */
     lockedOffice?: { code: string | null; label: string } | null;
     staff?: boolean;
+    /** Starting values, from the participant's account. */
+    initial?: Record<string, string | number | null>;
+    /** The account's own address, which a registration cannot change. */
+    lockedEmail?: string;
+    /** Saving Profile Information instead of registering: no consents, and the name is fixed. */
+    profile?: boolean;
 }>();
 
 /** The option texts of the legacy form; the short codes are what is stored. */
@@ -83,6 +89,8 @@ const form = useForm({
     radioPersonal: '',
     radioCharge: '',
     radioCert: '',
+    ...(props.initial as object),
+    ...(props.lockedEmail ? { email: props.lockedEmail } : {}),
 });
 
 /**
@@ -109,7 +117,7 @@ function submit() {
 }
 
 const fieldClass =
-    'w-full border border-rule bg-white px-3 py-2 text-[0.9375rem] text-ink focus:border-seal focus:ring-2 focus:ring-seal/20 focus:outline-none disabled:bg-wash disabled:text-ink/50';
+    'w-full border border-rule bg-white px-3 py-2 text-[0.9375rem] text-ink focus:border-seal focus:ring-2 focus:ring-seal/20 focus:outline-none disabled:bg-wash disabled:text-ink/50 read-only:[&:is(input)]:bg-wash';
 </script>
 
 <template>
@@ -139,15 +147,15 @@ const fieldClass =
             <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
                 <label class="block sm:col-span-4">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">First Name</span>
-                    <input v-model="form.fname" placeholder="Enter First Name" :class="fieldClass" maxlength="64" required />
+                    <input v-model="form.fname" placeholder="Enter First Name" :class="fieldClass" maxlength="64" required :readonly="profile" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Middle Initial</span>
-                    <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" />
+                    <input v-model="form.mname" placeholder="MI" :class="fieldClass" maxlength="64" :readonly="profile" />
                 </label>
                 <label class="block sm:col-span-4">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Last Name</span>
-                    <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required />
+                    <input v-model="form.lname" placeholder="Enter Last Name" :class="fieldClass" maxlength="64" required :readonly="profile" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Age</span>
@@ -157,7 +165,7 @@ const fieldClass =
             <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
                 <label class="block sm:col-span-5">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Email Address</span>
-                    <input v-model="form.email" placeholder="yourname@email.com" type="email" :class="fieldClass" maxlength="64" required />
+                    <input v-model="form.email" placeholder="yourname@email.com" type="email" :class="fieldClass" maxlength="64" required :readonly="!!lockedEmail" />
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="mb-1 block text-[0.875rem] font-medium text-ink/85">Sex</span>
@@ -290,7 +298,7 @@ const fieldClass =
             </div>
         </fieldset>
 
-        <fieldset class="mt-9 rounded-lg bg-wash p-5">
+        <fieldset v-if="!profile" class="mt-9 rounded-lg bg-wash p-5">
             <legend class="sr-only">Before you register</legend>
 
             <div class="mt-4 flex flex-col gap-3.5">
@@ -347,10 +355,10 @@ const fieldClass =
                 class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
                 :disabled="form.processing"
             >
-                {{ form.processing ? 'Registering…' : 'Complete Registration' }}
+                {{ form.processing ? (profile ? 'Saving…' : 'Registering…') : profile ? 'Save Changes' : 'Complete Registration' }}
             </button>
             <p class="text-[0.8125rem] text-ink/55">
-                <template v-if="!staff">You will receive payment instructions by email.</template>
+                <template v-if="!staff && !profile">You will receive payment instructions by email.</template>
                 Data information asked will be
                 exclusively used for the purpose of training.
             </p>

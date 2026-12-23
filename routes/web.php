@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AddParticipantController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
@@ -64,6 +65,12 @@ Route::middleware('maintenance')->group(function () {
         Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:20,5')->name('code');
         Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:20,5')->name('sign-in');
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
+        Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
+        Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:20,5')->name('profile.update');
+        Route::get('{participant}/files/{file}', [MyTrainingsController::class, 'file'])
+            ->whereNumber('participant')
+            ->whereIn('file', ['proof', 'certificate', 'qr'])
+            ->name('file');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')
             ->middleware('throttle:20,5')
@@ -151,6 +158,13 @@ Route::middleware(['auth'])->group(function () {
     Route::put('participants/{participant}', [ParticipantController::class, 'update'])
         ->whereNumber('participant')
         ->name('participants.update');
+
+    Route::get('attendance/{participant}/{code}', [AttendanceController::class, 'show'])
+        ->whereNumber('participant')
+        ->name('attendance.show');
+    Route::post('attendance/{participant}/{code}', [AttendanceController::class, 'store'])
+        ->whereNumber('participant')
+        ->name('attendance.store');
 
     Route::post('participants/{participant}/payment', [ParticipantController::class, 'recordPayment'])
         ->whereNumber('participant')

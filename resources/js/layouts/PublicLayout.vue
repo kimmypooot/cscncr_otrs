@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { legacyAsset } from '@/lib/legacy';
 import { ArrowUp, Menu, X } from '@lucide/vue';
 import { home, login } from '@/routes';
+import { index as myTrainings } from '@/routes/my-trainings';
 import { index as trainingsIndex } from '@/routes/trainings';
 import { about as verifyAbout } from '@/routes/verification';
 
@@ -26,6 +27,7 @@ const menu = computed(() => [
         href: isHome.value ? '#trainings' : trainingsIndex().url,
         current: page.component === 'public/Trainings',
     },
+    { label: 'My Trainings', href: myTrainings().url, current: ['public/MyTrainings', 'public/MyProfile', 'public/ParticipantSignIn'].includes(page.component) },
     { label: 'Verify a Document', href: verifyAbout().url, current: page.component.startsWith('verify/') },
 ]);
 

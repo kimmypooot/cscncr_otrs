@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Participant;
+use App\Models\StaffUser;
+use App\Models\Training;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Attendance at face to face trainings, taken by scanning the participant's QR.
+ *
+ * The QR is a link to a staff page, so any phone camera reads it and staff
+ * sign-in is what protects it. Stored in the day1..5_status columns, which the
+ * legacy app created for this and never filled.
+ */
+class AttendanceService
+{
+    /** shortcut: day1..5_status are all there is, so day 6 onward is not recorded; add a table if a training runs longer. */
+    private const MAX_DAYS = 5;
+
+    public function __construct(private readonly ParticipantService $participants)
+    {
+    }
+
+    public function applies(Participant $participant, ?Training $training): bool
+    {
+        return $training?->start_date !== null
+            && in_array($training->mode, ['Face to Face', 'Hybrid'], true)
+            && ! in_array($participant->status, [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED], true);
+    }
+
+    /** Keeps the link from being made up for someone else's id. */
+    public function code(Participant $participant): string
+    {
+        return substr(hash_hmac('sha256', 'attendance:' . $participant->id, config('app.key')), 0, 20);
+    }
+
+    public function url(Participant $participant): string
+    {
+        return route('attendance.show', [$participant->id, $this->code($participant)]);
+    }
+
+    /** @return list<array{date:string,today:bool,time:?string}> One entry per training day. */
+    public function days(Participant $participant, Training $training): array
+    {
+        $days = [];
+        $last = $training->end_date ?? $training->start_date;
+
+        for ($n = 1, $date = $training->start_date; $n <= self::MAX_DAYS && $date <= $last; $n++, $date = $date->addDay()) {
+            $days[] = [
+                'date'  => $date->format('F j, Y'),
+                'today' => $date->toDateString() === now('Asia/Manila')->toDateString(),
+                // Stored as "Present 08:05 AM".
+                'time'  => str_replace('Present ', '', (string) $participant->{"day{$n}_status"}) ?: null,
+            ];
+        }
+
+        return $days;
+    }
+
+    /** Marks today, or takes today's mark back when the wrong person was scanned. */
+    public function mark(Participant $participant, bool $present, StaffUser $actor): void
+    {
+        $this->participants->assertCanManage($actor, $participant);
+
+        $training = $this->participants->trainingOf($participant);
+        $today = $this->applies($participant, $training)
+            ? array_search(true, array_column($this->days($participant, $training), 'today'), true)
+            : false;
+
+        if ($today === false) {
+            throw ValidationException::withMessages(['present' => 'Attendance can only be recorded on the day of a face to face training.']);
+        }
+
+        $column = 'day' . ($today + 1) . '_status';
+        $before = (string) $participant->{$column};
+
+        // A second scan keeps the first time of arrival.
+        if ($present === ($before !== '')) {
+            return;
+        }
+
+        $participant->forceFill([$column => $present ? 'Present ' . now('Asia/Manila')->format('h:i A') : ''])->save();
+
+        AuditLog::recordChange(
+            'ATTENDANCE_RECORDED',
+            'participant',
+            $participant->id,
+            [$column => $before],
+            [$column => $participant->{$column}],
+            detail: $participant->fullName() . ' — ' . $participant->training,
+        );
+    }
+}

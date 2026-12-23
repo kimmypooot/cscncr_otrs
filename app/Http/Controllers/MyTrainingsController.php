@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RegisterParticipantRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\SignInCode;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Models\Training;
+use App\Services\AttendanceService;
 use App\Services\AuditLog;
 use App\Services\CertificateService;
 use App\Services\ParticipantService;
+use App\Services\QrCodeService;
 use App\Services\SecureStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -21,10 +26,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 /**
- * The participant's account: their registrations, and their proof of payment.
+ * The participant's account: their registrations, payment, attendance QR code,
+ * certificates and profile.
  *
  * The account IS the email address they registered with. A code sent to it
  * proves it is theirs, so there is no password and no accounts table, and this
@@ -38,8 +45,10 @@ class MyTrainingsController extends Controller
     /** Trainings the legacy proof of payment page accepts. */
     private const OPEN_CYCLES = [Training::CYCLE_ONGOING_REGISTRATION, Training::CYCLE_ACCEPTING_PAYMENTS];
 
-    public function __construct(private readonly ParticipantService $participants)
-    {
+    public function __construct(
+        private readonly ParticipantService $participants,
+        private readonly AttendanceService $attendance,
+    ) {
     }
 
     public function index(Request $request): Response
@@ -56,16 +65,7 @@ class MyTrainingsController extends Controller
             'email'         => $email,
             'received'      => $request->session()->get('received'),
             'registrations' => $this->registrations($email)->orderByDesc('id')->get()
-                ->map(fn (Participant $p): array => [
-                    'id'             => $p->id,
-                    'name'           => $p->fullName(),
-                    'training'       => $p->training,
-                    'dates'          => $p->date_training,
-                    'status'         => $p->status,
-                    'statusTraining' => $p->status_training,
-                    'hasProof'       => (string) $p->proof_file !== '',
-                    'canUpload'      => $this->canUpload($p),
-                ]),
+                ->map($this->present(...)),
         ]);
     }
 
@@ -167,10 +167,120 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.index')->with('received', $registration->id);
     }
 
+    public function profile(Request $request): Response|RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        return $email === null ? to_route('my-trainings.index') : Inertia::render('public/MyProfile', [
+            'email'    => $email,
+            'values'   => ParticipantProfile::valuesFor($email),
+            'options'  => RegisterParticipantRequest::options(),
+            'editable' => ParticipantProfile::available(),
+            'saved'    => (bool) $request->session()->get('saved'),
+        ]);
+    }
+
+    public function updateProfile(UpdateProfileRequest $request): RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        abort_unless(ParticipantProfile::available(), 404);
+
+        $data = $request->validated();
+        ParticipantProfile::store($email, $data);
+
+        // Trainings not finished yet get the new details; past records stay as they
+        // were. Not the office: that decides which field office handles the record.
+        // Same name only, because some addresses registered several people.
+        $changes = array_diff_key($data, ['location' => 0]);
+        $me = $this->registrations($email)->latest('id')->first();
+        $current = $this->registrations($email)
+            ->where('fname', $me?->fname)
+            ->where('lname', $me?->lname)
+            ->whereDate('training_end_date', '>=', now('Asia/Manila')->toDateString())
+            ->get();
+
+        foreach ($current as $registration) {
+            $before = $registration->only(array_keys($changes));
+            $registration->forceFill($changes)->save();
+            AuditLog::recordChange(
+                'PARTICIPANT_UPDATED',
+                'participant',
+                $registration->id,
+                $before,
+                $registration->only(array_keys($changes)),
+                'Updated by the participant: ' . $registration->fullName(),
+            );
+        }
+
+        return to_route('my-trainings.profile')->with('saved', true);
+    }
+
+    /** The participant's own proof of payment, certificate or QR code. */
+    public function file(Request $request, int $participant, string $file, QrCodeService $qr): SymfonyResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $registration = $this->registrations($email)->findOrFail($participant);
+
+        if ($file === 'qr') {
+            abort_unless($this->attendance->applies($registration, $this->participants->trainingOf($registration)), 404);
+            $response = response($qr->buildSvg($this->attendance->url($registration), logo: false), 200, ['Content-Type' => 'image/svg+xml']);
+        } else {
+            $path = $file === 'proof'
+                ? SecureStorage::resolveOutputPath($registration->proof_file)
+                : SecureStorage::resolveCertificatePath($registration->cert_file);
+            abort_if($path === null, 404, 'That file is no longer available.');
+            $response = response()->file($path, [
+                'Content-Type'           => SecureStorage::mimeTypeFor($path),
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
+        // file() marks its response public, and this site sits behind a CDN.
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
+    /** @return array<string,mixed> */
+    private function present(Participant $p): array
+    {
+        $training = $this->participants->trainingOf($p);
+        $inPerson = $this->attendance->applies($p, $training);
+
+        return [
+            'id'             => $p->id,
+            'name'           => $p->fullName(),
+            'training'       => $p->training,
+            'dates'          => $p->date_training,
+            'upcoming'       => ($p->training_end_date?->toDateString() ?? '') >= now('Asia/Manila')->toDateString(),
+            'mode'           => $training?->mode,
+            'venue'          => $training?->location,
+            'fee'            => $training?->feeLabel(),
+            'status'         => $p->status,
+            'orno'           => $p->orno,
+            'ordate'         => $p->ordate,
+            'statusTraining' => $p->status_training,
+            'hasProof'       => (string) $p->proof_file !== '',
+            'canUpload'      => $this->canUpload($p),
+            'hasCertificate' => SecureStorage::resolveCertificatePath($p->cert_file) !== null,
+            'attendance'     => $inPerson ? $this->attendance->days($p, $training) : null,
+        ];
+    }
+
     /** @return Builder<Participant> */
     private function registrations(string $email): Builder
     {
-        return Participant::query()->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
+        return Participant::query()->registeredWith($email);
     }
 
     private function canUpload(Participant $participant): bool

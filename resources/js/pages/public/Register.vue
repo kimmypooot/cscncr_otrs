@@ -29,6 +29,7 @@ const props = defineProps<{
         employment_statuses: string[];
         locations: string[];
     };
+    account: { email: string; values: Record<string, string | number | null> } | null;
 }>();
 
 const facts = computed(() =>
@@ -73,7 +74,11 @@ const facts = computed(() =>
 
         <!-- The generated helper, not a literal path: this app is mounted under
              /otrs_v2/public. -->
-        <RegistrationForm v-else :action="registrationStore(training.id).url" :options="options" />
+        <RegistrationForm v-else :action="registrationStore(training.id).url"
+            :options="options"
+            :initial="account?.values"
+            :locked-email="account?.email"
+        />
         </div>
     </div>
 </template>

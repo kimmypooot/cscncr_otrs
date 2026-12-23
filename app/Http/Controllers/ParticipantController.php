@@ -10,6 +10,7 @@ use App\Mail\ParticipantNotice;
 use App\Models\CollectingOfficer;
 use App\Models\Participant;
 use App\Models\Training;
+use App\Services\AttendanceService;
 use App\Services\ParticipantService;
 use App\Services\SecureStorage;
 use App\Support\Office;
@@ -123,6 +124,7 @@ class ParticipantController extends Controller
             ]),
             'files'    => $this->presentFiles($participant),
             'statuses' => Participant::PAYMENT_STATUSES,
+            'attendance' => $this->presentAttendance($participant),
             // The raw columns, for the Update Participant form.
             'record'   => $participant->only(self::EDITABLE),
             'choices'  => RegisterParticipantRequest::options() + ['training_statuses' => Participant::TRAINING_STATUSES],
@@ -236,6 +238,17 @@ class ParticipantController extends Controller
     }
 
     // ------------------------------------------------------------ presenting
+
+    /** @return array{url:string,days:list<array<string,mixed>>}|null Null unless face to face. */
+    private function presentAttendance(Participant $participant): ?array
+    {
+        $attendance = app(AttendanceService::class);
+        $training = $this->participants->trainingOf($participant);
+
+        return $attendance->applies($participant, $training)
+            ? ['url' => $attendance->url($participant), 'days' => $attendance->days($participant, $training)]
+            : null;
+    }
 
     /**
      * The columns the roster shows.
