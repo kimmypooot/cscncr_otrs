@@ -28,7 +28,7 @@ const menu = computed(() => [
         href: isHome.value ? '#trainings' : trainingsIndex().url,
         current: page.component === 'public/Trainings',
     },
-    { label: page.props.auth.participant ? 'My Dashboard' : 'Participant Login', href: myTrainings().url, current: page.component === 'public/ParticipantSignIn' },
+    { label: page.props.auth.participant ? 'My Dashboard' : 'Participant Login', href: myTrainings().url },
     { label: 'Verify a Document', href: verifyAbout().url, current: page.component.startsWith('verify/') },
 ]);
 

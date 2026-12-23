@@ -75,12 +75,13 @@ Route::middleware('maintenance')->group(function () {
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');
+        Route::get('qr-code/image', [MyTrainingsController::class, 'qr'])->name('qr');
         Route::get('{section}', [MyTrainingsController::class, 'section'])
             ->whereIn('section', array_keys(MyTrainingsController::SECTIONS))
             ->name('section');
         Route::get('{participant}/files/{file}', [MyTrainingsController::class, 'file'])
             ->whereNumber('participant')
-            ->whereIn('file', ['proof', 'certificate', 'qr'])
+            ->whereIn('file', ['proof', 'certificate'])
             ->name('file');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')
@@ -170,6 +171,11 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('participant')
         ->name('participants.update');
 
+    // Printed and saved by participants as their permanent QR code: this address and
+    // APP_KEY must not change, or every code already given out stops working.
+    Route::get('attendance/account/{profile}/{code}', [AttendanceController::class, 'scan'])
+        ->whereNumber('profile')
+        ->name('attendance.scan');
     Route::get('attendance/{participant}/{code}', [AttendanceController::class, 'show'])
         ->whereNumber('participant')
         ->name('attendance.show');

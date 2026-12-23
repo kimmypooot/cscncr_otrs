@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BadgeCheck, GraduationCap, Users } from '@lucide/vue';
+import { BadgeCheck, GraduationCap, QrCode, ReceiptText, Users } from '@lucide/vue';
 import { sealUrl } from '@/lib/seal';
 import { home } from '@/routes';
 
@@ -8,9 +8,17 @@ import { home } from '@/routes';
 defineProps<{
     title?: string;
     description?: string;
+    /** The participant's login, not the staff's. */
+    participant?: boolean;
 }>();
 
-const features = [
+const participantFeatures = [
+    { icon: GraduationCap, text: 'Register for CSC NCR trainings' },
+    { icon: ReceiptText, text: 'Upload your proof of payment' },
+    { icon: QrCode, text: 'Use one QR code for attendance' },
+    { icon: BadgeCheck, text: 'View your certificates' },
+];
+const staffFeatures = [
     { icon: GraduationCap, text: 'Manage trainings and schedules' },
     { icon: Users, text: 'Track participant registrations' },
     { icon: BadgeCheck, text: 'Issue and verify certificates' },
@@ -31,11 +39,14 @@ const features = [
             <div>
                 <p class="text-[2.375rem] leading-[1.15] font-extrabold xl:text-[2.875rem]">Online Training<br />Registration System</p>
                 <p class="mt-4 max-w-[26rem] leading-relaxed text-white/90">
-                    The administrative portal for managing CSC NCR trainings, participant registrations, payments, and
-                    certificate issuance across field offices.
+                    <template v-if="participant">One account for all your CSC NCR trainings.</template>
+                    <template v-else>
+                        The administrative portal for managing CSC NCR trainings, participant registrations, payments, and
+                        certificate issuance across field offices.
+                    </template>
                 </p>
                 <ul class="mt-9 flex flex-col gap-3.5 text-[0.9375rem] font-semibold">
-                    <li v-for="feature in features" :key="feature.text" class="flex items-center gap-3">
+                    <li v-for="feature in participant ? participantFeatures : staffFeatures" :key="feature.text" class="flex items-center gap-3">
                         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
                             <component :is="feature.icon" class="size-4" aria-hidden="true" />
                         </span>

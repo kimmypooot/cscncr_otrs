@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Services\AttendanceService;
 use App\Services\ParticipantService;
 use App\Support\Office;
@@ -29,17 +30,35 @@ class AttendanceController extends Controller
         abort_unless($this->attendance->applies($participant, $training), 404);
 
         return Inertia::render('participants/Attendance', [
-            'participant' => [
-                'id'          => $participant->id,
-                'code'        => $code,
-                'name'        => $participant->fullName(),
-                'agency'      => $participant->agency_name,
-                'officeLabel' => Office::label($participant->location),
-                'status'      => $participant->status,
-                'training'    => $participant->training,
-            ],
-            'days' => $this->attendance->days($participant, $training),
+            'person'  => $participant->fullName(),
+            'entries' => [$this->present($participant)],
         ]);
+    }
+
+    /** The participant's permanent QR code: whatever they have today. */
+    public function scan(Request $request, ParticipantProfile $profile, string $code): Response
+    {
+        abort_unless(hash_equals($this->attendance->code($profile), $code), 404);
+
+        return Inertia::render('participants/Attendance', [
+            'person'  => Participant::query()->registeredWith($profile->email)->visibleTo($request->user())->latest('id')->first()?->fullName(),
+            'entries' => $this->attendance->today($profile, $request->user())->map($this->present(...)),
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    private function present(Participant $participant): array
+    {
+        return [
+            'id'          => $participant->id,
+            'code'        => $this->attendance->code($participant),
+            'name'        => $participant->fullName(),
+            'agency'      => $participant->agency_name,
+            'officeLabel' => Office::label($participant->location),
+            'status'      => $participant->status,
+            'training'    => $participant->training,
+            'days'        => $this->attendance->days($participant, $this->participants->trainingOf($participant)),
+        ];
     }
 
     public function store(Request $request, Participant $participant, string $code): RedirectResponse

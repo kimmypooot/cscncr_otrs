@@ -1,0 +1,174 @@
+<script setup lang="ts">
+import { ref, watchEffect } from 'vue';
+import { Head, router, setLayoutProps, useForm } from '@inertiajs/vue3';
+import { LogIn, Mail } from '@lucide/vue';
+import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
+import PrivacyNotice from '@/components/public/PrivacyNotice.vue';
+import TextLink from '@/components/TextLink.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { login as staffLogin } from '@/routes';
+import { code as sendCode, forgot, index as loginPage, logIn, register, signIn, signOut } from '@/routes/my-trainings';
+
+/**
+ * Participant log in, register and set or reset password, in the staff login's
+ * layout. The last two are the same steps: email address, code, password.
+ */
+const props = defineProps<{ mode: 'login' | 'register' | 'forgot'; sentTo: string | null; registeringFor: string | null }>();
+
+const HEADINGS = {
+    login: ['Participant Login', 'Enter your credentials to access your dashboard.'],
+    register: ['Create Your Account', 'Enter your email address. We will send you a code to confirm it is yours.'],
+    forgot: ['Set or Reset Your Password', 'Enter the email address you registered with. We will send you a code.'],
+};
+
+watchEffect(() => {
+    const [title, description] = HEADINGS[props.mode];
+    setLayoutProps({
+        title,
+        description: props.sentTo && props.mode !== 'login' ? 'Enter the code from your email.' : description,
+        participant: true,
+    });
+});
+
+const loginForm = useForm({ email: '', password: '' });
+const emailForm = useForm({ email: '' });
+const codeForm = useForm({ code: '' });
+
+const askForCode = (options = {}) => emailForm.transform((data) => ({ ...data, mode: props.mode })).post(sendCode().url, options);
+
+function resend() {
+    codeForm.clearErrors();
+    emailForm.email = props.sentTo ?? '';
+    askForCode({ preserveScroll: true });
+}
+
+const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
+</script>
+
+<template>
+    <Head :title="HEADINGS[mode][0]" />
+
+    <p v-if="registeringFor" class="mb-6 border-l-4 border-primary pl-3 text-sm">
+        Please log in or create an account to register for <strong>{{ registeringFor }}</strong>.
+    </p>
+
+    <form
+        v-if="mode === 'login'"
+        class="grid gap-6"
+        @submit.prevent="loginForm.post(logIn().url, { onFinish: () => loginForm.reset('password') })"
+    >
+        <div class="grid gap-2">
+            <Label for="email">Email Address</Label>
+            <div class="relative">
+                <Mail class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                    id="email"
+                    v-model="loginForm.email"
+                    v-focus
+                    type="email"
+                    class="pl-10"
+                    autocomplete="username"
+                    maxlength="64"
+                    placeholder="yourname@email.com"
+                    required
+                />
+            </div>
+            <InputError :message="loginForm.errors.email" />
+        </div>
+        <div class="grid gap-2">
+            <div class="flex items-center justify-between gap-3">
+                <Label for="password">Password</Label>
+                <TextLink :href="forgot()" class="text-sm">Forgot your password?</TextLink>
+            </div>
+            <PasswordInput
+                id="password"
+                v-model="loginForm.password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+            />
+            <InputError :message="loginForm.errors.password" />
+        </div>
+        <Button type="submit" class="w-full" :disabled="loginForm.processing">
+            <Spinner v-if="loginForm.processing" />
+            <LogIn v-else class="size-4" />
+            Log In
+        </Button>
+        <p class="text-center text-sm">
+            New participant? <TextLink :href="register()">Create your account</TextLink>
+        </p>
+        <p class="rounded-md bg-muted px-4 py-3 text-sm">
+            <strong>Registered for a training before, but no password yet?</strong>{{ ' ' }}
+            <TextLink :href="forgot()">Set or reset your password</TextLink>
+        </p>
+    </form>
+
+    <form v-else-if="!sentTo" class="grid gap-6" @submit.prevent="askForCode()">
+        <div class="grid gap-2">
+            <Label for="email">Email Address</Label>
+            <div class="relative">
+                <Mail class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                    id="email"
+                    v-model="emailForm.email"
+                    v-focus
+                    type="email"
+                    class="pl-10"
+                    autocomplete="email"
+                    maxlength="64"
+                    placeholder="yourname@email.com"
+                    required
+                />
+            </div>
+            <InputError :message="emailForm.errors.email" />
+            <p v-if="mode === 'register'" class="text-sm text-muted-foreground">
+                If you have registered for a CSC NCR training before, use the same email address so your trainings appear.
+            </p>
+        </div>
+        <Button type="submit" class="w-full" :disabled="emailForm.processing"><Spinner v-if="emailForm.processing" />Send Code</Button>
+        <p class="text-center text-sm">
+            {{ mode === 'register' ? 'Already have an account?' : 'Remember your password?' }}{{ ' ' }}
+            <TextLink :href="loginPage()">Log in</TextLink>
+        </p>
+    </form>
+
+    <form v-else class="grid gap-6" @submit.prevent="codeForm.post(signIn().url)">
+        <p class="text-sm" role="status">
+            A 6-digit code was sent to <strong class="wrap-anywhere">{{ sentTo }}</strong>. It works for 10 minutes. Please check your
+            spam folder as well.
+        </p>
+        <div class="grid gap-2">
+            <Label for="code">6-digit Code</Label>
+            <Input
+                id="code"
+                v-model="codeForm.code"
+                v-focus
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                class="text-center text-lg tracking-[0.4em]"
+                required
+            />
+            <InputError :message="codeForm.errors.code ?? emailForm.errors.email" />
+        </div>
+        <Button type="submit" class="w-full" :disabled="codeForm.processing">
+            <Spinner v-if="codeForm.processing" />Confirm Email Address
+        </Button>
+        <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+            <button type="button" class="underline underline-offset-4" :disabled="emailForm.processing" @click="resend">Send a new code</button>
+            <button type="button" class="underline underline-offset-4" @click="router.post(signOut().url)">Use a different email</button>
+        </div>
+    </form>
+
+    <div class="mt-8 grid gap-2 border-t pt-5 text-center text-sm text-muted-foreground">
+        <p v-if="mode === 'forgot'">Lost access to that email address? Please contact the Human Resource Division (HRD).</p>
+        <p>CSC staff? <TextLink :href="staffLogin()">Go to the Staff Login</TextLink></p>
+        <p><button type="button" class="underline underline-offset-4" @click="privacy?.open()">Data Privacy Notice</button></p>
+    </div>
+
+    <PrivacyNotice ref="privacy" auto />
+</template>

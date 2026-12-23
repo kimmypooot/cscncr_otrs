@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Models\StaffUser;
 use App\Models\Training;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -31,9 +33,40 @@ class AttendanceService
     }
 
     /** Keeps the link from being made up for someone else's id. */
-    public function code(Participant $participant): string
+    public function code(Participant|ParticipantProfile $subject): string
     {
-        return substr(hash_hmac('sha256', 'attendance:' . $participant->id, config('app.key')), 0, 20);
+        $prefix = $subject instanceof Participant ? 'attendance:' : 'attendance-account:';
+
+        return substr(hash_hmac('sha256', $prefix . $subject->id, config('app.key')), 0, 20);
+    }
+
+    /** What the participant's permanent QR code says: the same for every training. */
+    public function accountUrl(ParticipantProfile $profile): string
+    {
+        return route('attendance.scan', [$profile->id, $this->code($profile)]);
+    }
+
+    /**
+     * What there is to mark today for one account.
+     *
+     * @return Collection<int,Participant>
+     */
+    public function today(ParticipantProfile $profile, StaffUser $actor): Collection
+    {
+        $today = now('Asia/Manila')->toDateString();
+        $running = Training::query()->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->pluck('name');
+
+        return Participant::query()
+            ->registeredWith($profile->email)
+            ->visibleTo($actor)
+            ->whereIn('training', $running)
+            ->get()
+            ->filter(function (Participant $p): bool {
+                $training = $this->participants->trainingOf($p);
+
+                return $this->applies($p, $training) && in_array(true, array_column($this->days($p, $training), 'today'), true);
+            })
+            ->values();
     }
 
     public function url(Participant $participant): string

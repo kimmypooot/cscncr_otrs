@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { statusVariant } from '@/lib/status';
 import { index as dashboard, offered as offeredTrainings, section } from '@/routes/my-trainings';
 import { create as registrationCreate } from '@/routes/registration';
-import { hasQr, needsProof, type Registration } from '@/types/participant';
+import { needsProof, type Registration } from '@/types/participant';
 
 const props = defineProps<{
     registrations: Registration[];
@@ -23,7 +23,6 @@ const upcoming = computed(() => props.registrations.filter((r) => r.upcoming));
 const unpaid = computed(() => props.registrations.filter(needsProof));
 const checking = computed(() => props.registrations.filter((r) => r.canUpload && r.hasProof && r.status === 'Pending'));
 const certificates = computed(() => props.registrations.filter((r) => r.hasCertificate).length);
-const qrCodes = computed(() => props.registrations.filter(hasQr).length);
 </script>
 
 <template>
@@ -38,7 +37,7 @@ const qrCodes = computed(() => props.registrations.filter(hasQr).length);
                 <p class="text-sm wrap-anywhere text-white/80">{{ participant?.email }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <Button v-if="qrCodes" size="sm" variant="secondary" as-child>
+                <Button size="sm" variant="secondary" as-child>
                     <Link :href="section('qr-code')"><QrCode class="size-4" />My QR Code</Link>
                 </Button>
                 <Button size="sm" variant="secondary" as-child>

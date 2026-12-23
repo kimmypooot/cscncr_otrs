@@ -109,7 +109,7 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.index');
         }
 
-        return Inertia::render('public/ParticipantSignIn', [
+        return Inertia::render('auth/ParticipantLogin', [
             'mode'           => $mode,
             'sentTo'         => $request->session()->get('participant_code.email'),
             'registeringFor' => Training::query()->published()
@@ -122,7 +122,7 @@ class MyTrainingsController extends Controller
     {
         $email = $request->session()->get('participant_email');
 
-        if ($email === null || ParticipantProfile::valuesFor($email) === []) {
+        if ($email === null || ParticipantProfile::passwordHash($email) === null || ParticipantProfile::valuesFor($email) === []) {
             return to_route('my-trainings.index');
         }
 
@@ -130,6 +130,23 @@ class MyTrainingsController extends Controller
             'registrations' => $this->presented($email),
             'received'      => $request->session()->get('received'),
             'upload'        => $request->integer('upload') ?: null,
+        ]);
+    }
+
+    /** The permanent QR code of the account, the same for every training. */
+    public function qr(Request $request, QrCodeService $qr): SymfonyResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $profile = ParticipantProfile::query()->where('email', $email)->firstOrFail();
+
+        return response($qr->buildSvg($this->attendance->accountUrl($profile), logo: false), 200, [
+            'Content-Type'  => 'image/svg+xml',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -421,8 +438,8 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.profile')->with('saved', true);
     }
 
-    /** The participant's own proof of payment, certificate or QR code. */
-    public function file(Request $request, int $participant, string $file, QrCodeService $qr): SymfonyResponse
+    /** The participant's own proof of payment or certificate. */
+    public function file(Request $request, int $participant, string $file): SymfonyResponse
     {
         $email = $request->session()->get('participant_email');
 
@@ -432,19 +449,14 @@ class MyTrainingsController extends Controller
 
         $registration = $this->registrations($email)->findOrFail($participant);
 
-        if ($file === 'qr') {
-            abort_unless($this->attendance->applies($registration, $this->participants->trainingOf($registration)), 404);
-            $response = response($qr->buildSvg($this->attendance->url($registration), logo: false), 200, ['Content-Type' => 'image/svg+xml']);
-        } else {
-            $path = $file === 'proof'
-                ? SecureStorage::resolveOutputPath($registration->proof_file)
-                : SecureStorage::resolveCertificatePath($registration->cert_file);
-            abort_if($path === null, 404, 'That file is no longer available.');
-            $response = response()->file($path, [
-                'Content-Type'           => SecureStorage::mimeTypeFor($path),
-                'X-Content-Type-Options' => 'nosniff',
-            ]);
-        }
+        $path = $file === 'proof'
+            ? SecureStorage::resolveOutputPath($registration->proof_file)
+            : SecureStorage::resolveCertificatePath($registration->cert_file);
+        abort_if($path === null, 404, 'That file is no longer available.');
+        $response = response()->file($path, [
+            'Content-Type'           => SecureStorage::mimeTypeFor($path),
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
 
         // file() marks its response public, and this site sits behind a CDN.
         $response->headers->set('Cache-Control', 'private, no-store');

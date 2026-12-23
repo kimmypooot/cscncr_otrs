@@ -932,7 +932,7 @@ class ParticipantManagementTest extends TestCase
         $this->setPassword('purple river stone 5', 'green mango tree 88')->assertSessionHasNoErrors();
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Dashboard'));
         $this->withSession(['participant_key' => $other['participant_key']]);
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('mode', 'login'));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('mode', 'login'));
 
         for ($i = 0; $i < 10; $i++) {
             $logIn('wrong mango tree 88');
@@ -967,7 +967,7 @@ class ParticipantManagementTest extends TestCase
         ];
 
         $this->post(route('my-trainings.profile.update'), $profile)->assertRedirect(route('my-trainings.index'));
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('auth.participant', null));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('auth.participant', null));
         $this->signedIn('juan@example.ph');
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.participant.name', 'JUAN SANTOS'));
         $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', false)->where('nameEditable', false)->where('values.fname', 'JUAN'));
@@ -992,19 +992,13 @@ class ParticipantManagementTest extends TestCase
         $training = $this->training(['mode' => 'Face to Face']);
         $p = $this->participant(['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04']);
         $url = app(\App\Services\AttendanceService::class)->url($p);
-        $qr = route('my-trainings.file', [$p->id, 'qr']);
 
         $this->get($url)->assertRedirect('/login');
-        $this->signedIn('someone@example.ph');
-        $this->get($qr)->assertNotFound();
-        $this->signedIn('juan@example.ph');
-        $this->get($qr)->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
-        $this->assertStringContainsString('no-store', $this->get($qr)->headers->get('Cache-Control'));
 
         $this->actingAs($this->fieldOffice('MANILA'))->post($url, ['present' => true])->assertForbidden();
         $this->actingAs($this->fieldOffice('DOH'));
         $this->get(route('attendance.show', [$p->id, str_repeat('a', 20)]))->assertNotFound();
-        $this->get($url)->assertInertia(fn ($page) => $page->has('days', 3)->where('days.1.today', true)->where('days.1.time', null));
+        $this->get($url)->assertInertia(fn ($page) => $page->has('entries.0.days', 3)->where('entries.0.days.1.today', true)->where('entries.0.days.1.time', null));
 
         $this->post($url, ['present' => true])->assertSessionHasNoErrors();
         $this->travel(20)->minutes();
@@ -1023,14 +1017,52 @@ class ParticipantManagementTest extends TestCase
 
         $training->forceFill(['mode' => 'Online'])->save();
         $this->get($url)->assertNotFound();
+    }
+
+    public function test_the_permanent_qr_code_finds_todays_training_and_respects_the_office(): void
+    {
+        $this->travelTo(now('Asia/Manila')->setDate(2026, 3, 3)->setTime(8, 5));
+        $this->training(['mode' => 'Face to Face']);
+        $this->training(['name' => 'Online Course']);
+        $this->training(['name' => 'Next Month', 'mode' => 'Face to Face', 'start_date' => '2026-04-01', 'end_date' => '2026-04-02']);
+        $dates = ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04'];
+        $p = $this->participant($dates);
+        $this->participant(['training' => 'Online Course'] + $dates);
+        $this->participant(['training' => 'Next Month', 'training_start_date' => '2026-04-01', 'training_end_date' => '2026-04-02']);
+        $this->participant(['email' => 'other@example.ph'] + $dates);
+
+        $qr = route('my-trainings.qr');
+        $this->get($qr)->assertRedirect(route('my-trainings.index'));
         $this->signedIn('juan@example.ph');
-        $this->get($qr)->assertNotFound();
+        $this->assertStringContainsString('no-store', $this->get($qr)->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->headers->get('Cache-Control'));
+
+        $profile = ParticipantProfile::query()->where('email', 'juan@example.ph')->sole();
+        $url = app(\App\Services\AttendanceService::class)->accountUrl($profile);
+        $this->get($url)->assertRedirect('/login');
+
+        $this->actingAs($this->fieldOffice('MANILA'))->get($url)
+            ->assertInertia(fn ($page) => $page->has('entries', 0)->where('person', null));
+        $this->actingAs($this->fieldOffice('DOH'));
+        // A per-training code must not open an account, nor the other way round.
+        $this->get(route('attendance.scan', [$profile->id, app(\App\Services\AttendanceService::class)->code($p)]))->assertNotFound();
+        $this->get($url)->assertInertia(fn ($page) => $page->has('entries', 1)->where('entries.0.id', $p->id)->where('entries.0.days.1.today', true)
+            ->where('entries.0.code', function (string $code) use ($p): bool {
+                $this->post(route('attendance.store', [$p->id, $code]), ['present' => true])->assertSessionHasNoErrors();
+
+                return true;
+            }));
+        $this->assertSame('Present 08:05 AM', $p->refresh()->day2_status);
+
+        $this->travelTo(now('Asia/Manila')->setDate(2026, 3, 10));
+        $this->flushSession();
+        $this->actingAs($this->fieldOffice('DOH'));
+        $this->get($url)->assertInertia(fn ($page) => $page->has('entries', 0)->where('person', 'SANTOS, JUAN D'));
     }
 
     public function test_the_register_page_keeps_its_place_and_is_skipped_when_logged_in(): void
     {
         Mail::fake();
-        $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->component('public/ParticipantSignIn')->where('mode', 'register'));
+        $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('mode', 'register'));
         $this->post(route('my-trainings.code'), ['email' => 'new@example.ph', 'mode' => 'register'])->assertRedirect(route('my-trainings.register'));
         $this->get(route('my-trainings.register'))->assertInertia(fn ($page) => $page->where('sentTo', 'new@example.ph'));
 
