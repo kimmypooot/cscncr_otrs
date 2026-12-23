@@ -322,4 +322,32 @@ class StaffAuthTest extends TestCase
         $this->assertFalse($staff->isHrdAdmin());
         $this->assertSame('DOH', $staff->officeCode());
     }
+
+    public function test_sign_ins_failures_and_sign_outs_are_audited(): void
+    {
+        $staff = $this->hrdAdmin();
+
+        $this->post('/login', ['username' => $staff->username, 'password' => 'not-the-password']);
+        event(new \Illuminate\Auth\Events\Login('web', $staff, false));
+        $this->actingAs($staff)->post('/logout');
+
+        $rows = \Illuminate\Support\Facades\DB::table('audit_log')->orderBy('id')->get();
+        $this->assertSame(['LOGIN_FAILED', 'LOGIN_SUCCESS', 'LOGOUT'], $rows->pluck('action')->all());
+        $this->assertSame([$staff->username], $rows->pluck('actor')->unique()->values()->all());
+        $this->assertStringNotContainsString('not-the-password', $rows->toJson());
+    }
+
+    public function test_an_idle_or_day_long_session_is_ended(): void
+    {
+        $this->actingAs($this->hrdAdmin());
+        $this->get('/dashboard')->assertOk();
+        $this->travel(29)->minutes();
+        $this->get('/dashboard')->assertOk();
+        $this->travel(31)->minutes();
+        $this->get('/dashboard')->assertRedirect('/login')->assertSessionHas('status');
+
+        $this->actingAs($this->hrdAdmin());
+        $this->withSession(['staff_started' => now()->subHours(13)->getTimestamp(), 'staff_last_seen' => now()->getTimestamp()])
+            ->get('/dashboard')->assertRedirect('/login');
+    }
 }

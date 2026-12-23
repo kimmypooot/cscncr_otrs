@@ -109,7 +109,8 @@ class DocumentService
 
     public function verifyUrl(string $rawToken): string
     {
-        return rtrim(config('app.url'), '/') . '/verify/' . $rawToken;
+        // Printed on paper, so it must be the permanent address, not where this app is mounted today.
+        return rtrim(config('otrs.legacy_base_url'), '/') . '/verify/' . $rawToken;
     }
 
     // =========================================================================
