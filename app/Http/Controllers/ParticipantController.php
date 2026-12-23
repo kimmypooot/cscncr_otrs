@@ -1,0 +1,268 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\RecordPaymentRequest;
+use App\Http\Requests\TransferParticipantsRequest;
+use App\Http\Requests\UpdateParticipantRequest;
+use App\Models\Participant;
+use App\Models\Training;
+use App\Services\ParticipantService;
+use App\Services\SecureStorage;
+use App\Support\Office;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Staff-facing participant management.
+ *
+ * Authorisation here is in two layers, and both are needed:
+ *
+ *  - The LIST is scoped by Participant::scopeVisibleTo(), so a field office
+ *    cannot see another office's rows at all.
+ *  - Each ACTION re-checks ownership through ParticipantService, because a
+ *    scoped list does not stop someone posting another office's participant id
+ *    directly. That is the cross-office IDOR the legacy endpoints guard against
+ *    one by one.
+ *
+ * Both layers are driven by the participant's CURRENT location, so a transfer
+ * that changes it also changes who may act next.
+ */
+class ParticipantController extends Controller
+{
+    public function __construct(private readonly ParticipantService $participants)
+    {
+    }
+
+    /**
+     * The roster for one programme.
+     *
+     * Scoped to what this account may see, then filtered. The counts shown are
+     * computed from the scoped query, not from the table, or a field office
+     * would be told how many registrations exist outside its own office.
+     */
+    public function index(Request $request, Training $training): Response
+    {
+        $user = $request->user();
+
+        $base = Participant::query()->forTraining($training)->visibleTo($user);
+
+        $rows = (clone $base)
+            ->search($request->string('q')->toString())
+            ->withPaymentStatus($request->string('status')->toString())
+            ->inRosterOrder()
+            ->paginate(50)
+            ->withQueryString()
+            ->through($this->present(...));
+
+        return Inertia::render('participants/Index', [
+            'training' => [
+                'id'        => $training->id,
+                'name'      => $training->name,
+                'dateRange' => $training->dateRange(),
+                'slots'     => $training->slots,
+            ],
+            'participants' => $rows,
+            'filters'      => [
+                'q'      => $request->string('q')->toString(),
+                'status' => $request->string('status')->toString(),
+            ],
+            'counts'         => $this->counts(clone $base),
+            'statuses'       => Participant::PAYMENT_STATUSES,
+            'canTransfer'    => (bool) $user?->isHrdAdmin(),
+            'officeLabel'    => $user?->isHrdAdmin() ? 'All offices' : Office::label($user?->type),
+        ]);
+    }
+
+    public function show(Request $request, Participant $participant): Response
+    {
+        $this->participants->assertCanManage($request->user(), $participant);
+
+        return Inertia::render('participants/Show', [
+            'participant' => array_merge($this->present($participant), [
+                'mobileno'          => $participant->mobileno,
+                'civilstatus'       => $participant->civilstatus,
+                'gender'            => $participant->gender,
+                'age'               => $participant->age,
+                'positiontitle'     => $participant->positiontitle,
+                'position_level'    => $participant->position_level,
+                'employment_status' => $participant->employment_status,
+                'sector'            => $participant->sector,
+                'agency_unit'       => $participant->agency_unit,
+                'agency_address'    => $participant->agency_address,
+                'home_address'      => $participant->home_address,
+                'food_restrictions' => $participant->food_restrictions,
+                'remarks'           => $participant->remarks,
+                'ordate'            => $participant->ordate,
+                'collecting_officer' => $participant->collecting_officer,
+                'timereg'           => $participant->timereg,
+            ]),
+            'files'    => $this->presentFiles($participant),
+            'statuses' => Participant::PAYMENT_STATUSES,
+        ]);
+    }
+
+    public function update(UpdateParticipantRequest $request, Participant $participant): RedirectResponse
+    {
+        $this->participants->update(
+            $participant,
+            $request->attributesToUpdate(),
+            $request->user(),
+        );
+
+        return back()->with('status', 'Participant updated.');
+    }
+
+    public function recordPayment(RecordPaymentRequest $request, Participant $participant): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $this->participants->recordPayment(
+            $participant,
+            $data['status'],
+            $data['orno'] ?? null,
+            $request->receiptDate(),
+            $data['collecting_officer'] ?? null,
+            $request->user(),
+        );
+
+        return back()->with('status', 'Payment recorded.');
+    }
+
+    public function destroy(Request $request, Participant $participant): RedirectResponse
+    {
+        $training = $participant->training;
+
+        $this->participants->delete($participant, $request->user());
+
+        return back()->with('status', 'Registration for ' . $training . ' deleted.');
+    }
+
+    public function transfer(TransferParticipantsRequest $request): RedirectResponse
+    {
+        $moved = $this->participants->transfer(
+            $request->participantIds(),
+            (int) $request->validated()['training_id'],
+            $request->user(),
+        );
+
+        return back()->with('status', $moved . ' participant(s) transferred.');
+    }
+
+    /**
+     * Serve an uploaded file.
+     *
+     * This is the ONLY read path to these bytes — they live outside the web
+     * root precisely so no URL reaches them directly. The stored path is
+     * re-derived from the participant's own row and resolved through
+     * SecureStorage, so the caller never chooses a path.
+     */
+    public function file(Request $request, Participant $participant, string $slot): StreamedResponse
+    {
+        $this->participants->assertCanManage($request->user(), $participant);
+
+        // The slot names a COLUMN, from a closed list — not a path.
+        abort_unless(in_array($slot, ['proof', 'day1', 'day2', 'day3', 'day4', 'day5'], true), 404);
+
+        $column = $slot === 'proof' ? 'proof_file' : $slot . '_file';
+        $stored = $participant->{$column};
+
+        $realPath = SecureStorage::resolveOutputPath($stored);
+
+        abort_if($realPath === null, 404, 'That file is no longer available.');
+
+        return response()->streamDownload(
+            function () use ($realPath): void {
+                readfile($realPath);
+            },
+            basename($realPath),
+            [
+                'Content-Type'        => SecureStorage::mimeTypeFor($realPath),
+                'Content-Disposition' => 'inline; filename="' . basename($realPath) . '"',
+            ],
+        );
+    }
+
+    // ------------------------------------------------------------ presenting
+
+    /**
+     * The columns the roster shows.
+     *
+     * An explicit allowlist, not the whole row: `participants` holds 52 columns
+     * of personal data (home address, contact number, dietary needs) and a list
+     * view has no business shipping them to the browser.
+     *
+     * @return array<string,mixed>
+     */
+    private function present(Participant $participant): array
+    {
+        return [
+            'id'              => $participant->id,
+            'name'            => $participant->fullName(),
+            'email'           => $participant->email,
+            'agency'          => $participant->agency_name,
+            'office'          => $participant->officeCode(),
+            'officeLabel'     => Office::label($participant->location),
+            'status'          => $participant->status,
+            'hasPaid'         => $participant->hasPaid(),
+            'orno'            => $participant->orno,
+            'statusTraining'  => $participant->status_training,
+            'completed'       => $participant->hasCompletedTraining(),
+            'training'        => $participant->training,
+            'dateTraining'    => $participant->date_training,
+            'fileCount'       => count($participant->uploadedFiles()),
+        ];
+    }
+
+    /** @return list<array{slot:string,label:string,available:bool}> */
+    private function presentFiles(Participant $participant): array
+    {
+        $files = [];
+
+        foreach ([
+            'proof' => ['Proof of payment', 'proof_file'],
+            'day1'  => ['Day 1 output', 'day1_file'],
+            'day2'  => ['Day 2 output', 'day2_file'],
+            'day3'  => ['Day 3 output', 'day3_file'],
+            'day4'  => ['Day 4 output', 'day4_file'],
+            'day5'  => ['Day 5 output', 'day5_file'],
+        ] as $slot => [$label, $column]) {
+            $stored = $participant->{$column};
+
+            if (empty($stored)) {
+                continue;
+            }
+
+            $files[] = [
+                'slot'  => $slot,
+                'label' => $label,
+                // Whether the bytes are actually still there. A stored path
+                // whose file has gone is shown as missing rather than as a link
+                // that 404s.
+                'available' => SecureStorage::resolveOutputPath($stored) !== null,
+            ];
+        }
+
+        return $files;
+    }
+
+    /** @return array<string,int> */
+    private function counts(\Illuminate\Database\Eloquent\Builder $scoped): array
+    {
+        $byStatus = (clone $scoped)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts = ['All' => (int) $byStatus->sum()];
+
+        foreach (Participant::PAYMENT_STATUSES as $status) {
+            $counts[$status] = (int) ($byStatus[$status] ?? 0);
+        }
+
+        return $counts;
+    }
+}

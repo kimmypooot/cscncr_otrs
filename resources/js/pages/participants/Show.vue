@@ -1,0 +1,211 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { FileText, FileX } from '@lucide/vue';
+import { dashboard } from '@/routes';
+import { file as participantFile, payment as participantPayment } from '@/routes/participants';
+
+interface ParticipantDetail {
+    id: number;
+    name: string;
+    email: string;
+    agency: string | null;
+    office: string;
+    officeLabel: string;
+    status: string;
+    hasPaid: boolean;
+    orno: string | null;
+    ordate: string | null;
+    collecting_officer: string | null;
+    statusTraining: string | null;
+    training: string;
+    dateTraining: string | null;
+    mobileno: string | null;
+    civilstatus: string | null;
+    gender: string | null;
+    age: number | null;
+    positiontitle: string | null;
+    position_level: string | null;
+    employment_status: string | null;
+    sector: string | null;
+    agency_unit: string | null;
+    agency_address: string | null;
+    home_address: string | null;
+    food_restrictions: string | null;
+    remarks: string | null;
+    timereg: string | null;
+}
+
+const props = defineProps<{
+    participant: ParticipantDetail;
+    files: { slot: string; label: string; available: boolean }[];
+    statuses: string[];
+}>();
+
+const payment = useForm({
+    status: props.participant.status,
+    orno: props.participant.orno ?? '',
+    ordate: props.participant.ordate ?? '',
+    collecting_officer: props.participant.collecting_officer ?? '',
+});
+
+function savePayment() {
+    payment.post(participantPayment(props.participant.id).url, { preserveScroll: true });
+}
+
+/** Rows that are blank are left out rather than shown as empty labels. */
+const details = [
+    ['Programme', props.participant.training],
+    ['Training dates', props.participant.dateTraining],
+    ['Office', props.participant.officeLabel],
+    ['Email', props.participant.email],
+    ['Mobile', props.participant.mobileno],
+    ['Agency', props.participant.agency],
+    ['Unit', props.participant.agency_unit],
+    ['Position', props.participant.positiontitle],
+    ['Position level', props.participant.position_level],
+    ['Employment status', props.participant.employment_status],
+    ['Sector', props.participant.sector],
+    ['Gender', props.participant.gender],
+    ['Age', props.participant.age ? String(props.participant.age) : null],
+    ['Civil status', props.participant.civilstatus],
+    ['Agency address', props.participant.agency_address],
+    ['Home address', props.participant.home_address],
+    ['Dietary needs', props.participant.food_restrictions],
+    ['Remarks', props.participant.remarks],
+    ['Registered', props.participant.timereg],
+].filter(([, value]) => value !== null && value !== '' && value !== undefined) as [string, string][];
+
+defineOptions({
+    layout: {
+        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+    },
+});
+</script>
+
+<template>
+    <Head :title="participant.name" />
+
+    <div class="flex flex-1 flex-col gap-5 p-4">
+        <div>
+            <h1 class="text-xl font-semibold tracking-tight">{{ participant.name }}</h1>
+            <p class="text-sm text-muted-foreground">
+                {{ participant.training }}
+                <Badge class="ml-2" :variant="participant.hasPaid ? 'default' : 'secondary'">
+                    {{ participant.status }}
+                </Badge>
+            </p>
+        </div>
+
+        <div class="grid gap-5 lg:grid-cols-3">
+            <Card class="lg:col-span-2">
+                <CardHeader>
+                    <CardTitle>Registration details</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                        <div v-for="[label, value] in details" :key="label">
+                            <dt class="text-xs uppercase tracking-wide text-muted-foreground">
+                                {{ label }}
+                            </dt>
+                            <dd class="text-sm">{{ value }}</dd>
+                        </div>
+                    </dl>
+                </CardContent>
+            </Card>
+
+            <div class="flex flex-col gap-5">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Payment</CardTitle>
+                    </CardHeader>
+                    <CardContent class="flex flex-col gap-3">
+                        <div class="grid gap-1.5">
+                            <Label for="status">Status</Label>
+                            <Select v-model="payment.status">
+                                <SelectTrigger id="status">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem v-for="s in statuses" :key="s" :value="s">
+                                        {{ s }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <p v-if="payment.errors.status" class="text-sm text-destructive">
+                                {{ payment.errors.status }}
+                            </p>
+                        </div>
+
+                        <div class="grid gap-1.5">
+                            <Label for="orno">OR number</Label>
+                            <Input id="orno" v-model="payment.orno" maxlength="12" />
+                            <p v-if="payment.errors.orno" class="text-sm text-destructive">
+                                {{ payment.errors.orno }}
+                            </p>
+                        </div>
+
+                        <div class="grid gap-1.5">
+                            <Label for="ordate">OR date</Label>
+                            <Input id="ordate" v-model="payment.ordate" type="date" />
+                        </div>
+
+                        <div class="grid gap-1.5">
+                            <Label for="collecting_officer">Collecting officer</Label>
+                            <Input id="collecting_officer" v-model="payment.collecting_officer" maxlength="64" />
+                        </div>
+
+                        <Button :disabled="payment.processing" @click="savePayment">
+                            Save payment
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Uploaded files</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p v-if="files.length === 0" class="text-sm text-muted-foreground">
+                            Nothing uploaded yet.
+                        </p>
+                        <ul v-else class="flex flex-col gap-2">
+                            <li v-for="item in files" :key="item.slot">
+                                <a
+                                    v-if="item.available"
+                                    :href="participantFile(participant.id, item.slot).url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"
+                                >
+                                    <FileText class="size-4" />
+                                    {{ item.label }}
+                                </a>
+                                <span
+                                    v-else
+                                    class="inline-flex items-center gap-2 text-sm text-muted-foreground"
+                                    title="Recorded in the database, but the file is no longer on disk"
+                                >
+                                    <FileX class="size-4" />
+                                    {{ item.label }} — missing
+                                </span>
+                            </li>
+                        </ul>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    </div>
+</template>

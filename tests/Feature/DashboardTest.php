@@ -2,14 +2,26 @@
 
 namespace Tests\Feature;
 
+use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
+    use CreatesLegacyTables;
     use CreatesStaffUsers;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The dashboard counts registrations, so both legacy tables must exist.
+        $this->createTrainingsTable();
+        $this->createParticipantsTable();
+    }
+
 
     public function test_guests_are_redirected_to_the_login_page()
     {

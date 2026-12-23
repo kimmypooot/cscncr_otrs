@@ -1,0 +1,302 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Participant;
+use App\Models\StaffUser;
+use App\Models\Training;
+use App\Support\Office;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+/**
+ * The write path for participant records.
+ *
+ * Every mutation staff can perform on a registration goes through here, for
+ * three reasons that the legacy endpoints learned one at a time:
+ *
+ *  1. AUTHORISATION IS PER-RECORD, not per-page. A field-office account that
+ *     may open the participants page may still not touch a participant from
+ *     another office. The legacy app calls this the "cross-office IDOR guard"
+ *     and repeats it in each endpoint; here it is assertCanManage(), called by
+ *     every method below.
+ *
+ *  2. EVERY CHANGE IS AUDITED. Payment status in particular is the most
+ *     fraud-sensitive field in the application — it decides whether someone is
+ *     recorded as having paid — so it is logged with a real before/after, and
+ *     deletion is logged with a full pre-delete snapshot, because the entry has
+ *     to outlive its subject.
+ *
+ *  3. SLOT ACCOUNTING MUST BALANCE. Transferring between programmes moves a
+ *     seat, so one programme's count has to go down as the other's goes up, in
+ *     one transaction, or the catalogue starts lying about availability.
+ */
+class ParticipantService
+{
+    /**
+     * May this account act on this participant?
+     *
+     * HRD may act on any; a field office only on its own. This mirrors the
+     * legacy check exactly, including that it is decided by the participant's
+     * CURRENT location — so a transfer that changes it also changes who may
+     * act next.
+     */
+    public function canManage(?StaffUser $user, Participant $participant): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->isHrdAdmin()) {
+            return true;
+        }
+
+        return Office::normalize($user->type) === $participant->officeCode();
+    }
+
+    public function assertCanManage(?StaffUser $user, Participant $participant): void
+    {
+        abort_unless($this->canManage($user, $participant), 403);
+    }
+
+    /**
+     * Update a participant's own details.
+     *
+     * @param  array<string,mixed>  $attributes  Already validated and allowlisted.
+     */
+    public function update(Participant $participant, array $attributes, StaffUser $actor): Participant
+    {
+        $this->assertCanManage($actor, $participant);
+
+        $before = $participant->only(array_keys($attributes));
+
+        // An office may not hand its own participant to another office by
+        // editing the location field — that would move the record outside its
+        // own reach and, for a field office, outside anyone's but HRD's.
+        // Reassignment is a transfer, and HRD's to make.
+        if (array_key_exists('location', $attributes) && ! $actor->isHrdAdmin()) {
+            unset($attributes['location']);
+        }
+
+        $participant->forceFill($attributes)->save();
+
+        AuditLog::recordChange(
+            'PARTICIPANT_UPDATED',
+            'participant',
+            $participant->id,
+            $before,
+            $participant->only(array_keys($attributes)),
+            'Updated ' . $participant->fullName(),
+        );
+
+        return $participant->refresh();
+    }
+
+    /**
+     * Record a payment decision.
+     *
+     * Kept separate from update() because it is the action that most needs to
+     * be searchable in the audit trail on its own: PAYMENT_STATUS_CHANGED is
+     * the verb an auditor looks for.
+     */
+    public function recordPayment(
+        Participant $participant,
+        string $status,
+        ?string $orNumber,
+        ?string $orDate,
+        ?string $collectingOfficer,
+        StaffUser $actor,
+    ): Participant {
+        $this->assertCanManage($actor, $participant);
+
+        if (! in_array($status, Participant::PAYMENT_STATUSES, true)) {
+            throw ValidationException::withMessages([
+                'status' => 'That is not a payment status.',
+            ]);
+        }
+
+        $changes = [
+            'status'             => $status,
+            'orno'               => (string) $orNumber,
+            'ordate'             => (string) $orDate,
+            'collecting_officer' => (string) $collectingOfficer,
+        ];
+
+        $before = $participant->only(array_keys($changes));
+
+        $participant->forceFill($changes)->save();
+
+        AuditLog::recordChange(
+            'PAYMENT_STATUS_CHANGED',
+            'participant',
+            $participant->id,
+            $before,
+            $changes,
+            'Payment record updated for ' . $participant->fullName(),
+        );
+
+        return $participant->refresh();
+    }
+
+    /** Mark attendance as completed, or walk it back. */
+    public function setTrainingStatus(Participant $participant, string $status, StaffUser $actor): Participant
+    {
+        $this->assertCanManage($actor, $participant);
+
+        if (! in_array($status, Participant::TRAINING_STATUSES, true)) {
+            throw ValidationException::withMessages([
+                'status_training' => 'That is not a training status.',
+            ]);
+        }
+
+        $before = ['status_training' => $participant->status_training];
+
+        $participant->forceFill(['status_training' => $status])->save();
+
+        AuditLog::recordChange(
+            'TRAINING_STATUS_CHANGED',
+            'participant',
+            $participant->id,
+            $before,
+            ['status_training' => $status],
+            $participant->fullName() . ' marked ' . $status,
+        );
+
+        return $participant->refresh();
+    }
+
+    /**
+     * Delete a registration.
+     *
+     * The snapshot is taken BEFORE the delete and logged with it: "participant
+     * 4821 was deleted" is worth very little without what the row contained,
+     * and there is nothing left to join to afterwards.
+     *
+     * Uploaded files are deliberately NOT deleted. A proof-of-payment scan is
+     * evidence of a transaction; if the registration was removed in error, the
+     * bytes are the only way back. Removing them is a separate, explicit act.
+     */
+    public function delete(Participant $participant, StaffUser $actor): void
+    {
+        $this->assertCanManage($actor, $participant);
+
+        $snapshot = $participant->getAttributes();
+        $id = $participant->id;
+        $name = $participant->fullName();
+        $training = $participant->training;
+        $status = $participant->status;
+        $files = $participant->uploadedFiles();
+
+        DB::transaction(function () use ($participant, $training): void {
+            $participant->delete();
+
+            // Return the seat to the programme, if it still exists.
+            Training::query()
+                ->where('name', $training)
+                ->whereNotNull('slots')
+                ->increment('slots');
+        });
+
+        AuditLog::record(
+            'PARTICIPANT_DELETED',
+            'participant',
+            $id,
+            before: $snapshot,
+            detail: $name . ' — ' . ($training ?: 'unknown training')
+                . ' (status: ' . ($status ?: 'unknown') . ')'
+                . ($files !== [] ? ' — ' . count($files) . ' uploaded file(s) retained' : ''),
+        );
+    }
+
+    /**
+     * Move registrations to another programme.
+     *
+     * Transfers are HRD-only: a field office moving someone into another
+     * office's programme would be writing outside its own boundary.
+     *
+     * The programme's identity is read from the LOCKED row, never from the
+     * request, and the seat count moves with the participant. Both halves are
+     * in one transaction so a failure cannot leave a seat counted twice.
+     *
+     * @param  list<int>  $participantIds
+     * @return int  How many were moved.
+     */
+    public function transfer(array $participantIds, int $targetTrainingId, StaffUser $actor): int
+    {
+        abort_unless($actor->isHrdAdmin(), 403);
+
+        if ($participantIds === []) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($participantIds, $targetTrainingId, $actor): int {
+            $target = Training::query()->lockForUpdate()->find($targetTrainingId);
+
+            if ($target === null) {
+                throw new RuntimeException('That programme no longer exists.');
+            }
+
+            $participants = Participant::query()
+                ->whereIn('id', $participantIds)
+                ->lockForUpdate()
+                ->get();
+
+            $moved = 0;
+
+            foreach ($participants as $participant) {
+                if ($participant->training === $target->name) {
+                    continue; // already there
+                }
+
+                if ($target->slots !== null && $target->slots - $moved <= 0) {
+                    throw ValidationException::withMessages([
+                        'newTrainingId' => 'That programme has no remaining slots.',
+                    ]);
+                }
+
+                $before = $participant->only([
+                    'training', 'date_training', 'training_start_date', 'training_end_date',
+                ]);
+
+                $origin = $participant->training;
+
+                // Programme identity comes from the locked row, exactly as it
+                // does at registration — never from the request body.
+                // start_date/end_date are cast to dates; formatTrainingDate
+                // takes the Y-m-d strings, matching how RegistrationService
+                // calls it, so transferred rows read identically to registered
+                // ones.
+                $targetStart = $target->start_date?->toDateString();
+                $targetEnd = $target->end_date?->toDateString();
+
+                $participant->forceFill([
+                    'training'            => $target->name,
+                    'date_training'       => RegistrationService::formatTrainingDate($targetStart, $targetEnd),
+                    'training_start_date' => $targetStart,
+                    'training_end_date'   => $targetEnd,
+                ])->save();
+
+                // The seat moves: the origin gets one back, the target gives one up.
+                Training::query()->where('name', $origin)->whereNotNull('slots')->increment('slots');
+                Training::query()->whereKey($target->id)->whereNotNull('slots')
+                    ->where('slots', '>', 0)->decrement('slots');
+
+                AuditLog::recordChange(
+                    'PARTICIPANT_TRANSFERRED',
+                    'participant',
+                    $participant->id,
+                    $before,
+                    $participant->only([
+                        'training', 'date_training', 'training_start_date', 'training_end_date',
+                    ]),
+                    $participant->fullName() . ': ' . ($origin ?: 'unknown') . ' → ' . $target->name,
+                );
+
+                $moved++;
+            }
+
+            return $moved;
+        });
+    }
+}

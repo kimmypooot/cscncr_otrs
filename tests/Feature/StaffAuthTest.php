@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\StaffUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
 
@@ -20,8 +21,19 @@ use Tests\TestCase;
  */
 class StaffAuthTest extends TestCase
 {
+    use CreatesLegacyTables;
     use CreatesStaffUsers;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The dashboard counts registrations, so both legacy tables must exist.
+        $this->createTrainingsTable();
+        $this->createParticipantsTable();
+    }
+
 
     // =====================================================================
     // SIGNING IN

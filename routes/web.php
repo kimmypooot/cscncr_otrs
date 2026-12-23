@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
+use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\VerificationController;
@@ -31,7 +33,7 @@ Route::get('registration/confirmed', [RegistrationController::class, 'confirmed'
     ->name('registration.confirmed');
 
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     /*
      * Document Management — HRD ONLY.
@@ -60,6 +62,50 @@ Route::middleware(['auth'])->group(function () {
     Route::post('documents/{document}/restore', [DocumentLifecycleController::class, 'restore'])->name('documents.restore');
     Route::delete('documents/{document}', [DocumentLifecycleController::class, 'destroy'])->name('documents.destroy');
     });
+
+    /*
+     * Participants.
+     *
+     * NOT 'hrd'-gated: field offices manage their own registrations, which is
+     * most of what the legacy admin/ half exists for. Isolation comes from two
+     * layers instead — Participant::scopeVisibleTo() on every list, and a
+     * per-record ownership check inside ParticipantService on every action,
+     * since a scoped list does not stop someone posting another office's id.
+     *
+     * Transfers are the exception: HRD only, because moving someone into
+     * another office's programme crosses the boundary by definition.
+     */
+    Route::get('trainings/{training}/participants', [ParticipantController::class, 'index'])
+        ->whereNumber('training')
+        ->name('participants.index');
+
+    Route::get('participants/{participant}', [ParticipantController::class, 'show'])
+        ->whereNumber('participant')
+        ->name('participants.show');
+
+    Route::put('participants/{participant}', [ParticipantController::class, 'update'])
+        ->whereNumber('participant')
+        ->name('participants.update');
+
+    Route::post('participants/{participant}/payment', [ParticipantController::class, 'recordPayment'])
+        ->whereNumber('participant')
+        ->name('participants.payment');
+
+    Route::delete('participants/{participant}', [ParticipantController::class, 'destroy'])
+        ->whereNumber('participant')
+        ->name('participants.destroy');
+
+    Route::post('participants/transfer', [ParticipantController::class, 'transfer'])
+        ->name('participants.transfer');
+
+    /*
+     * Uploaded files. The only read path to bytes that live outside the web
+     * root; {slot} names a column from a closed list, never a path.
+     */
+    Route::get('participants/{participant}/files/{slot}', [ParticipantController::class, 'file'])
+        ->whereNumber('participant')
+        ->whereAlphaNumeric('slot')
+        ->name('participants.file');
 });
 
 /*

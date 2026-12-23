@@ -37,7 +37,45 @@ class Participant extends Model
     /** Set on every new registration, before HRD has reviewed payment. */
     public const STATUS_PENDING = 'Pending';
 
+    public const STATUS_PAID = 'Paid';
+
+    public const STATUS_PROMISSORY_NOTE = 'Promissory Note';
+
+    public const STATUS_CANCELLED = 'Cancelled';
+
+    public const STATUS_NOT_QUALIFIED = 'Not Qualified';
+
+    /**
+     * Payment status is an allowlist, not free text.
+     *
+     * It decides whether someone is treated as having paid, which makes it the
+     * most fraud-sensitive field in the application. These five are exactly the
+     * values present in the column today (Paid 17,926 / Pending 3,436 /
+     * Promissory Note 1,289 / Cancelled 205 / Not Qualified 10) and exactly the
+     * list the legacy endpoint enforces.
+     */
+    public const PAYMENT_STATUSES = [
+        self::STATUS_PAID,
+        self::STATUS_PENDING,
+        self::STATUS_PROMISSORY_NOTE,
+        self::STATUS_CANCELLED,
+        self::STATUS_NOT_QUALIFIED,
+    ];
+
     public const TRAINING_NOT_COMPLETED = 'Not Completed';
+
+    public const TRAINING_COMPLETED = 'Completed';
+
+    /** @var list<string> */
+    public const TRAINING_STATUSES = [
+        self::TRAINING_COMPLETED,
+        self::TRAINING_NOT_COMPLETED,
+    ];
+
+    /** The statuses that count as money received. */
+    public const SETTLED_STATUSES = [
+        self::STATUS_PAID,
+    ];
 
     protected function casts(): array
     {
@@ -85,8 +123,108 @@ class Participant extends Model
         return Office::normalize($this->location);
     }
 
+    /** "Santos, Juan Dela" — roster order, as stored. */
     public function fullName(): string
     {
         return trim("{$this->lname}, {$this->fname} {$this->mname}");
+    }
+
+    // ------------------------------------------------------------- querying
+
+    /**
+     * The programme this registration is for.
+     *
+     * There is NO training_id column: the legacy table stores the programme's
+     * name and dates as denormalised strings, copied at registration time. That
+     * is deliberate on the legacy side — a renamed or deleted programme must
+     * not rewrite history for people already registered — so this matches on
+     * name, which is how every legacy query joins the two.
+     */
+    public function scopeForTraining(Builder $query, Training $training): Builder
+    {
+        return $query->where('training', $training->name);
+    }
+
+    /** Free-text search across the fields staff actually search by. */
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $term = trim((string) $term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($term): void {
+            foreach (['lname', 'fname', 'mname', 'email', 'agency_name', 'orno'] as $column) {
+                $q->orWhere($column, 'like', '%' . $term . '%');
+            }
+        });
+    }
+
+    public function scopeWithPaymentStatus(Builder $query, ?string $status): Builder
+    {
+        return in_array($status, self::PAYMENT_STATUSES, true)
+            ? $query->where('status', $status)
+            : $query;
+    }
+
+    /** Surname first — how every list in this application is ordered. */
+    public function scopeInRosterOrder(Builder $query): Builder
+    {
+        return $query->orderBy('lname')->orderBy('fname');
+    }
+
+    // ------------------------------------------------------------ presenting
+
+    /**
+     * "SANTOS, JUAN D." — fullName() uppercased.
+     *
+     * This is the form the legacy upload paths use as a directory name, so it
+     * is what SecureStorage paths are built from. Do not "improve" it: an
+     * existing participant's files live under the exact string the legacy app
+     * produced, and changing it orphans them.
+     */
+    public function rosterName(): string
+    {
+        $given = trim($this->fname . ' ' . $this->mname);
+
+        return trim(mb_strtoupper($this->lname) . ', ' . $given, ' ,');
+    }
+
+    public function hasPaid(): bool
+    {
+        return in_array($this->status, self::SETTLED_STATUSES, true);
+    }
+
+    public function hasCompletedTraining(): bool
+    {
+        return $this->status_training === self::TRAINING_COMPLETED;
+    }
+
+    /**
+     * The stored paths of this registration's uploaded files.
+     *
+     * Values are legacy-style relative paths; resolve them through
+     * SecureStorage, never by concatenating onto a directory.
+     *
+     * @return array<string,string> label => stored path
+     */
+    public function uploadedFiles(): array
+    {
+        $files = [];
+
+        if (! empty($this->proof_file)) {
+            $files['Proof of payment'] = $this->proof_file;
+        }
+
+        foreach (range(1, 5) as $day) {
+            $column = 'day' . $day . '_file';
+
+            if (! empty($this->{$column})) {
+                $files['Day ' . $day . ' output'] = $this->{$column};
+            }
+        }
+
+        return $files;
     }
 }
