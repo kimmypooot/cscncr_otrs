@@ -52,6 +52,10 @@ abstract class TrainingRequest extends FormRequest
             'level'       => ['required', Rule::in(Training::LEVELS)],
             'status_trng' => ['required', Rule::in(Training::CYCLES)],
 
+            // Optional here so a training from before the field existed can still
+            // be edited. StoreTrainingRequest requires it.
+            'pillar' => ['nullable', Rule::in(Training::PILLARS)],
+
             // Pesos, whole. `fee` is varchar(12) holding things like "3,200"
             // and "0" — see Training::feeLabel(), which treats it as display
             // text. prepareForValidation() reduces whatever was typed to digits
@@ -70,6 +74,9 @@ abstract class TrainingRequest extends FormRequest
 
             // varchar(12), '' on 89 rows and 'Yes' on one. Sent as a checkbox.
             'special_event' => ['nullable', 'boolean'],
+
+            // Management's override: keep registration open past the deadline.
+            'allow_late_registration' => ['nullable', 'boolean'],
         ];
     }
 
@@ -136,6 +143,7 @@ abstract class TrainingRequest extends FormRequest
             'deadline'    => $validated['deadline'],
             'mode'        => $validated['mode'],
             'level'       => $validated['level'],
+            'pillar'      => $validated['pillar'] ?? '',
             'status_trng' => $validated['status_trng'],
             'slots'       => (int) $validated['slots'],
             'target'      => $validated['target'],
@@ -148,6 +156,8 @@ abstract class TrainingRequest extends FormRequest
             // Stored as the legacy flag, not a boolean: the column is
             // varchar(12) and the one row that uses it holds 'Yes'.
             'special_event' => ($validated['special_event'] ?? false) ? 'Yes' : '',
+
+            'allow_late_registration' => (bool) ($validated['allow_late_registration'] ?? false),
         ];
     }
 }

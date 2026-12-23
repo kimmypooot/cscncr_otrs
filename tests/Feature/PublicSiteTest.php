@@ -44,6 +44,8 @@ class PublicSiteTest extends TestCase
             $table->integer('slots')->nullable();
             $table->text('description')->nullable();
             $table->string('status', 24)->nullable();
+            $table->boolean('allow_late_registration')->default(false);
+            $table->string('pillar', 64)->default('');
         });
     }
 

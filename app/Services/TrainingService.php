@@ -197,7 +197,8 @@ class TrainingService
             ['status' => Training::STATUS_PUBLISHED],
             'Published to the public catalogue: ' . $training->name
                 . ' (' . $training->slots . ' slots, registration closes '
-                . ($training->deadline?->toDateString() ?? 'n/a') . ')',
+                . ($training->deadline?->toDateString() ?? 'n/a')
+                . ($training->allow_late_registration ? ', late registration allowed' : '') . ')',
         );
 
         return $training->refresh();
@@ -509,9 +510,14 @@ class TrainingService
             'slots'         => $attributes['slots'],
             'status_trng'   => $attributes['status_trng'],
             'special_event' => $attributes['special_event'],
+            'allow_late_registration' => $attributes['allow_late_registration'],
             'target'        => $attributes['target'],
             'description'   => $attributes['description'],
         ];
+
+        if (Training::availablePillars() !== []) {
+            $row['pillar'] = $attributes['pillar'];
+        }
 
         if ($forCreate) {
             $row['link']   = '.';
@@ -542,9 +548,11 @@ class TrainingService
             'mode'          => $training->mode,
             'fee'           => $training->fee,
             'level'         => $training->level,
+            'pillar'        => (string) $training->pillar,
             'slots'         => $training->slots,
             'status_trng'   => $training->status_trng,
             'special_event' => $training->special_event,
+            'allow_late_registration' => (bool) $training->allow_late_registration,
             'status'        => $training->status,
         ];
     }

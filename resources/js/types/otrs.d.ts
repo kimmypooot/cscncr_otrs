@@ -22,6 +22,8 @@ export interface RegisterEntry {
     /** Null when there is no deadline, or it has already passed. */
     days_until_deadline: number | null;
     registration_closed: boolean;
+    /** The deadline has passed, but management still accepts registrations. */
+    late_registration: boolean;
     /** Display text, e.g. "₱3,200" or "Free". The column is a VARCHAR, not a number. */
     fee_label: string;
     slots: number | null;

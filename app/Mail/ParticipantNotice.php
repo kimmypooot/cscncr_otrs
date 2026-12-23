@@ -72,7 +72,7 @@ class ParticipantNotice extends Mailable
             'fee'          => 'Php ' . number_format(Training::feeAmount($this->training->fee), 2),
             'status'       => $this->participant->status,
             'deadline'     => $deadline?->format('F j, Y'),
-            'overdue'      => $deadline === null || $this->training->registrationClosed(),
+            'overdue'      => $deadline === null || $this->training->deadlinePassed(),
             'hasFiles'     => $this->files !== [],
             'proofUrl'     => config('otrs.legacy_base_url') . '/proof_payment',
         ]);

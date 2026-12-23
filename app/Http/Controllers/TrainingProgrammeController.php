@@ -166,6 +166,7 @@ class TrainingProgrammeController extends Controller
             'location'            => $training->location,
             'mode'                => $training->mode,
             'level'               => $training->level,
+            'pillar'              => (string) $training->pillar,
             'cycle'               => $training->status_trng,
             'fee_label'           => $training->feeLabel(),
             'slots'               => $training->slots,
@@ -175,6 +176,7 @@ class TrainingProgrammeController extends Controller
             'deadline_label'      => $training->deadline?->format('j F Y'),
             'days_until_deadline' => $training->daysUntilDeadline(),
             'registration_closed' => $training->registrationClosed(),
+            'late_registration'   => $training->acceptsLateRegistration(),
             'special_event'       => trim((string) $training->special_event) !== '',
 
             // The publish gate, stated plainly rather than as a bare column
@@ -214,12 +216,14 @@ class TrainingProgrammeController extends Controller
             'deadline'      => $training->deadline?->toDateString(),
             'mode'          => $training->mode,
             'level'         => $training->level,
+            'pillar'        => (string) $training->pillar,
             'status_trng'   => $training->status_trng,
             'slots'         => $training->slots,
             'fee'           => preg_replace('/[^0-9]/', '', (string) $training->fee),
             'target'        => $training->target,
             'description'   => $training->description,
             'special_event' => trim((string) $training->special_event) !== '',
+            'allow_late_registration' => (bool) $training->allow_late_registration,
             'is_published'  => $training->isPublished(),
         ];
     }
@@ -230,6 +234,7 @@ class TrainingProgrammeController extends Controller
         return [
             'modes'  => Training::ENTRY_MODES,
             'levels' => Training::LEVELS,
+            'pillars' => Training::availablePillars(),
             'cycles' => Training::CYCLES,
         ];
     }

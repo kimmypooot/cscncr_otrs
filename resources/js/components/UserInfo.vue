@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useInitials } from '@/composables/useInitials';
+import { sealUrl } from '@/lib/seal';
 import type { User } from '@/types';
 
 type Props = {
@@ -9,25 +7,13 @@ type Props = {
     showEmail?: boolean;
 };
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
     showEmail: false,
 });
-
-const { getInitials } = useInitials();
-
-// Compute whether we should show the avatar image
-const showAvatar = computed(
-    () => props.user.avatar && props.user.avatar !== '',
-);
 </script>
 
 <template>
-    <Avatar class="h-8 w-8 overflow-hidden rounded-lg">
-        <AvatarImage v-if="showAvatar" :src="user.avatar!" :alt="user.name" />
-        <AvatarFallback class="rounded-lg text-black dark:text-white">
-            {{ getInitials(user.name) }}
-        </AvatarFallback>
-    </Avatar>
+    <img :src="sealUrl" alt="" width="32" height="32" class="size-8 shrink-0 rounded-full bg-white object-contain" />
 
     <div class="grid min-w-0 flex-1 text-left text-[0.8125rem] leading-tight">
         <span class="font-medium wrap-anywhere">{{ user.name }}</span>

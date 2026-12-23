@@ -17,6 +17,8 @@ const props = defineProps<ToasterProps>()
       '--normal-text': 'var(--popover-foreground)',
       '--normal-border': 'var(--border)',
       '--border-radius': 'var(--radius)',
+      // The library sets a system font on the toaster; use the site's.
+      fontFamily: 'var(--font-sans)',
     }"
     v-bind="props"
   >

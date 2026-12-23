@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * A learning and development program.
@@ -89,6 +90,24 @@ class Training extends Model
     /** Competency tracks, as the office labels them. */
     public const LEVELS = ['Foundation', 'Leadership and Management', 'Technical'];
 
+    /** Training pillars. Blank on trainings created before the field existed. */
+    public const PILLARS = [
+        'Public Service Values',
+        'Leadership',
+        'Organizational Development & Strategic',
+    ];
+
+    /**
+     * The pillars on offer: none until ../migrations/2026-12-23_trainings_pillar.sql
+     * has been run, which keeps the field out of the form and out of every write.
+     *
+     * @return list<string>
+     */
+    public static function availablePillars(): array
+    {
+        return Schema::hasColumn('trainings', 'pillar') ? self::PILLARS : [];
+    }
+
     /**
      * The public register's mode FILTER vocabulary — the modes rows actually
      * carry today (89 Online, 1 Face to Face). A filter chip that can match
@@ -115,6 +134,7 @@ class Training extends Model
             'end_date'   => 'date',
             'deadline'   => 'date',
             'slots'      => 'integer',
+            'allow_late_registration' => 'boolean',
         ];
     }
 
@@ -190,7 +210,8 @@ class Training extends Model
         if ($this->deadline === null) {
             $blockers[] = 'It has no registration deadline.';
         } elseif ($this->registrationClosed()) {
-            $blockers[] = 'Its registration deadline has already passed.';
+            $blockers[] = 'Its registration deadline has already passed. To publish it anyway, edit it '
+                . 'and allow registration after the deadline (possible until its start date).';
         }
 
         if ((int) $this->slots <= 0) {
@@ -200,11 +221,30 @@ class Training extends Model
         return $blockers;
     }
 
-    /** Whether registration has closed. The deadline day itself is still open, by Manila's calendar. */
-    public function registrationClosed(): bool
+    /** Whether the deadline is behind us. The deadline day itself is still open, by Manila's calendar. */
+    public function deadlinePassed(): bool
     {
         return $this->deadline !== null
             && $this->deadline->toDateString() < now('Asia/Manila')->toDateString();
+    }
+
+    /**
+     * Whether management's override is what keeps registration open right now.
+     * It lasts through the start date: nobody registers for a training already
+     * under way.
+     */
+    public function acceptsLateRegistration(): bool
+    {
+        return $this->allow_late_registration
+            && $this->deadlinePassed()
+            && $this->start_date !== null
+            && $this->start_date->toDateString() >= now('Asia/Manila')->toDateString();
+    }
+
+    /** Whether registration has closed: past the deadline, with no override in force. */
+    public function registrationClosed(): bool
+    {
+        return $this->deadlinePassed() && ! $this->acceptsLateRegistration();
     }
 
     /**
@@ -213,7 +253,7 @@ class Training extends Model
      */
     public function daysUntilDeadline(): ?int
     {
-        if ($this->deadline === null || $this->registrationClosed()) {
+        if ($this->deadline === null || $this->deadlinePassed()) {
             return null;
         }
 

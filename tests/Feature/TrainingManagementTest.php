@@ -143,6 +143,7 @@ class TrainingManagementTest extends TestCase
             'deadline'      => now()->addMonth()->toDateString(),
             'mode'          => 'Online',
             'level'         => 'Technical',
+            'pillar'        => 'Leadership',
             'status_trng'   => Training::CYCLE_ONGOING_REGISTRATION,
             'slots'         => 25,
             'fee'           => '3200',
@@ -264,6 +265,49 @@ class TrainingManagementTest extends TestCase
             ->assertSessionHasErrors('status');
 
         $this->assertFalse($training->refresh()->isPublished());
+    }
+
+    public function test_allowing_late_registration_is_saved_audited_and_lets_it_be_published(): void
+    {
+        $training = $this->programme(['deadline' => now()->subDays(2)->toDateString()]);
+        $this->actingAs($this->hrdAdmin(), 'web');
+
+        $this->put('/programmes/' . $training->id, $this->payload([
+            'deadline' => now()->subDays(2)->toDateString(),
+            'allow_late_registration' => true,
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertTrue($training->refresh()->allow_late_registration);
+        $this->assertStringContainsString('allow_late_registration', $this->auditRow('TRAINING_UPDATED')->after_json);
+
+        $this->post('/programmes/' . $training->id . '/publish')->assertSessionHasNoErrors();
+        $this->assertTrue($training->refresh()->isPublished());
+    }
+
+    public function test_a_new_training_needs_a_pillar_but_an_older_one_can_be_edited_without(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web');
+
+        $this->post('/programmes', $this->payload(['pillar' => '']))->assertSessionHasErrors('pillar');
+        $this->post('/programmes', $this->payload(['pillar' => 'Something else']))->assertSessionHasErrors('pillar');
+
+        $this->post('/programmes', $this->payload(['pillar' => 'Organizational Development & Strategic']))->assertSessionHasNoErrors();
+        $this->assertSame('Organizational Development & Strategic', Training::query()->latest('id')->first()->pillar);
+
+        $older = $this->programme(['name' => 'Older Course']);
+        $this->put('/programmes/' . $older->id, $this->payload(['name' => 'Older Course', 'pillar' => '']))->assertSessionHasNoErrors();
+        $this->assertSame('', $older->refresh()->pillar);
+    }
+
+    /** The code is live before the column is, and saving must not break meanwhile. */
+    public function test_trainings_can_be_saved_before_the_pillar_column_exists(): void
+    {
+        Schema::table('trainings', fn (Blueprint $table) => $table->dropColumn('pillar'));
+        $this->actingAs($this->hrdAdmin(), 'web');
+
+        $this->get('/programmes/create')->assertInertia(fn ($page) => $page->where('vocabulary.pillars', []));
+        $this->post('/programmes', $this->payload(['pillar' => '']))->assertSessionHasNoErrors();
+        $this->assertSame(1, Training::query()->count());
     }
 
     public function test_an_incomplete_programme_cannot_be_published(): void

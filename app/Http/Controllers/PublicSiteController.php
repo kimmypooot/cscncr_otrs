@@ -86,6 +86,7 @@ class PublicSiteController extends Controller
             'deadline_label'      => $training->deadline?->format('F j, Y'),
             'days_until_deadline' => $training->daysUntilDeadline(),
             'registration_closed' => $training->registrationClosed(),
+            'late_registration'   => $training->acceptsLateRegistration(),
             'fee_label'           => $training->feeLabel(),
             'slots'               => $training->slots,
             'cycle'               => $training->status_trng,

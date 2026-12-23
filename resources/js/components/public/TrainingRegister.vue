@@ -24,6 +24,7 @@ function deadlineText(entry: RegisterEntry): string {
     const days = entry.days_until_deadline;
 
     if (entry.registration_closed) return 'Registration closed';
+    if (entry.late_registration) return 'Late registration accepted';
     if (days === null) return '';
     if (days === 0) return 'Registration closes today';
     if (days === 1) return 'Registration closes tomorrow';

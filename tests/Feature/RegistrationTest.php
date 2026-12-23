@@ -185,6 +185,28 @@ class RegistrationTest extends TestCase
         $this->assertSame(0, $training->fresh()->slots);
     }
 
+    /** Management's override: open past the deadline, through the start date, then closed. */
+    public function test_late_registration_is_accepted_until_the_start_date_when_allowed(): void
+    {
+        $training = $this->makeTraining(['deadline' => '2027-02-22', 'start_date' => '2027-03-01', 'end_date' => '2027-03-02', 'slots' => 5, 'allow_late_registration' => true]);
+        $url = "/trainings/{$training->id}/register";
+
+        $this->travelTo('2027-02-20 04:00:00');
+        $this->assertFalse($training->acceptsLateRegistration());
+
+        $this->travelTo('2027-03-01 15:59:00');
+        $this->assertTrue($training->acceptsLateRegistration());
+        $this->assertSame([], $training->publishingBlockers());
+        $this->post($url, $this->validPayload())->assertSessionHasNoErrors();
+
+        $this->travelTo('2027-03-01 16:00:00');
+        $this->assertTrue($training->registrationClosed());
+        $this->post($url, $this->validPayload(['fname' => 'Late', 'email' => 'late@example.ph']))->assertSessionHasErrors('training_id');
+
+        $this->assertSame(1, Participant::query()->count());
+        $this->assertSame(4, $training->fresh()->slots);
+    }
+
     /** Open through the deadline date in Manila (UTC+8), refused from the next midnight there. */
     public function test_registration_closes_after_the_deadline_day_not_on_it(): void
     {

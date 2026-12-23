@@ -61,6 +61,7 @@ interface ProgrammeRow {
     location: string | null;
     mode: string | null;
     level: string | null;
+    pillar: string;
     cycle: string | null;
     fee_label: string;
     slots: number | null;
@@ -70,6 +71,7 @@ interface ProgrammeRow {
     deadline_label: string | null;
     days_until_deadline: number | null;
     registration_closed: boolean;
+    late_registration: boolean;
     special_event: boolean;
     /** `status = 'Active'` — the public publish gate, not the cycle label. */
     is_published: boolean;
@@ -105,6 +107,11 @@ defineOptions({
 
 const activeTab = ref('ALL');
 const search = ref('');
+
+// The list opens on this year's trainings; other years are one choice away.
+const currentYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }).slice(0, 4);
+const yearFilter = ref(currentYear);
+
 const levelFilter = ref('ALL');
 const modeFilter = ref('ALL');
 const cycleFilter = ref('ALL');
@@ -113,16 +120,29 @@ const publishedCount = computed(
     () => props.programmes.filter((p) => p.is_published).length,
 );
 
-const tabCounts = computed(() => ({
-    ALL: props.programmes.length,
-    PUBLISHED: publishedCount.value,
-    UNPUBLISHED: props.programmes.length - publishedCount.value,
-}));
+const yearOf = (p: ProgrammeRow) => p.start_date?.slice(0, 4) ?? 'No date';
+
+// Newest first, undated last. This year is always offered, even before it has a training.
+const years = computed(() =>
+    [...new Set([currentYear, ...props.programmes.map(yearOf)])].sort(
+        (a, b) => (Number(b) || 0) - (Number(a) || 0),
+    ),
+);
+
+const inYear = computed(() =>
+    props.programmes.filter((p) => yearFilter.value === 'ALL' || yearOf(p) === yearFilter.value),
+);
+
+const tabCounts = computed(() => {
+    const published = inYear.value.filter((p) => p.is_published).length;
+
+    return { ALL: inYear.value.length, PUBLISHED: published, UNPUBLISHED: inYear.value.length - published };
+});
 
 const filtered = computed(() => {
     const term = search.value.trim().toLowerCase();
 
-    return props.programmes.filter((p) => {
+    return inYear.value.filter((p) => {
         if (activeTab.value === 'PUBLISHED' && !p.is_published) return false;
         if (activeTab.value === 'UNPUBLISHED' && p.is_published) return false;
         if (levelFilter.value !== 'ALL' && p.level !== levelFilter.value) return false;
@@ -136,6 +156,12 @@ const filtered = computed(() => {
             .some((field) => String(field).toLowerCase().includes(term));
     });
 });
+
+const byYear = computed(() =>
+    years.value
+        .map((year) => ({ year, rows: filtered.value.filter((p) => yearOf(p) === year) }))
+        .filter((group) => group.rows.length > 0),
+);
 
 /** Completed reads as settled; Cancelled as a problem; the rest as in-flight. */
 // ------------------------------------------------------------- publish gate
@@ -249,7 +275,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             <TriangleAlert class="size-4" />
             <AlertTitle>No training is displayed to the public</AlertTitle>
             <AlertDescription>
-                None of these {{ programmes.length }} trainings is published, so the
+                None of the {{ programmes.length }} trainings is published, so the
                 public catalogue shows no courses and no one can register. Publish a
                 training to make it visible.
             </AlertDescription>
@@ -281,6 +307,14 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                 <Search class="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                 <Input v-model="search" placeholder="Name, place, or curriculum area" class="pl-8" />
             </div>
+
+            <Select v-model="yearFilter">
+                <SelectTrigger class="w-36" aria-label="Year"><SelectValue placeholder="Year" /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="ALL">All years</SelectItem>
+                    <SelectItem v-for="year in years" :key="year" :value="year">{{ year }}</SelectItem>
+                </SelectContent>
+            </Select>
 
             <Select v-model="levelFilter">
                 <SelectTrigger class="w-56"><SelectValue placeholder="Curriculum Area" /></SelectTrigger>
@@ -331,132 +365,146 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                     <TableBody>
                         <TableEmpty v-if="filtered.length === 0" :colspan="8">
                             <template v-if="programmes.length === 0">
-                                No training trainings yet.
+                                No trainings yet.
                             </template>
                             <template v-else>No training matches this filter.</template>
                         </TableEmpty>
 
-                        <TableRow v-for="row in filtered" :key="row.id">
-                            <TableCell>
-                                <Link
-                                    :href="programmeEdit(row.id)"
-                                    class="font-medium underline-offset-4 hover:underline"
-                                >
-                                    {{ row.name }}
-                                </Link>
-                                <p class="text-xs text-muted-foreground">
-                                    {{ row.date_range }}
-                                    <template v-if="row.level"> · {{ row.level }}</template>
-                                </p>
-                                <p
-                                    v-if="row.deadline_label"
-                                    class="text-xs"
-                                    :class="
-                                        row.registration_closed
-                                            ? 'text-muted-foreground'
-                                            : 'text-foreground'
-                                    "
-                                >
-                                    <template v-if="row.registration_closed">
-                                        Registration closed {{ row.deadline_label }}
-                                    </template>
-                                    <template v-else>
-                                        Registration closes {{ row.deadline_label }}
-                                    </template>
-                                </p>
-                            </TableCell>
-
-                            <TableCell class="text-muted-foreground">
-                                {{ row.location || '—' }}
-                                <p class="text-xs">{{ row.mode || '—' }}</p>
-                            </TableCell>
-
-                            <TableCell>
-                                <Badge :variant="statusVariant(row.cycle)">{{ row.cycle || '—' }}</Badge>
-                            </TableCell>
-
-                            <TableCell class="text-right tabular-nums text-muted-foreground">
-                                {{ row.fee_label }}
-                            </TableCell>
-
-                            <TableCell class="text-right tabular-nums text-muted-foreground">
-                                {{ row.slots ?? '—' }}
-                            </TableCell>
-
-                            <TableCell class="text-right">
-                                <Link
-                                    v-if="row.registrations > 0"
-                                    :href="participantsIndex(row.id)"
-                                    class="inline-flex items-center gap-1 tabular-nums underline-offset-4 hover:underline"
-                                >
-                                    <Users class="size-3.5" />
-                                    {{ row.registrations.toLocaleString() }}
-                                </Link>
-                                <span v-else class="text-muted-foreground">0</span>
-                                <p v-if="row.registrations > 0" class="text-xs text-muted-foreground tabular-nums">
-                                    {{ row.paid.toLocaleString() }} paid
-                                </p>
-                            </TableCell>
-
-                            <TableCell>
-                                <Badge v-if="row.is_published" variant="success">
-                                    <Globe class="size-3" />
-                                    Active
-                                </Badge>
-                                <Badge v-else variant="outline">Inactive</Badge>
-                            </TableCell>
-
-                            <TableCell class="text-right">
-                                <div class="flex justify-end gap-1">
-                                    <Button
-                                        v-if="row.is_published"
-                                        variant="outline"
-                                        size="sm"
-                                        @click="unpublishing = row"
+                        <template v-for="group in byYear" :key="group.year">
+                            <TableRow class="bg-muted hover:bg-muted">
+                                <TableHead scope="colgroup" :colspan="8" class="text-base font-semibold text-foreground">
+                                    {{ group.year }}
+                                    <span class="ml-1 text-xs font-normal text-muted-foreground">
+                                        {{ group.rows.length }} training(s)
+                                    </span>
+                                </TableHead>
+                            </TableRow>
+                            <TableRow v-for="row in group.rows" :key="row.id">
+                                <TableCell>
+                                    <Link
+                                        :href="programmeEdit(row.id)"
+                                        class="font-medium underline-offset-4 hover:underline"
                                     >
-                                        <EyeOff class="size-3.5" />
-                                        Unpublish
-                                    </Button>
-                                    <Button
-                                        v-else
-                                        variant="outline"
-                                        size="sm"
-                                        :disabled="!row.can_publish"
-                                        :title="
-                                            row.can_publish
-                                                ? 'Display this training to the public'
-                                                : row.publishing_blockers.join(' ')
+                                        {{ row.name }}
+                                    </Link>
+                                    <p class="text-xs text-muted-foreground">
+                                        {{ row.date_range }}
+                                        <template v-if="row.level"> · {{ row.level }}</template>
+                                        <template v-if="row.pillar"> · {{ row.pillar }}</template>
+                                    </p>
+                                    <p
+                                        v-if="row.deadline_label"
+                                        class="text-xs"
+                                        :class="
+                                            row.registration_closed
+                                                ? 'text-muted-foreground'
+                                                : 'text-foreground'
                                         "
-                                        @click="publishing = row"
                                     >
-                                        <Globe class="size-3.5" />
-                                        Publish
-                                    </Button>
+                                        <template v-if="row.registration_closed">
+                                            Registration closed {{ row.deadline_label }}
+                                        </template>
+                                        <template v-else-if="row.late_registration">
+                                            Deadline was {{ row.deadline_label }}, still accepting registrations
+                                        </template>
+                                        <template v-else>
+                                            Registration closes {{ row.deadline_label }}
+                                        </template>
+                                    </p>
+                                </TableCell>
 
-                                    <Button variant="ghost" size="sm" as-child>
-                                        <Link :href="programmeEdit(row.id)">
-                                            <Pencil class="size-3.5" />
-                                            <span class="sr-only">Edit {{ row.name }}</span>
-                                        </Link>
-                                    </Button>
+                                <TableCell class="text-muted-foreground">
+                                    {{ row.location || '—' }}
+                                    <p class="text-xs">{{ row.mode || '—' }}</p>
+                                </TableCell>
 
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        :disabled="!row.can_delete"
-                                        :title="
-                                            row.can_delete
-                                                ? 'Delete this training'
-                                                : deleteBlockedReason(row)
-                                        "
-                                        @click="deleting = row"
+                                <TableCell>
+                                    <Badge :variant="statusVariant(row.cycle)">{{ row.cycle || '—' }}</Badge>
+                                </TableCell>
+
+                                <TableCell class="text-right tabular-nums text-muted-foreground">
+                                    {{ row.fee_label }}
+                                </TableCell>
+
+                                <TableCell class="text-right tabular-nums text-muted-foreground">
+                                    {{ row.slots ?? '—' }}
+                                </TableCell>
+
+                                <TableCell class="text-right">
+                                    <Link
+                                        v-if="row.registrations > 0"
+                                        :href="participantsIndex(row.id)"
+                                        class="inline-flex items-center gap-1 tabular-nums underline-offset-4 hover:underline"
                                     >
-                                        <Trash2 class="size-3.5" />
-                                        <span class="sr-only">Delete {{ row.name }}</span>
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
+                                        <Users class="size-3.5" />
+                                        {{ row.registrations.toLocaleString() }}
+                                    </Link>
+                                    <span v-else class="text-muted-foreground">0</span>
+                                    <p v-if="row.registrations > 0" class="text-xs text-muted-foreground tabular-nums">
+                                        {{ row.paid.toLocaleString() }} paid
+                                    </p>
+                                </TableCell>
+
+                                <TableCell>
+                                    <Badge v-if="row.is_published" variant="success">
+                                        <Globe class="size-3" />
+                                        Active
+                                    </Badge>
+                                    <Badge v-else variant="outline">Inactive</Badge>
+                                </TableCell>
+
+                                <TableCell class="text-right">
+                                    <div class="flex justify-end gap-1">
+                                        <Button
+                                            v-if="row.is_published"
+                                            variant="outline"
+                                            size="sm"
+                                            @click="unpublishing = row"
+                                        >
+                                            <EyeOff class="size-3.5" />
+                                            Unpublish
+                                        </Button>
+                                        <Button
+                                            v-else
+                                            variant="outline"
+                                            size="sm"
+                                            :disabled="!row.can_publish"
+                                            :title="
+                                                row.can_publish
+                                                    ? 'Display this training to the public'
+                                                    : row.publishing_blockers.join(' ')
+                                            "
+                                            @click="publishing = row"
+                                        >
+                                            <Globe class="size-3.5" />
+                                            Publish
+                                        </Button>
+
+                                        <Button variant="ghost" size="sm" as-child>
+                                            <Link :href="programmeEdit(row.id)">
+                                                <Pencil class="size-3.5" />
+                                                <span class="sr-only">Edit {{ row.name }}</span>
+                                            </Link>
+                                        </Button>
+
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            :disabled="!row.can_delete"
+                                            :title="
+                                                row.can_delete
+                                                    ? 'Delete this training'
+                                                    : deleteBlockedReason(row)
+                                            "
+                                            @click="deleting = row"
+                                        >
+                                            <Trash2 class="size-3.5" />
+                                            <span class="sr-only">Delete {{ row.name }}</span>
+                                        </Button>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        </template>
                     </TableBody>
                 </Table>
             </CardContent>
@@ -500,7 +548,12 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                         This puts the training on the public register at
                         cscncrotrs.com immediately, where anyone can see it and register.
                         Registration will accept up to {{ publishing?.slots }} participants
-                        and close on {{ publishing?.deadline_label }}.
+                        and
+                        <template v-if="publishing?.late_registration">
+                            stay open until the training starts, because registration after
+                            the deadline is allowed.
+                        </template>
+                        <template v-else>close on {{ publishing?.deadline_label }}.</template>
                         You can withdraw it again at any time.
                     </AlertDialogDescription>
                 </AlertDialogHeader>

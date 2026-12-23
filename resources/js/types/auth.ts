@@ -18,8 +18,8 @@ export type User = {
     fo_rsu: string;
     password_changed_at: string | null;
     /**
-     * Never populated — `users_cscncr` has no avatar column, so the UI always
-     * falls back to initials. Kept so the shared avatar components typecheck.
+     * Never populated — `users_cscncr` has no avatar column, so the UI shows
+     * the CSC logo instead. Kept so the shared avatar components typecheck.
      */
     avatar?: string;
     [key: string]: unknown;
