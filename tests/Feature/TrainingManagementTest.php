@@ -1,0 +1,600 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Participant;
+use App\Models\StaffUser;
+use App\Models\Training;
+use App\Services\TrainingService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesLegacyTables;
+use Tests\Concerns\CreatesStaffUsers;
+use Tests\TestCase;
+
+/**
+ * HRD management of the training catalogue.
+ *
+ * Three properties carry this file, and each of them is something that has or
+ * would have gone wrong:
+ *
+ *  1. THE PUBLISH GATE, IN BOTH DIRECTIONS. `trainings.status` is the only
+ *     thing deciding what the public sees. A new programme must not be
+ *     published (the legacy add_training.php hard-coded 'Active'), an edit must
+ *     not publish (the legacy edit form had it as a dropdown), and publish and
+ *     unpublish must actually move the public catalogue.
+ *
+ *  2. THE AUTHORISATION BOUNDARY. All 25 accounts in users_cscncr can sign in
+ *     and 24 of them are field offices. Every route in this module must 403 for
+ *     them — not just the list.
+ *
+ *  3. THE MISSING FOREIGN KEY. `participants` links to a programme by NAME
+ *     only. Renaming a programme with registrations detaches them; deleting one
+ *     leaves them pointing at nothing. Both are refused, and the refusals are
+ *     tested from the HTTP boundary, not just at the service.
+ */
+class TrainingManagementTest extends TestCase
+{
+    use CreatesLegacyTables;
+    use CreatesStaffUsers;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->createTrainingsTable();
+        $this->createParticipantsTable();
+        $this->createTrainingNamesTable();
+
+        Schema::create('audit_log', function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->string('action', 40);
+            $table->string('entity_type', 40)->nullable();
+            $table->string('entity_id', 64)->nullable();
+            $table->string('actor', 64)->nullable();
+            $table->string('actor_role', 40)->nullable();
+            $table->string('detail', 500)->nullable();
+            $table->text('before_json')->nullable();
+            $table->text('after_json')->nullable();
+            $table->string('ip_address', 45)->nullable();
+            $table->string('user_agent', 255)->nullable();
+            $table->timestamp('created_at')->useCurrent();
+        });
+    }
+
+    // ----------------------------------------------------------- fixtures
+
+    /**
+     * A programme, UNPUBLISHED by default.
+     *
+     * Published rows are created explicitly and only ever in SQLite: the brief
+     * forbids setting any existing programme Active against MySQL, since that
+     * puts a real course on the real public site.
+     */
+    private function programme(array $overrides = []): Training
+    {
+        return Training::forceCreate(array_merge([
+            'name'          => 'Records Management Course',
+            'start_date'    => now()->addMonths(2)->toDateString(),
+            'end_date'      => now()->addMonths(2)->addDays(2)->toDateString(),
+            'link'          => '.',
+            'deadline'      => now()->addMonth()->toDateString(),
+            'location'      => 'Webinar Format',
+            'fee'           => '3,200',
+            'mode'          => 'Online',
+            'special_event' => '',
+            'status_trng'   => Training::CYCLE_ONGOING_REGISTRATION,
+            'target'        => 'Records officers',
+            'level'         => 'Technical',
+            'slots'         => 25,
+            'description'   => 'Handling of official records.',
+            'status'        => Training::STATUS_UNPUBLISHED,
+        ], $overrides));
+    }
+
+    /** A registration for a programme, linked the only way the schema allows: by name. */
+    private function registration(Training $training, array $overrides = []): Participant
+    {
+        $row = [];
+
+        foreach ([
+            'fname', 'mname', 'lname', 'email', 'pwd', 'civilstatus', 'mobileno',
+            'salary_grade', 'positiontitle', 'position_level', 'employment_status',
+            'agency_unit', 'agency_name', 'sector', 'food_restrictions',
+            'agency_address', 'home_address', 'civil_servant', 'orno', 'ordate',
+            'collecting_officer', 'remarks', 'proof_file', 'day1_status',
+            'day2_status', 'day3_status', 'day4_status', 'day5_status',
+            'day1_file', 'day2_file', 'day3_file', 'day4_file', 'day5_file',
+            'cert_file', 'timereg',
+        ] as $column) {
+            $row[$column] = '';
+        }
+
+        return Participant::forceCreate(array_merge($row, [
+            'fname'               => 'JUAN',
+            'lname'               => 'SANTOS',
+            'email'               => 'juan@example.gov.ph',
+            'age'                 => 35,
+            'location'            => 'DOH',
+            'radioPersonal'       => 'Yes',
+            'radioCharge'         => 'Yes',
+            'radioCert'           => 'Yes',
+            'training'            => $training->name,
+            'training_start_date' => $training->start_date?->toDateString(),
+            'training_end_date'   => $training->end_date?->toDateString(),
+            'date_training'       => 'March 02-04, 2026',
+            'status'              => Participant::STATUS_PENDING,
+            'status_training'     => Participant::TRAINING_NOT_COMPLETED,
+        ], $overrides));
+    }
+
+    /** @return array<string,mixed> A complete, valid form payload. */
+    private function payload(array $overrides = []): array
+    {
+        return array_merge([
+            'name'          => 'Records Management Course',
+            'location'      => 'Webinar Format',
+            'start_date'    => now()->addMonths(2)->toDateString(),
+            'end_date'      => now()->addMonths(2)->addDays(2)->toDateString(),
+            'deadline'      => now()->addMonth()->toDateString(),
+            'mode'          => 'Online',
+            'level'         => 'Technical',
+            'status_trng'   => Training::CYCLE_ONGOING_REGISTRATION,
+            'slots'         => 25,
+            'fee'           => '3200',
+            'target'        => 'Records officers',
+            'description'   => 'Handling of official records.',
+            'special_event' => false,
+        ], $overrides);
+    }
+
+    private function auditRow(string $action): ?object
+    {
+        return DB::table('audit_log')->where('action', $action)->latest('id')->first();
+    }
+
+    // =====================================================================
+    // THE PUBLISH GATE, IN BOTH DIRECTIONS
+    // =====================================================================
+
+    public function test_a_new_programme_is_not_published(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload())
+            ->assertRedirect();
+
+        $training = Training::query()->firstOrFail();
+
+        $this->assertSame(Training::STATUS_UNPUBLISHED, $training->status);
+        $this->assertSame(0, Training::query()->published()->count());
+
+        // And the public site agrees.
+        $this->get('/trainings')->assertInertia(
+            fn ($page) => $page->where('register', []),
+        );
+    }
+
+    /**
+     * The legacy create endpoint put `status = 'Active'` in its INSERT, so a
+     * submitted form published straight to the public site. Even if a caller
+     * sends the column by hand, it must not be honoured.
+     */
+    public function test_a_status_sent_with_the_create_form_is_ignored(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload(['status' => 'Active']))
+            ->assertRedirect();
+
+        $this->assertSame(Training::STATUS_UNPUBLISHED, Training::query()->firstOrFail()->status);
+    }
+
+    public function test_publishing_puts_a_programme_on_the_public_catalogue(): void
+    {
+        $training = $this->programme(['name' => 'Gender Sensitivity Course']);
+
+        $this->get('/trainings')->assertInertia(fn ($page) => $page->where('register', []));
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes/' . $training->id . '/publish')
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue($training->refresh()->isPublished());
+
+        $this->get('/trainings')->assertInertia(
+            fn ($page) => $page->has('register', 1)
+                ->where('register.0.name', 'Gender Sensitivity Course'),
+        );
+
+        $this->assertNotNull($this->auditRow('TRAINING_PUBLISHED'));
+    }
+
+    public function test_unpublishing_takes_it_back_off_and_keeps_its_registrations(): void
+    {
+        $training = $this->programme(['status' => Training::STATUS_PUBLISHED]);
+        $this->registration($training);
+
+        $this->get('/trainings')->assertInertia(fn ($page) => $page->has('register', 1));
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->delete('/programmes/' . $training->id . '/publish')
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse($training->refresh()->isPublished());
+        $this->get('/trainings')->assertInertia(fn ($page) => $page->where('register', []));
+
+        // Withdrawing a programme is not cancelling it.
+        $this->assertSame(1, Participant::query()->forTraining($training)->count());
+        $this->assertNotNull($this->auditRow('TRAINING_UNPUBLISHED'));
+    }
+
+    /** An edit saves the record; it must not be able to move the publish gate. */
+    public function test_editing_cannot_publish_or_unpublish(): void
+    {
+        $training = $this->programme();
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->put('/programmes/' . $training->id, $this->payload([
+                'location' => 'CSC NCR Training Room',
+                'status'   => 'Active',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $training->refresh();
+
+        $this->assertSame('CSC NCR Training Room', $training->location);
+        $this->assertSame(Training::STATUS_UNPUBLISHED, $training->status);
+    }
+
+    /**
+     * The legacy screen ran `UPDATE trainings SET status='Inactive' WHERE
+     * deadline <= CURDATE()` on every page view, so publishing an expired
+     * programme there was undone the moment anyone opened the page. Refusing it
+     * is the same outcome, said out loud.
+     */
+    public function test_a_programme_whose_deadline_has_passed_cannot_be_published(): void
+    {
+        $training = $this->programme(['deadline' => now()->subDay()->toDateString()]);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes/' . $training->id . '/publish')
+            ->assertSessionHasErrors('status');
+
+        $this->assertFalse($training->refresh()->isPublished());
+    }
+
+    public function test_an_incomplete_programme_cannot_be_published(): void
+    {
+        $training = $this->programme(['slots' => 0, 'description' => '']);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes/' . $training->id . '/publish')
+            ->assertSessionHasErrors('status');
+
+        $this->assertFalse($training->refresh()->isPublished());
+    }
+
+    public function test_publishing_an_already_published_programme_is_refused(): void
+    {
+        $training = $this->programme(['status' => Training::STATUS_PUBLISHED]);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes/' . $training->id . '/publish')
+            ->assertSessionHasErrors('status');
+    }
+
+    // =====================================================================
+    // THE AUTHORISATION BOUNDARY
+    // =====================================================================
+
+    /**
+     * Every route, not just the list.
+     *
+     * The `hrd` middleware runs before route-model binding on purpose, so a
+     * field office cannot tell a real id from a missing one — both are 403.
+     */
+    public function test_a_field_office_gets_403_on_every_route(): void
+    {
+        $training = $this->programme();
+        $office = $this->fieldOffice('DOH');
+
+        $routes = [
+            ['get', '/programmes'],
+            ['get', '/programmes/create'],
+            ['post', '/programmes'],
+            ['get', '/programmes/' . $training->id . '/edit'],
+            ['put', '/programmes/' . $training->id],
+            ['delete', '/programmes/' . $training->id],
+            ['post', '/programmes/' . $training->id . '/publish'],
+            ['delete', '/programmes/' . $training->id . '/publish'],
+        ];
+
+        foreach ($routes as [$method, $uri]) {
+            $this->actingAs($office, 'web')
+                ->{$method}($uri, $method === 'get' ? [] : $this->payload())
+                ->assertForbidden();
+        }
+
+        // Nothing was written, and in particular nothing was published.
+        $this->assertSame(Training::STATUS_UNPUBLISHED, $training->refresh()->status);
+        $this->assertSame(1, Training::query()->count());
+    }
+
+    public function test_an_anonymous_visitor_is_redirected_to_login(): void
+    {
+        $this->get('/programmes')->assertRedirect('/login');
+        $this->post('/programmes', $this->payload())->assertRedirect('/login');
+    }
+
+    /**
+     * The service re-checks the role itself.
+     *
+     * The middleware protects the ROUTE; a console command or a future
+     * controller would not go through it.
+     */
+    public function test_the_service_refuses_a_field_office_even_without_the_middleware(): void
+    {
+        $training = $this->programme();
+        $office = $this->fieldOffice('DOH');
+
+        foreach (['publish', 'unpublish', 'delete'] as $action) {
+            try {
+                app(TrainingService::class)->{$action}($training, $office);
+                $this->fail('TrainingService::' . $action . '() accepted a field office.');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
+    }
+
+    // =====================================================================
+    // RENAME: THERE IS NO training_id
+    // =====================================================================
+
+    public function test_a_programme_with_registrations_cannot_be_renamed(): void
+    {
+        $training = $this->programme();
+        $this->registration($training);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->put('/programmes/' . $training->id, $this->payload(['name' => 'Renamed Course']))
+            ->assertSessionHasErrors('name');
+
+        // Neither side moved: the programme keeps its name and the registration
+        // still resolves to it.
+        $this->assertSame('Records Management Course', $training->refresh()->name);
+        $this->assertSame(1, Participant::query()->forTraining($training)->count());
+    }
+
+    public function test_a_programme_with_no_registrations_can_be_renamed(): void
+    {
+        $training = $this->programme();
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->put('/programmes/' . $training->id, $this->payload(['name' => 'Renamed Course']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Renamed Course', $training->refresh()->name);
+    }
+
+    /**
+     * Rescheduling is allowed and deliberately does NOT rewrite the dates
+     * stored on existing registrations — those rows are the record of what each
+     * person signed up for. The divergence goes into the audit entry instead.
+     */
+    public function test_rescheduling_does_not_rewrite_stored_registration_dates(): void
+    {
+        $training = $this->programme();
+        $participant = $this->registration($training);
+        $originalStart = $participant->training_start_date?->toDateString();
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->put('/programmes/' . $training->id, $this->payload([
+                'start_date' => now()->addMonths(6)->toDateString(),
+                'end_date'   => now()->addMonths(6)->addDays(2)->toDateString(),
+                'deadline'   => now()->addMonths(5)->toDateString(),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($originalStart, $participant->refresh()->training_start_date?->toDateString());
+
+        $audit = $this->auditRow('TRAINING_UPDATED');
+        $this->assertNotNull($audit);
+        $this->assertStringContainsString('keep their stored dates', (string) $audit->detail);
+    }
+
+    // =====================================================================
+    // DELETE
+    // =====================================================================
+
+    public function test_a_programme_with_registrations_cannot_be_deleted(): void
+    {
+        $training = $this->programme();
+        $this->registration($training);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->delete('/programmes/' . $training->id)
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(1, Training::query()->count());
+    }
+
+    /**
+     * Not a legacy rule — added here. Deleting a live catalogue entry would
+     * withdraw it from the public in the same stroke as destroying it, and
+     * unpublishing first is one reversible, separately audited click.
+     */
+    public function test_a_published_programme_cannot_be_deleted(): void
+    {
+        $training = $this->programme(['status' => Training::STATUS_PUBLISHED]);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->delete('/programmes/' . $training->id)
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(1, Training::query()->count());
+    }
+
+    public function test_an_empty_unpublished_programme_can_be_deleted_and_is_audited(): void
+    {
+        $training = $this->programme();
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->delete('/programmes/' . $training->id)
+            ->assertRedirect('/programmes');
+
+        $this->assertSame(0, Training::query()->count());
+
+        $audit = $this->auditRow('TRAINING_DELETED');
+        $this->assertNotNull($audit);
+        // The snapshot has to outlive its subject: nothing else is left.
+        $this->assertStringContainsString('Records Management Course', (string) $audit->before_json);
+    }
+
+    // =====================================================================
+    // REGISTRATION COUNTS
+    // =====================================================================
+
+    public function test_the_list_reports_registration_counts(): void
+    {
+        $training = $this->programme();
+        $this->registration($training);
+        $this->registration($training, [
+            'lname'  => 'REYES',
+            'email'  => 'reyes@example.gov.ph',
+            'status' => Participant::STATUS_PAID,
+        ]);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->get('/programmes')
+            ->assertInertia(
+                fn ($page) => $page->component('programmes/Index')
+                    ->has('programmes', 1)
+                    ->where('programmes.0.registrations', 2)
+                    ->where('programmes.0.paid', 1)
+                    ->where('programmes.0.can_delete', false)
+                    ->where('programmes.0.can_rename', false),
+            );
+    }
+
+    /**
+     * Eleven programme names are duplicated in production — four rows are named
+     * "Leave Administration Course for Effectiveness (LACE)". Since the only
+     * link is the name, both runs necessarily report the same total. This is
+     * asserted rather than merely documented so nobody "fixes" the count into
+     * disagreeing with the roster page it links to.
+     */
+    public function test_two_runs_sharing_a_name_report_the_same_combined_total(): void
+    {
+        $first = $this->programme(['name' => 'LACE']);
+        $this->programme(['name' => 'LACE', 'start_date' => now()->addMonths(5)->toDateString()]);
+        $this->registration($first);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->get('/programmes')
+            ->assertInertia(
+                fn ($page) => $page->has('programmes', 2)
+                    ->where('programmes.0.registrations', 1)
+                    ->where('programmes.1.registrations', 1),
+            );
+    }
+
+    // =====================================================================
+    // FORM VALIDATION
+    // =====================================================================
+
+    public function test_the_form_enforces_its_closed_vocabularies_and_date_order(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload([
+                'mode'        => 'Telepathy',
+                'level'       => 'Wizardry',
+                'status_trng' => 'Whenever',
+                'end_date'    => now()->addMonth()->toDateString(),
+                'start_date'  => now()->addMonths(2)->toDateString(),
+                'deadline'    => now()->addMonths(3)->toDateString(),
+            ]))
+            ->assertSessionHasErrors(['mode', 'level', 'status_trng', 'end_date', 'deadline']);
+
+        $this->assertSame(0, Training::query()->count());
+    }
+
+    /** "₱3,200", "3,200" and "3200" are the same amount; one spelling is stored. */
+    public function test_a_fee_is_normalised_to_one_spelling(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload(['fee' => '₱3,200']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('3,200', Training::query()->firstOrFail()->fee);
+    }
+
+    /**
+     * `trainings` is latin1_swedish_ki — a character with no latin1 form errors
+     * the INSERT under strict mode instead of being mangled. Typographic
+     * punctuation is folded; anything left is a field error, not a 500.
+     */
+    public function test_word_processor_punctuation_is_folded_and_unstorable_text_is_rejected(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload([
+                'description' => "The office\u{2019}s records \u{2013} in full",
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            "The office's records - in full",
+            Training::query()->firstOrFail()->description,
+        );
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload([
+                'name'        => 'Records Management 課程',
+                'description' => 'Something else entirely.',
+            ]))
+            ->assertSessionHasErrors('name');
+    }
+
+    public function test_the_dead_link_column_is_filled_in_and_never_surfaced(): void
+    {
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->post('/programmes', $this->payload(['link' => 'https://evil.example/attack']))
+            ->assertSessionHasNoErrors();
+
+        // NOT NULL with no default, so it has to be written; '.' is what all 90
+        // existing rows hold, and no request value reaches it.
+        $this->assertSame('.', Training::query()->firstOrFail()->link);
+    }
+
+    public function test_the_create_form_offers_the_standing_name_list_as_suggestions(): void
+    {
+        DB::table('otrs_list_trainings')->insert([
+            ['name' => 'Records Management Course', 'type' => 'Technical'],
+        ]);
+
+        $this->actingAs($this->hrdAdmin(), 'web')
+            ->get('/programmes/create')
+            ->assertInertia(
+                fn ($page) => $page->component('programmes/Form')
+                    ->where('programme', null)
+                    ->where('nameSuggestions', ['Records Management Course']),
+            );
+    }
+
+    /*
+     * ---------------------------------------------------------------------
+     * NOT HERE: the strict-mode conformance check against the real schema.
+     * ---------------------------------------------------------------------
+     *
+     * Ten columns on `trainings` are NOT NULL with no DEFAULT, and only MySQL
+     * can confirm the INSERT names all of them — but this class uses
+     * RefreshDatabase, so pointing it at MySQL with DB_CONNECTION=mysql would
+     * MIGRATE AND WIPE THE PRODUCTION DATABASE the two applications share.
+     *
+     * That check therefore lives in SchemaConformanceTest, which carries no
+     * RefreshDatabase trait for exactly this reason and reads information_schema
+     * only. Do not move it back here, and do not run this file against MySQL.
+     */
+}

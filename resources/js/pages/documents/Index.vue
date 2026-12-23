@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+// Aliased: a prop below is also called `documents` (the row array), and in a
+// template the prop wins. Without the alias `documentRoutes.create()` resolves to
+// the array and throws at runtime — which is exactly what happened.
+import documentRoutes from '@/routes/documents';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,7 +54,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Document Management', href: documents.index() }],
+        breadcrumbs: [{ title: 'Document Management', href: documentRoutes.index() }],
     },
 });
 
@@ -209,7 +213,7 @@ const exportCsv = () => {
                     </CardDescription>
                 </div>
                 <Button as-child>
-                    <Link :href="documents.create()">
+                    <Link :href="documentRoutes.create()">
                         <Plus class="size-4" />
                         New document
                     </Link>
@@ -296,7 +300,7 @@ const exportCsv = () => {
                                 class="cursor-pointer"
                             >
                                 <TableCell class="font-medium whitespace-nowrap">
-                                    <Link :href="documents.show(doc.id)" class="hover:underline">
+                                    <Link :href="documentRoutes.show(doc.id)" class="hover:underline">
                                         {{ doc.series_label ?? doc.document_type }}
                                     </Link>
                                     <div class="mt-1 flex items-center gap-1">

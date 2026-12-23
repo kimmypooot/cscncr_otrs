@@ -170,21 +170,36 @@ return [
     /*
      | Only password login is enabled.
      |
-     | Accounts live in the legacy `users_cscncr` table (see App\Models\StaffUser),
-     | which otrs_v2 treats as READ-ONLY. Every feature below that is commented
-     | out either writes to that table or needs a column it does not have:
+     | Accounts live in the legacy `users_cscncr` table (see App\Models\StaffUser).
+     | otrs_v2 may now write a PASSWORD to that table and nothing else, so every
+     | feature below is still commented out — each one either writes something
+     | other than a password, or needs a column the table does not have:
      |
      |   registration            - staff accounts are provisioned by HRD, never
      |                             self-service. Leaving this on would let anyone
-     |                             create a staff login.
-     |   resetPasswords          - would write a new password, bypassing the
-     |                             legacy password policy and audit entry.
+     |                             on the internet create a staff login.
+     |   resetPasswords          - password reset IS now implemented, but not by
+     |                             Fortify. See routes/passwords.php and
+     |                             App\Http\Controllers\PasswordResetController.
+     |                             Fortify's broker is keyed on the EMAIL column
+     |                             (password_reset_tokens uses email as its
+     |                             primary key) while staff are identified by
+     |                             username, and its ResetUserPassword action
+     |                             applies Password::default() — 8 characters —
+     |                             where the legacy policy is 12 and also rejects
+     |                             the username and an obvious-passwords list.
+     |                             Turning this on would register a SECOND,
+     |                             weaker reset path at the same URLs.
      |   emailVerification       - no email_verified_at column.
      |   twoFactorAuthentication - no two_factor_* columns.
      |   passkeys                - needs a related table keyed to the users table.
      |
-     | Re-enabling any of these means porting the legacy password policy and the
-     | AuditLog entry with it, not just uncommenting a line.
+     | Re-enabling any of these means porting the legacy password policy
+     | (App\Rules\StaffPasswordPolicy) and the AuditLog entry with it, not just
+     | uncommenting a line.
+     |
+     | Note also config/hashing.php: 'rehash_on_login' is false there because
+     | leaving it on made a successful LOGIN a write to this table.
      */
 
         /* @chisel-registration */

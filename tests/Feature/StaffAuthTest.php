@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\StaffUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Fortify\Features;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
@@ -14,10 +15,17 @@ use Tests\TestCase;
  *
  * Two things are being pinned here. The first is that login works at all by
  * USERNAME against the bcrypt hashes already in that table. The second matters
- * more: that otrs_v2 never writes to it. The starter kit shipped routes that
- * would have rewritten a staff row's name and email, set a password outside the
- * legacy password policy, and — via DELETE settings/profile — deleted a staff
- * account outright. Those are gone, and these tests fail if any of them returns.
+ * more: that otrs_v2 writes NOTHING to it except a password.
+ *
+ * The starter kit shipped routes that would have rewritten a staff row's name
+ * and email, set a password outside the legacy password policy, and — via
+ * DELETE settings/profile — deleted a staff account outright. The first and
+ * third are still gone and these tests fail if either returns. The second has
+ * been replaced, deliberately and narrowly: the password module (see
+ * routes/passwords.php, PasswordChangeTest and PasswordResetTest) may write
+ * `password` and `password_changed_at`, enforcing the legacy policy and writing
+ * an audit entry. The starter kit's own route did neither and is not what came
+ * back.
  */
 class StaffAuthTest extends TestCase
 {
@@ -151,20 +159,23 @@ class StaffAuthTest extends TestCase
         $this->assertSame('CSC NCR - Human Resource Division', StaffUser::query()->sole()->name);
     }
 
-    public function test_there_is_no_route_to_change_a_password(): void
+    public function test_a_password_change_goes_through_the_ported_policy(): void
     {
-        // Password changes stay in the legacy admin, which enforces the policy
-        // and writes an audit entry.
+        // Changing a password IS now permitted — it is the one sanctioned write
+        // to this table. What is pinned here is that it is the PORTED route and
+        // not the starter kit's: the starter kit applied Laravel's 8-character
+        // default and wrote no audit entry, so a password the legacy app would
+        // have refused was settable. PasswordChangeTest covers the rest.
         $staff = $this->makeStaff();
         $before = $staff->password;
 
         $this->actingAs($staff)
             ->put('/settings/password', [
                 'current_password' => 'a-sufficiently-long-password',
-                'password' => 'a-brand-new-long-password',
-                'password_confirmation' => 'a-brand-new-long-password',
+                'password' => 'elevenchars',
+                'password_confirmation' => 'elevenchars',
             ])
-            ->assertNotFound();
+            ->assertSessionHasErrors('password');
 
         $this->assertSame($before, $staff->fresh()->password);
     }
@@ -187,10 +198,18 @@ class StaffAuthTest extends TestCase
         $this->assertSame(0, StaffUser::query()->count());
     }
 
-    public function test_password_reset_is_disabled(): void
+    public function test_fortifys_own_password_reset_feature_stays_disabled(): void
     {
-        $this->get('/forgot-password')->assertNotFound();
-        $this->post('/forgot-password', ['email' => 'ncr.hrd@csc.gov.ph'])->assertNotFound();
+        // Password reset exists, but as the ported flow in routes/passwords.php
+        // — NOT as Fortify's feature, which keys its tokens on the email column
+        // and applies Password::default() at 8 characters. Enabling it would
+        // register a second, weaker path at these same URLs.
+        $this->assertFalse(Features::enabled(Features::resetPasswords()));
+
+        // Fortify's handler expects an 'email' field and no username; the ported
+        // form requires both, so a Fortify-shaped request is refused outright.
+        $this->post('/forgot-password', ['email' => 'ncr.hrd@csc.gov.ph'])
+            ->assertSessionHasErrors('username');
     }
 
     public function test_remember_me_is_disabled_so_nothing_is_written_to_the_row(): void

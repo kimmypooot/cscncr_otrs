@@ -14,23 +14,43 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * revoke an account from, so this is the single source of truth for both apps.
  *
  * ---------------------------------------------------------------------------
- * THIS BRIDGE IS DELIBERATELY READ-ONLY
+ * WRITES: PASSWORDS ONLY, AND ONLY THROUGH StaffPasswordService
  * ---------------------------------------------------------------------------
  *
- * otrs_v2 verifies a password here and reads name/role/type. It never writes.
- * That is a constraint, not an oversight:
+ * This bridge was read-only until the project owner authorised otrs_v2 to set
+ * passwords. The grant is narrow and the reasoning behind the original rule
+ * still holds for everything it does not cover, so both are recorded here.
  *
- *  - The table has no `remember_token`, no `email_verified_at`, no
- *    `two_factor_*` columns and no timestamps, so the Fortify features that
- *    depend on them are switched off in config/fortify.php rather than being
- *    papered over with new columns on a table the legacy app owns.
- *  - Password changes stay in the legacy app, which already enforces
- *    Security::validatePasswordPolicy() (12 chars, not the username, no
- *    obvious passwords) and writes an AuditLog entry. A second write path here
- *    would be a weaker one, and "who changed this password" would stop having
- *    a single answer.
+ * PERMITTED, and only via App\Support\StaffPasswordService, which is the single
+ * write path:
  *
- * If a write path is ever wanted, port the policy and the audit entry with it.
+ *   password             bcrypt, so the legacy password_verify() still accepts
+ *                        it (config/hashing.php pins the driver)
+ *   password_changed_at  the epoch the legacy Security::enforcePasswordEpoch()
+ *                        reads to expire other open sessions
+ *
+ * Both writes go through App\Rules\StaffPasswordPolicy — the port of
+ * Security::validatePasswordPolicy() (12 chars, not the username, no obvious
+ * passwords) — and both record an AuditLog entry, so "who changed this
+ * password" still has a single answer across the two applications.
+ *
+ * STILL FORBIDDEN, and tested for in StaffAuthTest:
+ *
+ *  - Creating an account. Staff accounts are provisioned by HRD; self-service
+ *    registration would let anyone on the internet create a staff login.
+ *  - Deleting an account. DELETE settings/profile is gone.
+ *  - Rewriting name, username, email, fo_rsu, type or role. PATCH
+ *    settings/profile is gone. Those stay with the legacy admin.
+ *  - Anything needing a column the table does not have — there is no
+ *    `remember_token`, no `email_verified_at` and no `two_factor_*`, so the
+ *    Fortify features that depend on them stay switched off in
+ *    config/fortify.php rather than being papered over with new columns on a
+ *    table the legacy app owns.
+ *
+ * Nothing here is mass-assignable, so no future attribute set anywhere can ride
+ * along into the credentials table; the permitted write names its two columns
+ * explicitly. See also config/hashing.php, where 'rehash_on_login' is disabled
+ * because the framework's default made a successful LOGIN a write to this row.
  *
  * Authentication is by USERNAME, not email — matching the legacy login form.
  * See config/fortify.php's 'username' key.
@@ -43,9 +63,12 @@ class StaffUser extends Authenticatable
     public $timestamps = false;
 
     /**
-     * No $fillable. Nothing in otrs_v2 creates or updates a staff account, and
-     * mass assignment into a credentials table should not be one forgotten rule
-     * away from being possible.
+     * No $fillable, deliberately — not even for `password`.
+     *
+     * The one sanctioned write (App\Support\StaffPasswordService) is a
+     * query-builder UPDATE naming its two columns, so it does not need mass
+     * assignment, and mass assignment into a credentials table should not be one
+     * forgotten rule away from being possible.
      */
     protected $guarded = ['*'];
 

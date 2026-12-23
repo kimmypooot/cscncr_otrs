@@ -12,6 +12,22 @@ exec 9>"$LOCK"
 echo "waiting for build lock..."
 flock 9 || { echo "could not acquire build lock"; exit 1; }
 echo "build lock acquired"
+# Type-check FIRST. Vite does not type-check, so a Vue page can reference an
+# undefined name, build perfectly, and then throw the moment it renders. That is
+# exactly what happened: documents/Index.vue and Form.vue called
+# `documents.index()` with no import, the build was green for days, and the
+# pages crashed on load. A green build is not evidence the page runs.
+if [ "${SKIP_TYPECHECK:-0}" != "1" ]; then
+    echo "type-checking..."
+    if ! ./node_modules/.bin/vue-tsc --noEmit 2>&1 | tee /tmp/otrs_v2_types.log | grep -q "error TS"; then
+        echo "TYPES OK"
+    else
+        echo "TYPE ERRORS — refusing to build:"
+        sed -e 's/\x1b\[[0-9;]*m//g' /tmp/otrs_v2_types.log | grep "error TS" | head -30
+        exit 1
+    fi
+fi
+
 for attempt in 1 2 3 4 5 6; do
     if ./dev.sh build 2>&1 | tee /tmp/otrs_v2_build_out.log | grep -q "built in"; then
         echo "BUILD OK (attempt $attempt)"

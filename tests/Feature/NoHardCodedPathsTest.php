@@ -39,6 +39,11 @@ class NoHardCodedPathsTest extends TestCase
     private const APP_PATHS = [
         'login', 'logout', 'register', 'trainings', 'verify', 'documents',
         'dashboard', 'registration', 'settings',
+        'programmes',
+        'collecting-officers',
+        'backups',
+        'certificates',
+        'document-submission',
     ];
 
     public function test_no_vue_file_hard_codes_an_internal_path(): void

@@ -94,6 +94,27 @@ return [
     |
     */
 
+    /*
+     | NOT USED. Laravel's password broker is configured here because Fortify
+     | reads config('fortify.passwords') and would resolve it, but no code path
+     | in this application calls it.
+     |
+     | Password reset is implemented directly (routes/passwords.php,
+     | App\Http\Controllers\PasswordResetController, App\Support\PasswordResetTokens)
+     | against the legacy `password_resets` table, which the legacy
+     | admin/forgot_pw.php and admin/reset_password.php already share. Two
+     | reasons the broker does not fit:
+     |
+     |   - It keys tokens on the EMAIL column — `password_reset_tokens` has
+     |     email as its primary key — while staff are identified by username.
+     |   - A token store of its own would mean a link issued here did not
+     |     invalidate an outstanding link issued by the legacy app, and vice
+     |     versa: two live reset links for one account, each application
+     |     believing it had revoked the other's.
+     |
+     | 'expire' is left at the framework default; the real TTL is
+     | PasswordResetTokens::TTL_MINUTES (30, matching the legacy link).
+     */
     'passwords' => [
         'users' => [
             'provider' => 'users',

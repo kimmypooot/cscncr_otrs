@@ -174,15 +174,17 @@ class ParticipantController extends Controller
 
         abort_if($realPath === null, 404, 'That file is no longer available.');
 
+        // The disposition is streamDownload()'s FOURTH argument, not a header:
+        // it overwrites any Content-Disposition passed in $headers. Setting it
+        // there meant every proof-of-payment scan downloaded instead of
+        // previewing, which is the opposite of what staff need when checking one.
         return response()->streamDownload(
             function () use ($realPath): void {
                 readfile($realPath);
             },
             basename($realPath),
-            [
-                'Content-Type'        => SecureStorage::mimeTypeFor($realPath),
-                'Content-Disposition' => 'inline; filename="' . basename($realPath) . '"',
-            ],
+            ['Content-Type' => SecureStorage::mimeTypeFor($realPath)],
+            'inline',
         );
     }
 

@@ -45,6 +45,16 @@ class HandleInertiaRequests extends Middleware
                 // permission check.
                 'isHrdAdmin' => $request->user()?->isHrdAdmin() ?? false,
             ],
+            /*
+             * Flashed status messages. Controllers across this app end a write
+             * with ->with('status', ...), and several pages render it — but
+             * nothing was sharing it, so every one of those messages was
+             * silently dropped on the floor.
+             */
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
+            ],
+
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

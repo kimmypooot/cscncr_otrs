@@ -57,3 +57,6 @@ yarn-error.log
 
 # Local secure-storage override used by tests.
 /storage/framework/testing/secure_storage_*
+
+# PHP warning log dropped in the project root (phpstan optional extension).
+/error_log

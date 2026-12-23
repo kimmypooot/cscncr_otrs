@@ -22,7 +22,12 @@ defineProps<{
 }>();
 
 const page = usePage();
-const form = useForm({});
+/**
+ * No fields are posted — the button is the whole form — but the server returns
+ * errors keyed to `backup` (rate limited, or the dump failed), so the error bag
+ * has to admit that key.
+ */
+const form = useForm<{ backup?: string }>({});
 
 function createBackup() {
     form.post(backupStore().url, { preserveScroll: true });

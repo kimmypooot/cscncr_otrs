@@ -25,6 +25,11 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Flash = {
+    /** Set by a controller's ->with('status', ...) after a write. */
+    status: string | null;
+};
+
 export type Auth = {
     user: User;
     /**

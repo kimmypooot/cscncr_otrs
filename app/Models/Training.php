@@ -47,20 +47,66 @@ class Training extends Model
      * from request input without someone first opening it on purpose. Tests
      * that need rows seed them with forceCreate().
      *
-     * When the Training module's write side is ported, declare an explicit
-     * $fillable then — and keep `status` out of it unless publishing is
-     * genuinely meant to be mass-assignable.
+     * The write side is now ported (TrainingService), and it is STILL fully
+     * guarded: the service names every column itself, and `status` — the
+     * publish gate — is never taken from a form at all. It changes only through
+     * TrainingService::publish()/unpublish(), which exist so that putting a
+     * programme in front of the public is its own audited act rather than a
+     * field somebody can fill in by accident.
      */
+
+    /** The two values of `status`, the publish gate. */
+    public const STATUS_PUBLISHED   = 'Active';
+    public const STATUS_UNPUBLISHED = 'Inactive';
 
     /** Values of `status_trng`, in cycle order. */
     public const CYCLE_ONGOING_REGISTRATION = 'Ongoing Registration';
     public const CYCLE_ACCEPTING_PAYMENTS   = 'Accepting Payments';
     public const CYCLE_COMPLETED            = 'Completed';
 
+    /**
+     * Two further labels the HRD entry form has always offered.
+     *
+     * No row carries either today (61 Ongoing Registration / 17 Completed /
+     * 12 Accepting Payments), which is why PublicSiteController's filter row
+     * lists only the three above — a filter chip that can match nothing is
+     * noise. They are still valid values to SET, so the admin vocabulary has to
+     * include them or editing a programme would silently narrow the choice the
+     * legacy screen gave.
+     */
+    public const CYCLE_CANCELLED = 'Cancelled';
+    public const CYCLE_SCHEDULED = 'Scheduled Until Further Notice';
+
+    /** The closed vocabulary of `status_trng`, as the HRD form offers it. */
+    public const CYCLES = [
+        self::CYCLE_ONGOING_REGISTRATION,
+        self::CYCLE_ACCEPTING_PAYMENTS,
+        self::CYCLE_CANCELLED,
+        self::CYCLE_SCHEDULED,
+        self::CYCLE_COMPLETED,
+    ];
+
     /** Competency tracks, as the office labels them. */
     public const LEVELS = ['Foundation', 'Leadership and Management', 'Technical'];
 
+    /**
+     * The public register's mode FILTER vocabulary — the modes rows actually
+     * carry today (89 Online, 1 Face to Face). A filter chip that can match
+     * nothing is noise, which is why this is not simply ENTRY_MODES.
+     */
     public const MODES = ['Online', 'Face to Face'];
+
+    /**
+     * Every mode the HRD entry form offers: a superset of MODES.
+     *
+     * 'Hybrid' is here because the legacy entry form has always offered it, so
+     * leaving it out would mean a programme HRD can create in the old screen
+     * and not in this one. Note the consequence while no row uses it: a Hybrid
+     * programme would be publishable but not filterable by mode on the public
+     * register, because MODES above does not list it. Add it there when the
+     * first Hybrid programme is published.
+     */
+    public const ENTRY_MODES = ['Online', 'Face to Face', 'Hybrid'];
 
     protected function casts(): array
     {
@@ -80,7 +126,78 @@ class Training extends Model
      */
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'Active');
+        return $query->where('status', self::STATUS_PUBLISHED);
+    }
+
+    /**
+     * The complement, for the HRD management screen only.
+     *
+     * Deliberately NOT `whereNot('status', 'Active')`: `status` is a plain
+     * varchar with no constraint, so a stray third value would otherwise show
+     * up as "unpublished" and look safe. Anything that is not exactly
+     * 'Inactive' is listed by its own stored value instead.
+     */
+    public function scopeUnpublished(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_UNPUBLISHED);
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === self::STATUS_PUBLISHED;
+    }
+
+    /**
+     * Why this programme cannot go on the public catalogue, if it cannot.
+     *
+     * Publishing is a real-world act — it puts a programme in front of the
+     * public and opens registration — so it is gated on the record being
+     * complete rather than merely saved. Every one of these columns is NOT NULL
+     * in the legacy schema and renders on the public card; a blank one would
+     * publish an obviously unfinished entry.
+     *
+     * The deadline check is the other half: the legacy screen used to run
+     * `UPDATE trainings SET status='Inactive' WHERE deadline <= CURDATE()` on
+     * every page view, so publishing an already-expired programme there was
+     * undone the moment anyone looked at the page. Refusing it outright is the
+     * same outcome, said out loud.
+     *
+     * @return list<string>
+     */
+    public function publishingBlockers(): array
+    {
+        $blockers = [];
+
+        foreach ([
+            'name'        => 'a name',
+            'location'    => 'a venue',
+            'fee'         => 'a registration fee',
+            'mode'        => 'a mode of delivery',
+            'target'      => 'target participants',
+            'level'       => 'a curriculum area',
+            'description' => 'a description',
+            'status_trng' => 'a training status',
+        ] as $column => $label) {
+            if (trim((string) $this->{$column}) === '') {
+                $blockers[] = 'It has no ' . $label . '.';
+            }
+        }
+
+        if ($this->start_date === null || $this->end_date === null) {
+            $blockers[] = 'It has no start and end date.';
+        }
+
+        if ($this->deadline === null) {
+            $blockers[] = 'It has no registration deadline.';
+        } elseif ($this->deadline->isPast()) {
+            $blockers[] = 'Its registration deadline has already passed.';
+        }
+
+        if ((int) $this->slots <= 0) {
+            $blockers[] = 'It has no remaining slots.';
+        }
+
+        return $blockers;
     }
 
     /** Whether registration has closed, by the program's own deadline. */

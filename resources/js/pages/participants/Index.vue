@@ -15,9 +15,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Paperclip, Search } from '@lucide/vue';
+import { Award, Paperclip, Search } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { index as participantsIndex, show as participantShow } from '@/routes/participants';
+import { index as certificatesIndex } from '@/routes/certificates';
 
 interface ParticipantRow {
     id: number;
@@ -98,12 +99,20 @@ defineOptions({
                     {{ training.dateRange }} · {{ officeLabel }}
                 </p>
             </div>
+            <div class="flex items-center gap-3">
+                <Button variant="outline" size="sm" as-child>
+                    <Link :href="certificatesIndex(training.id)">
+                        <Award class="size-4" />
+                        Certificates
+                    </Link>
+                </Button>
             <p class="text-sm text-muted-foreground tabular-nums">
                 {{ participants.total.toLocaleString() }} registered
                 <template v-if="training.slots !== null">
                     · {{ training.slots }} slots left
                 </template>
             </p>
+            </div>
         </div>
 
         <Tabs :model-value="activeStatus" @update:model-value="(v) => selectStatus(String(v))">

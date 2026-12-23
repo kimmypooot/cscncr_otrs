@@ -6,6 +6,7 @@ use App\Exceptions\SequenceNumberTakenException;
 use App\Models\HrdDocument;
 use App\Models\HrdDocumentAuditLog;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -48,6 +49,24 @@ class DocumentService
     private const SEQUENCE_FLOORS = [
         'Regional Office Order No.' => [2026 => 430],
         'CSC NCR Memo No.'          => [2026 => 486],
+    ];
+
+    /** 5MB. Submitters are asked to compress a scan before attaching it. */
+    public const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+    /**
+     * Extension AND real (finfo-detected) MIME type must BOTH match.
+     *
+     * Either check alone is defeated trivially: a .php renamed to .jpg passes an
+     * extension check, and a genuine JPEG renamed to .php passes a content
+     * check. Requiring the pair to agree is what makes the allowlist mean
+     * anything. Same shape as the legacy DocumentService constant of this name.
+     */
+    public const ALLOWED_FILE_MIME_BY_EXT = [
+        'pdf'  => 'application/pdf',
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
     ];
 
     // =========================================================================
@@ -226,9 +245,16 @@ class DocumentService
      * Returns the document plus the RAW token, which the caller must surface
      * exactly once and never store. Only its hash is persisted.
      *
+     * @param  string|null  $origin  Prepended to the CREATED audit entry's
+     *                               detail. The public intake passes one so the
+     *                               entry itself says the row arrived from an
+     *                               unauthenticated page rather than from an
+     *                               HRD admin — with no session there is no
+     *                               actor to infer that from, and HRD must be
+     *                               able to tell the two apart when reviewing.
      * @return array{document: HrdDocument, raw_token: string, verify_url: string}
      */
-    public function create(array $attributes, ?string $actor): array
+    public function create(array $attributes, ?string $actor, ?string $origin = null): array
     {
         $documentType = $attributes['document_type'];
         $dateIssued   = $attributes['date_issued'];
@@ -240,7 +266,7 @@ class DocumentService
             ? $attributes['status']
             : 'ACTIVE';
 
-        return DB::transaction(function () use ($attributes, $actor, $documentType, $dateIssued, $seriesYear, $status) {
+        return DB::transaction(function () use ($attributes, $actor, $origin, $documentType, $dateIssued, $seriesYear, $status) {
             $override = $attributes['sequence_no'] ?? null;
 
             if ($override !== null) {
@@ -264,6 +290,12 @@ class DocumentService
                 'remarks'       => ($attributes['remarks'] ?? '') !== '' ? $attributes['remarks'] : null,
                 'status'        => $status,
                 'created_by'    => $actor,
+
+                // How the FILE arrived, not who created the row. The column
+                // defaults to ENCODED anyway; written explicitly so a later
+                // change to that default cannot silently relabel every
+                // document the public intake creates.
+                'submission_method' => $attributes['submission_method'] ?? 'ENCODED',
             ]);
 
             $rawToken     = $this->generateRawToken();
@@ -277,7 +309,13 @@ class DocumentService
                 'qr_generated_at' => now(),
             ]);
 
-            $this->logAudit($document->id, 'CREATED', $actor, "Status: {$status}", false);
+            $this->logAudit(
+                $document->id,
+                'CREATED',
+                $actor,
+                $origin !== null ? "{$origin} Status: {$status}" : "Status: {$status}",
+                false,
+            );
             $this->logAudit($document->id, 'QR_GENERATED', $actor, null, false);
 
             return [
@@ -334,6 +372,137 @@ class DocumentService
                 false,
             );
         }
+    }
+
+    // =========================================================================
+    // ATTACHED FILE
+    // =========================================================================
+
+    /**
+     * Strips the characters that must never reach a filename on disk.
+     *
+     * Path separators and traversal are the point: '/' and '\' become '-', so a
+     * submitted name of "../../.env" cannot climb out of the document's folder.
+     * SecureStorage's realpath containment check is the second layer, not the
+     * first. Ported character-for-character from the legacy method of the same
+     * name, because both applications write into the same directory and a name
+     * cleaned one way here and another way there would not resolve.
+     */
+    public function cleanFileName(string $name): string
+    {
+        $name = htmlspecialchars_decode($name, ENT_QUOTES);
+        $name = preg_replace('#[\\\\/:*?"<>|]#', '-', $name) ?? '';
+        $name = preg_replace('/[\x00-\x1F\x7F]/', '', $name) ?? '';
+
+        return rtrim(trim($name), '.') ?: 'file';
+    }
+
+    /**
+     * Whether an upload's extension and its real content type agree, and are
+     * both on the allowlist.
+     *
+     * finfo reads the file's own bytes rather than trusting the browser's
+     * Content-Type header, which the client chooses and can simply lie about.
+     */
+    public function isAllowedFileUpload(string $realPath, string $originalName): bool
+    {
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+
+        if (! isset(self::ALLOWED_FILE_MIME_BY_EXT[$ext])) {
+            return false;
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime  = $finfo ? finfo_file($finfo, $realPath) : false;
+
+        if ($finfo) {
+            finfo_close($finfo);
+        }
+
+        return $mime === self::ALLOWED_FILE_MIME_BY_EXT[$ext];
+    }
+
+    /**
+     * Validates and stores one document's attached file.
+     *
+     * The SHARED attachment path: the authenticated HRD form and the public
+     * intake both go through here, exactly as both legacy callers went through
+     * DocumentService::attachUploadedFile(). A second implementation for the
+     * public side is how an unauthenticated endpoint ends up with a weaker
+     * upload check than the admin one.
+     *
+     * Bytes land OUTSIDE the web root, under secure_storage/hrd_documents/,
+     * so no URL reaches them — the only read path is an authenticated endpoint.
+     *
+     * Returns a result array rather than throwing for an ordinary validation
+     * failure, so a caller can surface the message without wrapping this in a
+     * try/catch of its own. A storage failure is reported the same way.
+     *
+     * @return array{status: string, message?: string, file_original_name?: string, file_size?: int}
+     */
+    public function attachUploadedFile(HrdDocument $document, UploadedFile $file, ?string $actor): array
+    {
+        if (! $file->isValid()) {
+            return ['status' => 'error', 'message' => 'File upload error.'];
+        }
+
+        // Size before content type, so an oversized file is reported as
+        // oversized instead of as the wrong type.
+        $size = (int) $file->getSize();
+
+        if ($size <= 0 || $size > self::MAX_FILE_BYTES) {
+            return ['status' => 'error', 'message' => 'File is too large (max 5MB). Please compress it first.'];
+        }
+
+        if (! $this->isAllowedFileUpload((string) $file->getRealPath(), (string) $file->getClientOriginalName())) {
+            return ['status' => 'error', 'message' => 'Invalid file type. Only PDF, JPG, and PNG are allowed.'];
+        }
+
+        // The folder is named after document_code, which is assigned in the same
+        // transaction as the row. Without one there is nowhere stable to put the
+        // bytes.
+        if (($document->document_code ?? '') === '') {
+            return ['status' => 'error', 'message' => 'This document has no verification identity yet.'];
+        }
+
+        $safeName = $this->cleanFileName((string) $file->getClientOriginalName());
+        $dbDir    = 'documents/' . $document->document_code . '/';
+        $realDir  = SecureStorage::writeTargetForDocumentFile($dbDir);
+        $previous = $document->file_path;
+
+        try {
+            $file->move($realDir, $safeName);
+        } catch (Throwable $e) {
+            Log::error('[DocumentService::attachUploadedFile] move failed for document '
+                . $document->id . ': ' . $e->getMessage());
+
+            return ['status' => 'error', 'message' => 'Failed to store the uploaded file.'];
+        }
+
+        // Replacing an existing file: drop the old bytes only now that the new
+        // ones are safely on disk, so a failed upload never destroys a working
+        // attachment.
+        if (! empty($previous) && $previous !== $dbDir . $safeName) {
+            SecureStorage::deleteDocumentFile($previous);
+        }
+
+        $document->update([
+            'file_path'          => $dbDir . $safeName,
+            'file_original_name' => $safeName,
+            'file_mime'          => self::ALLOWED_FILE_MIME_BY_EXT[strtolower(pathinfo($safeName, PATHINFO_EXTENSION))],
+            'file_size'          => $size,
+            'updated_by'         => $actor,
+        ]);
+
+        $this->logAudit(
+            $document->id,
+            empty($previous) ? 'FILE_UPLOADED' : 'FILE_REPLACED',
+            $actor,
+            $safeName,
+            false,
+        );
+
+        return ['status' => 'success', 'file_original_name' => $safeName, 'file_size' => $size];
     }
 
     // =========================================================================

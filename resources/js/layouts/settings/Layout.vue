@@ -6,9 +6,14 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editPassword } from '@/routes/password';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
+    {
+        title: 'Password',
+        href: editPassword(),
+    },
     {
         title: 'Appearance',
         href: editAppearance(),
@@ -22,7 +27,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
     <div class="px-4 py-6">
         <Heading
             title="Settings"
-            description="Manage how this site looks on your device"
+            description="Manage your password and how this site looks on your device"
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">

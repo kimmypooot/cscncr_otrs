@@ -185,7 +185,7 @@ defineOptions({
                             <li v-for="item in files" :key="item.slot">
                                 <a
                                     v-if="item.available"
-                                    :href="participantFile(participant.id, item.slot).url"
+                                    :href="participantFile({ participant: participant.id, slot: item.slot }).url"
                                     target="_blank"
                                     rel="noopener"
                                     class="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"

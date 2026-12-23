@@ -6,6 +6,8 @@ use App\Http\Controllers\DocumentLifecycleController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\TrainingProgrammeController;
+use App\Http\Controllers\TrainingPublicationController;
 use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -131,4 +133,143 @@ Route::get('verify/{token}', VerificationController::class)
     ->where('token', '[a-f0-9]{64}')
     ->name('documents.verify');
 
+/*
+ * ===========================================================================
+ * Training programme management — HRD ONLY. Port of admin/hrd/index-trng.php.
+ * ===========================================================================
+ *
+ * Mounted at /programmes, deliberately NOT under /trainings: that prefix is the
+ * PUBLIC catalogue and its registration flow, and keeping the management screen
+ * off it means no auth-gated path can ever be one typo away from a public one.
+ *
+ * 'hrd' on every route. A field office manages its own registrations
+ * (participants.*, above, which is why those are not hrd-gated) but does not own
+ * the catalogue — one programme is offered to all 24 offices at once, and
+ * `trainings` has no tenant column that could scope it per office in any case.
+ *
+ * Publishing is its own pair of routes rather than a field on the edit form,
+ * because `trainings.status` is the public publish gate: 'Active' puts a
+ * programme in front of the internet and opens registration. POST/DELETE, never
+ * GET, so no prefetcher or crawler can trip it.
+ */
+Route::middleware(['auth', 'hrd'])->group(function () {
+    Route::get('programmes', [TrainingProgrammeController::class, 'index'])
+        ->name('programmes.index');
+    Route::get('programmes/create', [TrainingProgrammeController::class, 'create'])
+        ->name('programmes.create');
+    Route::post('programmes', [TrainingProgrammeController::class, 'store'])
+        ->name('programmes.store');
+    Route::get('programmes/{training}/edit', [TrainingProgrammeController::class, 'edit'])
+        ->whereNumber('training')
+        ->name('programmes.edit');
+    Route::put('programmes/{training}', [TrainingProgrammeController::class, 'update'])
+        ->whereNumber('training')
+        ->name('programmes.update');
+    Route::delete('programmes/{training}', [TrainingProgrammeController::class, 'destroy'])
+        ->whereNumber('training')
+        ->name('programmes.destroy');
+
+    Route::post('programmes/{training}/publish', [TrainingPublicationController::class, 'store'])
+        ->whereNumber('training')
+        ->name('programmes.publish');
+    Route::delete('programmes/{training}/publish', [TrainingPublicationController::class, 'destroy'])
+        ->whereNumber('training')
+        ->name('programmes.unpublish');
+});
+
 require __DIR__.'/settings.php';
+
+/*
+|--------------------------------------------------------------------------
+| Collecting officers — HRD ONLY
+|--------------------------------------------------------------------------
+|
+| Port of the legacy admin/hrd/index-co.php and its add_co/update_co/delete_co
+| endpoints. These are the CSC staff authorised to receive training payments;
+| their names are written onto participant rows and printed on receipts.
+|
+| 'hrd' is load-bearing, not decorative. A field office PICKS a collecting
+| officer when it records a payment (legacy fetch_co_dropdown.php, locked to
+| the caller's own office), but the list itself spans all 25 offices and is not
+| one office's to edit. The middleware also runs before route-model binding, so
+| a field office cannot tell a real officer id (403) from a missing one (404).
+|
+| Writes are POST/PUT/DELETE rather than the legacy all-POST AJAX, and the
+| destructive one is refused outright when it would strand a receipt — see
+| CollectingOfficerService for that rule and why it is this one.
+|
+| The controller is referenced by its fully-qualified name rather than a `use`
+| at the top of the file so that this module occupies exactly one contiguous
+| block here — several modules are being ported into this file concurrently and
+| the import list is the one part of it everybody would otherwise touch.
+*/
+Route::middleware(['auth', 'hrd'])->group(function () {
+    $controller = \App\Http\Controllers\CollectingOfficerController::class;
+
+    Route::get('collecting-officers', [$controller, 'index'])
+        ->name('collecting-officers.index');
+
+    Route::post('collecting-officers', [$controller, 'store'])
+        ->name('collecting-officers.store');
+
+    Route::put('collecting-officers/{officer}', [$controller, 'update'])
+        ->whereNumber('officer')
+        ->name('collecting-officers.update');
+
+    Route::delete('collecting-officers/{officer}', [$controller, 'destroy'])
+        ->whereNumber('officer')
+        ->name('collecting-officers.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| External document submission intake — PUBLIC
+|--------------------------------------------------------------------------
+|
+| Port of the legacy dokumento.php and its three handlers. Lets another CSC NCR
+| division get a document into HRD's control log without an HRD account.
+|
+| NO 'auth' and NO 'hrd' middleware, deliberately. In their place:
+|
+|   - a shared passphrase, checked in every request class
+|     (DocumentSubmissionService::accessCodeMatches). Not a login: it identifies
+|     nobody and a division shares it.
+|   - the throttle limits below, as MIDDLEWARE rather than inside the controller
+|     — middleware runs before validation, so the limit is reached before the
+|     passphrase is tested rather than after it, which is the only ordering that
+|     slows a brute force down. The numbers mirror the legacy endpoints'.
+|   - CSRF, from the 'web' group.
+|   - and the guarantee neither of those gives: every submission lands as DRAFT
+|     and cannot present as a verified record until HRD activates it.
+|
+| Fully-qualified controller rather than a `use` at the top of this file:
+| several modules are being ported into web.php concurrently and the import list
+| is the one part of it everybody would otherwise touch.
+*/
+Route::prefix('document-submission')->name('document-submission.')->group(function () {
+    $controller = \App\Http\Controllers\DocumentSubmissionController::class;
+
+    Route::get('/', [$controller, 'create'])
+        ->middleware('throttle:30,1')
+        ->name('create');
+
+    /*
+     * The receipt. Renders flashed session data only and never looks a
+     * submission up, so a reload or a shared link discloses nothing.
+     */
+    Route::get('received', [$controller, 'received'])->name('received');
+
+    // "Encode Document": creates a DRAFT entry, its token and its QR.
+    Route::post('/', [$controller, 'store'])
+        ->middleware('throttle:10,5')
+        ->name('store');
+
+    // "Upload Document": find an entry encoded earlier, then attach its file.
+    Route::post('lookup', [$controller, 'lookup'])
+        ->middleware('throttle:30,5')
+        ->name('lookup');
+
+    Route::post('upload', [$controller, 'upload'])
+        ->middleware('throttle:20,5')
+        ->name('upload');
+});

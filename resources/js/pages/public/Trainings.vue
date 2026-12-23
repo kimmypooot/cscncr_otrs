@@ -40,7 +40,15 @@ const clearFilters = () => {
 const countFor = (key: 'level' | 'mode', value: string) =>
     props.register.filter((entry) => entry[key] === value).length;
 
-const toggle = (target: typeof level, value: string) => {
+/**
+ * Templates auto-unwrap refs, so a handler cannot take the ref as an argument —
+ * it receives the current string instead. The facet is named instead, and the
+ * ref is looked up here.
+ */
+const facets = { level, mode } as const;
+
+const toggle = (facet: keyof typeof facets, value: string) => {
+    const target = facets[facet];
     target.value = target.value === value ? null : value;
 };
 </script>
@@ -83,7 +91,7 @@ const toggle = (target: typeof level, value: string) => {
                                     ? 'border-seal bg-seal text-white'
                                     : 'border-rule bg-white text-ink/75 hover:border-seal/40'
                             "
-                            @click="toggle(level, value)"
+                            @click="toggle('level', value)"
                         >
                             {{ value }}
                             <span class="tabular-nums opacity-60">{{ countFor('level', value) }}</span>
@@ -105,7 +113,7 @@ const toggle = (target: typeof level, value: string) => {
                                     ? 'border-seal bg-seal text-white'
                                     : 'border-rule bg-white text-ink/75 hover:border-seal/40'
                             "
-                            @click="toggle(mode, value)"
+                            @click="toggle('mode', value)"
                         >
                             {{ value }}
                             <span class="tabular-nums opacity-60">{{ countFor('mode', value) }}</span>

@@ -48,8 +48,18 @@ interface AuditEntry {
     created_at: string | null;
 }
 
+/**
+ * The detail payload is a loose map because the controller presents a wide
+ * allowlist of columns — but `id` is pinned, since every route helper on this
+ * page takes it and a widened type silently makes those calls unsound.
+ */
+interface DocumentDetail {
+    id: number;
+    [key: string]: string | number | boolean | null;
+}
+
 const props = defineProps<{
-    document: Record<string, string | number | boolean | null>;
+    document: DocumentDetail;
     auditLog: AuditEntry[];
     verificationStats: { total_verifications: number; last_verified_at: string | null };
     oneTimeToken?: string | null;
