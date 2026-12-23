@@ -247,11 +247,8 @@ class TrainingService
      *    (delete_training.php counted `participants WHERE training = (SELECT
      *    name ...)` and bailed), and the reason is the missing foreign key — a
      *    deleted programme leaves its registrations pointing at nothing, with
-     *    no way back to what they were for. The count is taken by NAME, which
-     *    is the same join the roster uses, so it over-counts when two runs of a
-     *    programme share a name. Over-counting is the safe direction here: it
-     *    refuses a delete it might have allowed, rather than allowing one it
-     *    should have refused.
+     *    no way back to what they were for. The count is this run's own, plus any
+     *    registration under its name whose dates match no run at all.
      *
      *  - WHILE PUBLISHED: refused, which the legacy app did not do. Deleting a
      *    live catalogue entry would withdraw it from the public in the same
@@ -427,15 +424,10 @@ class TrainingService
     // ------------------------------------------------------------- counting
 
     /**
-     * How many registrations are linked to a programme.
+     * How many registrations one run of a training has.
      *
-     * By NAME, through Participant::scopeForTraining — the same join the roster
-     * page uses, so the number shown next to a programme always matches the
-     * number of rows clicking through to it reveals. Note what that means when
-     * two runs of a programme share a name, which 11 names do today (four rows
-     * named "Leave Administration Course for Effectiveness (LACE)", among
-     * others): both runs report the combined total, because the database cannot
-     * tell their registrations apart either.
+     * Through Participant::scopeForTraining, which the participant list also
+     * uses, so the number shown always matches the list it links to.
      */
     public function registrationCount(Training $training): int
     {
@@ -443,39 +435,44 @@ class TrainingService
     }
 
     /**
-     * Registration totals for a list of programmes, in one query.
+     * The same counts for the whole list of trainings, in one query, by id.
      *
-     * Keyed by programme name rather than id, for the same reason as above:
-     * name is the only link that exists.
+     * Follows scopeForTraining's rule. It must be given every training: a run
+     * left out would have its registrations treated as matching no run.
      *
      * @param  Collection<int,Training>  $trainings
-     * @return array<string,array{total:int,paid:int}>
+     * @return array<int,array{total:int,paid:int}>
      */
     public function registrationCounts(Collection $trainings): array
     {
-        $names = $trainings->pluck('name')->unique()->values();
-
-        if ($names->isEmpty()) {
-            return [];
-        }
+        $byRun = $trainings->groupBy(fn (Training $t) => Training::runKey(
+            $t->name,
+            $t->start_date?->toDateString(),
+            $t->end_date?->toDateString(),
+        ));
+        $byName = $trainings->groupBy(fn (Training $t) => Training::runKey($t->name, null, null));
 
         $rows = Participant::query()
-            ->selectRaw('training, COUNT(*) AS total')
+            ->toBase()
+            ->select('training', 'training_start_date', 'training_end_date')
+            ->selectRaw('COUNT(*) AS total')
             ->selectRaw(
                 'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS paid',
                 [Participant::STATUS_PAID],
             )
-            ->whereIn('training', $names)
-            ->groupBy('training')
+            ->groupBy('training', 'training_start_date', 'training_end_date')
             ->get();
 
         $counts = [];
 
         foreach ($rows as $row) {
-            $counts[$row->training] = [
-                'total' => (int) $row->total,
-                'paid'  => (int) $row->paid,
-            ];
+            $runs = $byRun->get(Training::runKey($row->training, $row->training_start_date, $row->training_end_date))
+                ?? $byName->get(Training::runKey($row->training, null, null), []);
+
+            foreach ($runs as $training) {
+                $counts[$training->id]['total'] = ($counts[$training->id]['total'] ?? 0) + (int) $row->total;
+                $counts[$training->id]['paid'] = ($counts[$training->id]['paid'] ?? 0) + (int) $row->paid;
+            }
         }
 
         return $counts;

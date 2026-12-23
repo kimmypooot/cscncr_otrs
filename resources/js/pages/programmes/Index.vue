@@ -464,8 +464,6 @@ function deleteBlockedReason(p: ProgrammeRow): string {
 
         <p class="text-xs text-muted-foreground">
             Showing {{ filtered.length }} of {{ programmes.length }} trainings.
-            Registration counts are matched on the training name, which is the only
-            link registrations have — two runs sharing a name report the same total.
         </p>
 
         <!-- Publish: the one action here with an effect outside the office. -->

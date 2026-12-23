@@ -152,12 +152,12 @@ class TrainingProgrammeController extends Controller
      * column ('.' on all 90 rows, read by nothing) and sending it would invite
      * someone to start rendering it.
      *
-     * @param  array<string,array{total:int,paid:int}>  $counts
+     * @param  array<int,array{total:int,paid:int}>  $counts
      * @return array<string,mixed>
      */
     private function presentRow(Training $training, array $counts): array
     {
-        $registrations = $counts[$training->name] ?? ['total' => 0, 'paid' => 0];
+        $registrations = $counts[$training->id] ?? ['total' => 0, 'paid' => 0];
         $blockers = $training->publishingBlockers();
 
         return [

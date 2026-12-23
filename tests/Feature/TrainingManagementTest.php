@@ -481,25 +481,47 @@ class TrainingManagementTest extends TestCase
     }
 
     /**
-     * Eleven programme names are duplicated in production — four rows are named
-     * "Leave Administration Course for Effectiveness (LACE)". Since the only
-     * link is the name, both runs necessarily report the same total. This is
-     * asserted rather than merely documented so nobody "fixes" the count into
-     * disagreeing with the roster page it links to.
+     * Twelve course names cover 31 trainings in production. The count, the list
+     * it links to and certificate issuing must all mean the same run.
      */
-    public function test_two_runs_sharing_a_name_report_the_same_combined_total(): void
+    public function test_runs_sharing_a_name_keep_their_own_registrations(): void
     {
-        $first = $this->programme(['name' => 'LACE']);
-        $this->programme(['name' => 'LACE', 'start_date' => now()->addMonths(5)->toDateString()]);
-        $this->registration($first);
+        $march = $this->programme(['name' => 'LACE', 'start_date' => '2026-03-02', 'end_date' => '2026-03-03']);
+        $june = $this->programme(['name' => 'LACE', 'start_date' => '2026-06-01', 'end_date' => '2026-06-02']);
+        $empty = $this->programme(['name' => 'LACE', 'start_date' => '2026-09-01', 'end_date' => '2026-09-02']);
 
-        $this->actingAs($this->hrdAdmin(), 'web')
-            ->get('/programmes')
-            ->assertInertia(
-                fn ($page) => $page->has('programmes', 2)
-                    ->where('programmes.0.registrations', 1)
-                    ->where('programmes.1.registrations', 1),
-            );
+        $inMarch = $this->registration($march, ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-03']);
+        foreach (range(1, 2) as $_) {
+            $this->registration($june, ['training_start_date' => '2026-06-01', 'training_end_date' => '2026-06-02']);
+        }
+
+        $service = app(TrainingService::class);
+        $counts = function () use ($service, $march, $june, $empty): array {
+            $listed = $service->registrationCounts(Training::query()->get());
+
+            return array_map(function (Training $t) use ($service, $listed): int {
+                $this->assertSame($service->registrationCount($t), $listed[$t->id]['total'] ?? 0);
+
+                return $service->registrationCount($t);
+            }, [$march, $june, $empty]);
+        };
+
+        $this->assertSame([1, 2, 0], $counts());
+
+        // Dates matching no run, as after a reschedule: shown everywhere, never lost.
+        $inMarch->forceFill(['training_start_date' => '2026-02-02', 'training_end_date' => '2026-02-03'])->save();
+        $this->assertSame([1, 3, 1], $counts());
+
+        // Moving between two runs of the same course is a real transfer.
+        $moved = app(\App\Services\ParticipantService::class)->transfer([$inMarch->id], $june->id, $this->hrdAdmin());
+        $this->assertSame(1, $moved);
+        $this->assertSame([0, 3, 0], $counts());
+
+        // Back to March: only the run they left gets its seat back.
+        $slots = fn (): array => array_map(fn (Training $t) => (int) $t->fresh()->slots, [$march, $june, $empty]);
+        [$m, $j, $e] = $slots();
+        app(\App\Services\ParticipantService::class)->transfer([$inMarch->id], $march->id, $this->hrdAdmin());
+        $this->assertSame([$m - 1, $j + 1, $e], $slots());
     }
 
     // =====================================================================

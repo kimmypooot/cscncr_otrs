@@ -282,6 +282,21 @@ const fieldClass =
                         <option v-for="l in options.locations" :key="l" :value="l">{{ l }}</option>
                     </select>
                 </label>
+
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">
+                            Agency Address <span class="text-ink/45">(optional)</span>
+                        </span>
+                        <input v-model="form.agency_address" :class="fieldClass" maxlength="254" />
+                    </label>
+                    <label class="block">
+                        <span class="mb-1 block text-[0.8125rem] text-ink/65">
+                            Home Address <span class="text-ink/45">(optional)</span>
+                        </span>
+                        <input v-model="form.home_address" :class="fieldClass" maxlength="254" />
+                    </label>
+                </div>
             </fieldset>
 
             <fieldset class="mt-9 border-t border-rule pt-6">

@@ -133,17 +133,46 @@ class Participant extends Model
     // ------------------------------------------------------------- querying
 
     /**
-     * The programme this registration is for.
+     * The registrations for one run of a training.
      *
-     * There is NO training_id column: the legacy table stores the programme's
-     * name and dates as denormalised strings, copied at registration time. That
-     * is deliberate on the legacy side — a renamed or deleted programme must
-     * not rewrite history for people already registered — so this matches on
-     * name, which is how every legacy query joins the two.
+     * There is NO training_id column: the legacy table stores the training's
+     * name and dates, copied at registration time. A name alone is not enough,
+     * because repeat runs share it: certificates for one run would be issued to
+     * the people of every run.
+     *
+     * So: everyone under this name except those holding another run's dates.
+     * Dates that match no run at all (the training was rescheduled after they
+     * registered) stay included, because hiding a registration is worse than
+     * showing it under each run.
      */
     public function scopeForTraining(Builder $query, Training $training): Builder
     {
-        return $query->where('training', $training->name);
+        $start = $training->start_date?->toDateString();
+        $end = $training->end_date?->toDateString();
+
+        $query->where('training', $training->name);
+
+        $otherRuns = Training::query()
+            ->where('name', $training->name)
+            ->whereKeyNot($training->getKey())
+            ->get(['id', 'start_date', 'end_date']);
+
+        foreach ($otherRuns as $run) {
+            $runStart = $run->start_date?->toDateString();
+            $runEnd = $run->end_date?->toDateString();
+
+            if ($runStart === null || $runEnd === null || [$runStart, $runEnd] === [$start, $end]) {
+                continue;
+            }
+
+            $query->where(fn (Builder $q) => $q
+                ->whereDate('training_start_date', '!=', $runStart)
+                ->orWhereDate('training_end_date', '!=', $runEnd)
+                ->orWhereNull('training_start_date')
+                ->orWhereNull('training_end_date'));
+        }
+
+        return $query;
     }
 
     /** Free-text search across the fields staff actually search by. */

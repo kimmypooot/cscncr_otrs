@@ -243,9 +243,16 @@ class ParticipantService
                 ->get();
 
             $moved = 0;
+            // By run, not name: moving someone between two runs of one course is a real transfer.
+            $runOf = fn (Participant $p): string => Training::runKey(
+                $p->training,
+                $p->getRawOriginal('training_start_date'),
+                $p->getRawOriginal('training_end_date'),
+            );
+            $targetRun = Training::runKey($target->name, $target->start_date?->toDateString(), $target->end_date?->toDateString());
 
             foreach ($participants as $participant) {
-                if ($participant->training === $target->name) {
+                if ($runOf($participant) === $targetRun) {
                     continue; // already there
                 }
 
@@ -260,6 +267,8 @@ class ParticipantService
                 ]);
 
                 $origin = $participant->training;
+                $originStart = substr((string) $participant->getRawOriginal('training_start_date'), 0, 10);
+                $originEnd = substr((string) $participant->getRawOriginal('training_end_date'), 0, 10);
 
                 // Programme identity comes from the locked row, exactly as it
                 // does at registration — never from the request body.
@@ -278,7 +287,14 @@ class ParticipantService
                 ])->save();
 
                 // The seat moves: the origin gets one back, the target gives one up.
-                Training::query()->where('name', $origin)->whereNotNull('slots')->increment('slots');
+                $originRuns = Training::query()->where('name', $origin)->get();
+                $originRun = $originRuns->first(
+                    fn (Training $t) => $t->start_date?->toDateString() === $originStart
+                        && $t->end_date?->toDateString() === $originEnd,
+                    // Rescheduled since: still certain when the course ran only once.
+                    $originRuns->count() === 1 ? $originRuns->first() : null,
+                );
+                Training::query()->whereKey($originRun?->id)->whereNotNull('slots')->increment('slots');
                 Training::query()->whereKey($target->id)->whereNotNull('slots')
                     ->where('slots', '>', 0)->decrement('slots');
 
