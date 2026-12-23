@@ -56,8 +56,8 @@ Route::middleware('maintenance')->group(function () {
 
     /*
      * The participant's account, opened with a code sent to the email address
-     * they registered with. Not linked from anywhere yet: participants use the
-     * legacy page until HRD starts the pilot.
+     * they registered with. Linked everywhere as /proof_payment, the legacy
+     * address, which redirects here.
      */
     Route::middleware(App\Http\Middleware\NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
         Route::get('/', [MyTrainingsController::class, 'index'])->name('index');
