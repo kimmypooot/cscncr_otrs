@@ -72,7 +72,8 @@ class CertificatePdfTest extends TestCase
     {
         preg_match_all('/\(((?:[^()\\\\]|\\\\.)*)\) Tj/s', $pdf, $found);
 
-        return mb_convert_encoding(stripslashes(implode(' ', $found[1])), 'UTF-8', 'Windows-1252');
+        // A bold name and the comma after it are drawn apart, with no space between them.
+        return str_replace(' ,', ',', mb_convert_encoding(stripslashes(implode(' ', $found[1])), 'UTF-8', 'Windows-1252'));
     }
 
     /** @return array<string, array{CertificateType}> */
