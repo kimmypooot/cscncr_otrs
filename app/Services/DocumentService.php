@@ -328,6 +328,35 @@ class DocumentService
     }
 
     /**
+     * Replaces a document's verification token and QR code.
+     *
+     * A rotation, not a re-render: only the hash of the old token is stored, so
+     * it cannot be drawn again. Every printed copy of the old QR stops working.
+     * The file is written last, so a failed write rolls the old token back.
+     *
+     * @return array{raw_token: string, verify_url: string}
+     */
+    public function regenerateQr(HrdDocument $document, ?string $actor): array
+    {
+        $rawToken  = $this->generateRawToken();
+        $verifyUrl = $this->verifyUrl($rawToken);
+
+        DB::transaction(function () use ($document, $rawToken, $verifyUrl): void {
+            $document->update([
+                'token_hash'      => $this->hashToken($rawToken),
+                'qr_generated_at' => now(),
+            ]);
+            $document->update([
+                'qr_path' => app(QrCodeService::class)->generate((string) $document->document_code, $verifyUrl),
+            ]);
+        });
+
+        $this->logAudit($document->id, 'QR_REGENERATED', $actor, 'Verification token replaced', false);
+
+        return ['raw_token' => $rawToken, 'verify_url' => $verifyUrl];
+    }
+
+    /**
      * Applies an edit.
      *
      * document_type and date_issued are NOT editable: together they pick the

@@ -113,6 +113,10 @@ const destroyDraft = () => {
     router.delete(documents.destroy(props.document.id).url);
 };
 
+const replaceQr = () => {
+    router.post(documents.regenerateQr(props.document.id).url);
+};
+
 const copyToken = () => {
     if (props.verifyUrl) {
         void navigator.clipboard.writeText(props.verifyUrl);
@@ -305,12 +309,10 @@ const details = [
                             <Paperclip class="size-4 text-muted-foreground" />
                             <span>{{ document.file_original_name }}</span>
                             <span class="text-muted-foreground">({{ formatBytes(document.file_size) }})</span>
+                            <Button variant="outline" size="sm" as-child>
+                                <a :href="documents.file(document.id).url" target="_blank" rel="noopener">Open file</a>
+                            </Button>
                         </div>
-                        <p class="mt-2 text-xs text-muted-foreground">
-                            The file is stored outside the web root and is downloadable only
-                            through the legacy authenticated endpoint. Serving it from this app
-                            is not ported yet.
-                        </p>
                     </template>
                 </CardContent>
             </Card>
@@ -338,6 +340,25 @@ const details = [
                             alt="Document verification QR code"
                             class="mx-auto w-48 rounded bg-white p-2"
                         />
+                        <AlertDialog>
+                            <AlertDialogTrigger as-child>
+                                <Button variant="outline" size="sm" class="mt-4 w-full">Replace QR code</Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Replace this QR code?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Every printed copy of the current QR code, and its link, will
+                                        stop working. Do this only if the current one was lost or
+                                        misused.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction @click="replaceQr">Replace QR code</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </CardContent>
                 </Card>
             </div>

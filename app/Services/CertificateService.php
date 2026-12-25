@@ -142,7 +142,10 @@ class CertificateService
 
     /**
      * Issue for every completed participant of one programme that this account
-     * may act on.
+     * may act on and who has no certificate yet.
+     *
+     * Leaving out those who have one is what lets a second run carry on past
+     * MAX_PER_BATCH. Correcting an issued certificate is issueFor().
      *
      * Scoped by visibleTo() AND re-checked per record inside issueFor(), which
      * is not belt-and-braces: visibleTo() decides what the caller can see,
@@ -156,11 +159,13 @@ class CertificateService
         int $hours,
         string $hourType,
         StaffUser $actor,
+        int $limit = self::MAX_PER_BATCH,
     ): array {
         $eligibleQuery = Participant::query()
             ->forTraining($training)
             ->visibleTo($actor)
-            ->where('status_training', Participant::TRAINING_COMPLETED);
+            ->where('status_training', Participant::TRAINING_COMPLETED)
+            ->where(fn ($query) => $query->whereNull('cert_file')->orWhere('cert_file', ''));
 
         // MAX_PER_BATCH is the legacy cap and still a sensible one — each
         // certificate is a full PDF render against a shared-hosting PHP process.
@@ -172,7 +177,7 @@ class CertificateService
 
         $eligible = $eligibleQuery
             ->inRosterOrder()
-            ->limit(self::MAX_PER_BATCH)
+            ->limit($limit)
             ->get();
 
         $issued = 0;

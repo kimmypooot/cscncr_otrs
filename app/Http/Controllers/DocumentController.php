@@ -7,11 +7,13 @@ use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\HrdDocument;
 use App\Services\DocumentService;
+use App\Services\SecureStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Authenticated HRD screens for the Document Management module.
@@ -170,6 +172,42 @@ class DocumentController extends Controller
         return redirect()->route('documents.show', $document);
     }
 
+    /** The attached file. HRD only, and the only way to reach it: the public page never offers it. */
+    public function file(Request $request, HrdDocument $document): BinaryFileResponse
+    {
+        abort_if($document->deleted_at !== null, 404);
+
+        $path = SecureStorage::resolveDocumentFilePath($document->file_path);
+        abort_if($path === null, 404, 'That file is no longer available.');
+
+        $this->documents->logAudit($document->id, 'FILE_DOWNLOADED', $this->actor($request), $document->file_original_name);
+
+        $response = response()->file($path, [
+            'Content-Type'           => SecureStorage::mimeTypeFor($path),
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+
+        // file() marks its response public, and this site sits behind a CDN.
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
+    public function regenerateQr(Request $request, HrdDocument $document): RedirectResponse
+    {
+        abort_if($document->deleted_at !== null || ! $document->document_code || ! $document->token_hash, 404);
+
+        $result = $this->documents->regenerateQr($document, $this->actor($request));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'QR code replaced. The previous QR code and link no longer work.']);
+
+        // Flashed, as in store(): the link is shown once.
+        return redirect()
+            ->route('documents.show', $document)
+            ->with('raw_token', $result['raw_token'])
+            ->with('verify_url', $result['verify_url']);
+    }
+
     /**
      * Next free number per document type for the current year, so the create
      * form can suggest one as the user switches type.
@@ -191,7 +229,7 @@ class DocumentController extends Controller
 
     private function actor(Request $request): ?string
     {
-        return $request->user()?->email;
+        return $request->user()?->username;
     }
 
     /**

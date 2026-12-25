@@ -87,8 +87,9 @@ is the point of the strangler-fig approach, and it is also why the rules in
 | Lifecycle transitions | `DocumentLifecycleController` | done |
 | QR generation | `app/Services/QrCodeService.php` | done |
 | Soft delete (DRAFT only) | `DocumentLifecycleController@destroy` | done |
-| QR regeneration (token rotation) | — | legacy only |
-| File upload / download | — | legacy only |
+| QR regeneration (token rotation) | `DocumentController@regenerateQr` | done |
+| File download (HRD only) | `DocumentController@file` | done |
+| File upload / removal by HRD | — | legacy only |
 | External submission intake (`dokumento.php`) | — | legacy only |
 | Duplicate-from-existing | — | legacy only |
 

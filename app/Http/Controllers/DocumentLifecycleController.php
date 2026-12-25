@@ -168,6 +168,6 @@ class DocumentLifecycleController extends Controller
      */
     private function actor(Request $request): ?string
     {
-        return $request->user()?->email;
+        return $request->user()?->username;
     }
 }

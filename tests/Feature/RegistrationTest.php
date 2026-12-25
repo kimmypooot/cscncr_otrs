@@ -140,6 +140,16 @@ class RegistrationTest extends TestCase
         $this->assertSame(4, $training->fresh()->slots);
     }
 
+    public function test_the_registration_time_is_manila_time(): void
+    {
+        $training = $this->makeTraining(['start_date' => '2027-03-01', 'end_date' => '2027-03-03', 'deadline' => '2027-02-20']);
+        $this->travelTo('2027-01-31 23:30:00'); // UTC: already February 1 in Manila.
+
+        $this->post("/trainings/{$training->id}/register", $this->validPayload());
+
+        $this->assertSame('2027-02-01 07:30:00', Participant::query()->sole()->timereg);
+    }
+
     public function test_names_are_stored_uppercase_and_the_email_lowercase(): void
     {
         $training = $this->makeTraining();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\HrdDocument;
 use App\Models\StaffUser;
 use App\Services\DocumentService;
+use App\Services\SecureStorage;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -487,5 +488,69 @@ class DocumentWriteTest extends TestCase
 
         $this->assertSame('DRAFT', $doc->refresh()->status);
         $this->assertNull($doc->deleted_at);
+    }
+
+    // =====================================================================
+    // ATTACHED FILE AND QR REPLACEMENT
+    // =====================================================================
+
+    public function test_hrd_opens_the_attached_file_and_it_is_audited(): void
+    {
+        $root = storage_path('framework/testing/secure_storage_doc_' . getmypid());
+        config(['otrs.secure_storage.root' => $root]);
+
+        try {
+            $user = $this->actingAsHrd();
+            $this->post('/documents', $this->validPayload());
+            $doc = HrdDocument::sole();
+
+            $this->get("/documents/{$doc->id}/file")->assertNotFound();
+
+            $path = "documents/{$doc->document_code}/signed.pdf";
+            file_put_contents(SecureStorage::writeTargetForDocumentFile($path), '%PDF-1.4 test');
+            $doc->update(['file_path' => $path, 'file_original_name' => 'signed.pdf']);
+
+            $response = $this->get("/documents/{$doc->id}/file")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+            $this->assertDatabaseHas('hrd_document_audit_log', [
+                'document_id' => $doc->id, 'action' => 'FILE_DOWNLOADED', 'actor' => $user->username,
+            ]);
+
+            // A tampered path must not leave the storage folder.
+            $doc->update(['file_path' => 'documents/../../../../../.env']);
+            $this->get("/documents/{$doc->id}/file")->assertNotFound();
+        } finally {
+            File::deleteDirectory($root);
+        }
+    }
+
+    public function test_only_hrd_reaches_the_file_and_the_qr_replacement(): void
+    {
+        $this->actingAsHrd();
+        $this->post('/documents', $this->validPayload());
+        $doc = HrdDocument::sole();
+        $hash = $doc->token_hash;
+
+        $this->actingAs($this->fieldOffice());
+        $this->get("/documents/{$doc->id}/file")->assertForbidden();
+        $this->post("/documents/{$doc->id}/regenerate-qr")->assertForbidden();
+        $this->assertSame($hash, $doc->refresh()->token_hash);
+    }
+
+    public function test_replacing_the_qr_retires_the_old_link(): void
+    {
+        $this->actingAsHrd();
+        $old = $this->post('/documents', $this->validPayload())->getSession()->get('raw_token');
+        $doc = HrdDocument::sole();
+
+        $new = $this->post("/documents/{$doc->id}/regenerate-qr")
+            ->assertRedirect("/documents/{$doc->id}")
+            ->getSession()->get('raw_token');
+
+        $service = app(DocumentService::class);
+        $this->assertNotSame($old, $new);
+        $this->assertNull($service->findByToken($old));
+        $this->assertSame($doc->id, $service->findByToken($new)?->id);
+        $this->assertDatabaseHas('hrd_document_audit_log', ['document_id' => $doc->id, 'action' => 'QR_REGENERATED']);
     }
 }

@@ -108,6 +108,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
     Route::get('documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
     Route::put('documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
+    Route::get('documents/{document}/file', [DocumentController::class, 'file'])->middleware('throttle:60,1')->name('documents.file');
+    Route::post('documents/{document}/regenerate-qr', [DocumentController::class, 'regenerateQr'])->middleware('throttle:20,1')->name('documents.regenerate-qr');
 
     /*
      * Lifecycle transitions. POST, not GET — each one changes state, and a

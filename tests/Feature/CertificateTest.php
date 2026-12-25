@@ -640,4 +640,19 @@ class CertificateTest extends TestCase
         $this->assertStringContainsString('/undated/', $stored);
         $this->assertNotNull(SecureStorage::resolveCertificatePath($stored));
     }
+
+    public function test_a_second_batch_carries_on_where_the_first_stopped(): void
+    {
+        $training = $this->training();
+        foreach (['Abad', 'Bello', 'Cruz'] as $name) {
+            $this->participant(['lname' => $name]);
+        }
+        $hrd = $this->hrdAdmin();
+        $run = fn (): array => $this->service()->issueForTraining($training, 24, 'Technical', $hrd, limit: 2);
+
+        $this->assertSame(['issued' => 2, 'skipped' => 0, 'remaining' => 1], $run());
+        $this->assertSame(['issued' => 1, 'skipped' => 0, 'remaining' => 0], $run());
+        $this->assertSame(['issued' => 0, 'skipped' => 0, 'remaining' => 0], $run());
+        $this->assertSame(0, Participant::query()->where('cert_file', '')->count());
+    }
 }

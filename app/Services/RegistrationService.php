@@ -240,7 +240,8 @@ class RegistrationService
             // --- Initial state ---
             'status_training' => Participant::TRAINING_NOT_COMPLETED,
             'status'          => Participant::STATUS_PENDING,
-            'timereg'         => now()->format('Y-m-d H:i:s'),
+            // Manila time, like every row the legacy app wrote; the app itself runs in UTC.
+            'timereg'         => now('Asia/Manila')->format('Y-m-d H:i:s'),
             'ip_address'      => request()->ip(),
             'user_agent'      => substr((string) request()->userAgent(), 0, 255),
 

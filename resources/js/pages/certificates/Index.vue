@@ -190,7 +190,7 @@ defineOptions({
                     :disabled="form.processing || participants.data.length === 0"
                     @click="issueAll"
                 >
-                    Issue for everyone eligible
+                    Issue to everyone without one
                 </Button>
             </CardContent>
         </Card>

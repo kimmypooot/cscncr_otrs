@@ -76,7 +76,7 @@ class CertificateController extends Controller
         ]);
     }
 
-    /** Issue for every eligible participant this account may act on. */
+    /** Issue for every eligible participant this account may act on who has no certificate yet. */
     public function generate(IssueCertificateRequest $request, Training $training): RedirectResponse
     {
         $result = $this->certificates->issueForTraining(
@@ -86,7 +86,9 @@ class CertificateController extends Controller
             $request->user(),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $result['issued'] . ' certificate(s) issued.'
+        Inertia::flash('toast', ['type' => 'success', 'message' => ($result['issued'] + $result['skipped'] + $result['remaining'] === 0
+                ? 'Everyone eligible already has a certificate. Use Re-issue to correct one.'
+                : $result['issued'] . ' certificate(s) issued.')
             . ($result['skipped'] > 0 ? ' ' . $result['skipped'] . ' skipped.' : '')
             . ($result['remaining'] > 0
                 ? ' ' . $result['remaining'] . ' still to do — run it again.'
