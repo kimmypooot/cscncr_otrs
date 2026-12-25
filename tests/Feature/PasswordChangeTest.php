@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\StaffUser;
+use App\Services\AuditLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
@@ -34,7 +36,7 @@ class PasswordChangeTest extends TestCase
     }
 
     /** @param array<string,string> $overrides */
-    private function change(StaffUser $staff, array $overrides = []): \Illuminate\Testing\TestResponse
+    private function change(StaffUser $staff, array $overrides = []): TestResponse
     {
         return $this->actingAs($staff)->put('/settings/password', array_merge([
             'current_password'      => self::CURRENT,
@@ -271,7 +273,7 @@ class PasswordChangeTest extends TestCase
         // request field names are the ones a future caller would most likely
         // hand it by accident, so confirm they are covered by the redaction
         // list rather than assuming.
-        $redacted = (new \ReflectionClass(\App\Services\AuditLog::class))
+        $redacted = (new \ReflectionClass(AuditLog::class))
             ->getConstant('REDACTED_KEYS');
 
         foreach (['password', 'current_password', 'new_password', 'confirm_password', 'token', 'token_hash'] as $key) {

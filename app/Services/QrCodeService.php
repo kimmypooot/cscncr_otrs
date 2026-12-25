@@ -95,6 +95,8 @@ class QrCodeService
      * module deliberately never keeps after showing it once. Every module is
      * drawn in the file regardless of what the logo visually covers, so the
      * full grid is always recoverable from a saved file.
+     *
+     * @param  array<int, string>  $matrix
      */
     public function buildSvgFromMatrix(array $matrix, bool $logo = true): string
     {

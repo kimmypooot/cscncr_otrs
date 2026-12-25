@@ -29,7 +29,9 @@ const filtered = computed(() => {
     });
 });
 
-const hasFilters = computed(() => Boolean(search.value || level.value || mode.value));
+const hasFilters = computed(() =>
+    Boolean(search.value || level.value || mode.value),
+);
 
 const clearFilters = () => {
     search.value = '';
@@ -57,7 +59,10 @@ const toggle = (facet: keyof typeof facets, value: string) => {
 <template>
     <Head title="CSC NCR Offered Trainings" />
 
-    <PageBanner title="CSC NCR Offered Trainings" eyebrow="Learning and Development" />
+    <PageBanner
+        title="CSC NCR Offered Trainings"
+        eyebrow="Learning and Development"
+    />
 
     <div class="mx-auto max-w-6xl px-5 pt-4 pb-16">
         <div class="rounded-lg border border-rule bg-white p-5 shadow-sm">
@@ -71,9 +76,13 @@ const toggle = (facet: keyof typeof facets, value: string) => {
                 />
             </label>
 
-            <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-8">
+            <div
+                class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-8"
+            >
                 <fieldset v-if="filters.levels.length" class="min-w-0">
-                    <legend class="mb-1.5 text-[0.8125rem] text-ink/50">Curriculum Area</legend>
+                    <legend class="mb-1.5 text-[0.8125rem] text-ink/50">
+                        Curriculum Area
+                    </legend>
                     <div class="flex flex-wrap gap-2">
                         <button
                             v-for="value in filters.levels"
@@ -89,13 +98,17 @@ const toggle = (facet: keyof typeof facets, value: string) => {
                             @click="toggle('level', value)"
                         >
                             {{ value }}
-                            <span class="tabular-nums opacity-60">{{ countFor('level', value) }}</span>
+                            <span class="tabular-nums opacity-60">{{
+                                countFor('level', value)
+                            }}</span>
                         </button>
                     </div>
                 </fieldset>
 
                 <fieldset v-if="filters.modes.length" class="min-w-0">
-                    <legend class="mb-1.5 text-[0.8125rem] text-ink/50">Mode</legend>
+                    <legend class="mb-1.5 text-[0.8125rem] text-ink/50">
+                        Mode
+                    </legend>
                     <div class="flex flex-wrap gap-2">
                         <button
                             v-for="value in filters.modes"
@@ -111,7 +124,9 @@ const toggle = (facet: keyof typeof facets, value: string) => {
                             @click="toggle('mode', value)"
                         >
                             {{ value }}
-                            <span class="tabular-nums opacity-60">{{ countFor('mode', value) }}</span>
+                            <span class="tabular-nums opacity-60">{{
+                                countFor('mode', value)
+                            }}</span>
                         </button>
                     </div>
                 </fieldset>
@@ -120,7 +135,9 @@ const toggle = (facet: keyof typeof facets, value: string) => {
 
         <div class="mt-6 flex items-baseline justify-between gap-4">
             <p class="text-[0.875rem] text-ink/60 tabular-nums">
-                <template v-if="register.length === 0">Nothing published</template>
+                <template v-if="register.length === 0"
+                    >Nothing published</template
+                >
                 <template v-else-if="hasFilters">
                     {{ filtered.length }} of {{ register.length }} trainings
                 </template>
@@ -147,7 +164,8 @@ const toggle = (facet: keyof typeof facets, value: string) => {
             >
                 <p class="text-[1.125rem] text-ink">No trainings match</p>
                 <p class="mt-2 text-[0.9375rem] text-ink/65">
-                    Try a different curriculum area or mode, or clear the filters to see everything.
+                    Try a different curriculum area or mode, or clear the
+                    filters to see everything.
                 </p>
             </div>
 

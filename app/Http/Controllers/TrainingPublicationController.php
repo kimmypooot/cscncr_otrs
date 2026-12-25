@@ -23,9 +23,7 @@ use Inertia\Inertia;
  */
 class TrainingPublicationController extends Controller
 {
-    public function __construct(private readonly TrainingService $trainings)
-    {
-    }
+    public function __construct(private readonly TrainingService $trainings) {}
 
     /**
      * Publish.

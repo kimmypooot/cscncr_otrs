@@ -6,7 +6,6 @@ use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 /**
  * The training-registration write path.
@@ -50,13 +49,13 @@ class RegistrationService
      *
      * @param  array<string,mixed>  $data  Validated and formatted input.
      * @param  bool  $bypassCapacity  MUST NEVER be derived from client input.
-     *         Reserved for an authorised invitation flow that has independently
-     *         validated a secure token. Ordinary registration always passes
-     *         false.
+     *                                Reserved for an authorised invitation flow that has independently
+     *                                validated a secure token. Ordinary registration always passes
+     *                                false.
      * @param  StaffUser|null  $staff  Set when staff add someone by hand. The
-     *         training need not be published or before its deadline, as in the
-     *         legacy app, but slots still count.
-     * @return array{success:bool, message:string, participant?:Participant}
+     *                                 training need not be published or before its deadline, as in the
+     *                                 legacy app, but slots still count.
+     * @return array{success:false, message:string}|array{success:true, message:string, participant:Participant}
      */
     public function register(array $data, bool $bypassCapacity = false, ?StaffUser $staff = null): array
     {
@@ -156,6 +155,8 @@ class RegistrationService
      * in the same agency would collide. That is the existing behaviour across
      * 22,866 rows and changing it is a policy decision for the office, not a
      * refactor, so it is preserved exactly.
+     *
+     * @param  array<string, mixed>  $data
      */
     private function alreadyRegistered(
         array $data,
@@ -186,6 +187,9 @@ class RegistrationService
      * daily attendance, certificate). They are written as '' — the same value
      * MySQL's implicit default gives the legacy path — so a row created here is
      * indistinguishable from a row created there.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
     private function row(
         array $data,

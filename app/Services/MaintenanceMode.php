@@ -57,7 +57,7 @@ final class MaintenanceMode
      * Per-request cache, so a middleware check and a page's own status read
      * cost one query rather than two. Mirrors the legacy static cache.
      *
-     * @var array<string, mixed>|null
+     * @var array{enabled: bool, title: string, message: string, eta: string, updated_by: ?string, updated_at: ?string}|null
      */
     private static ?array $cache = null;
 

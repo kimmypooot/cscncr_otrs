@@ -2,10 +2,20 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
-/** What a participant saved as their Profile Information, by email address. */
+/**
+ * What a participant saved as their Profile Information, by email address.
+ *
+ * @property int $id
+ * @property string $email
+ * @property string|null $password
+ * @property array<string, mixed> $data
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
 class ParticipantProfile extends Model
 {
     protected $guarded = [];

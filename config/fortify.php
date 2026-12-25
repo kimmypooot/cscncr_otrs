@@ -167,7 +167,7 @@ return [
     */
 
     'features' => [
-    /*
+        /*
      | Only password login is enabled.
      |
      | Accounts live in the legacy `users_cscncr` table (see App\Models\StaffUser).

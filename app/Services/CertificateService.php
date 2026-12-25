@@ -45,9 +45,7 @@ use RuntimeException;
  */
 class CertificateService
 {
-    public function __construct(private readonly ParticipantService $participants)
-    {
-    }
+    public function __construct(private readonly ParticipantService $participants) {}
 
     /**
      * The vocabulary for the "(Credit of [N] <type> Training Hours)" line.
@@ -100,7 +98,7 @@ class CertificateService
         $storedPath = $this->storedPathFor($participant);
         $target = SecureStorage::writeTargetForCertificate($storedPath);
 
-        $pdf = new CertificatePdf();
+        $pdf = new CertificatePdf;
         $pdf->SetAutoPageBreak(true, 20);
         $pdf->addCertificate(
             // rosterName(), not fullName(): the legacy generator uppercased

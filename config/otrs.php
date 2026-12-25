@@ -80,7 +80,7 @@ return [
     | personal documents and nothing in a test run should be able to touch it.
     */
     'secure_storage' => [
-        'root'         => env('OTRS_SECURE_STORAGE', dirname(dirname(base_path())).'/secure_storage'),
+        'root'         => env('OTRS_SECURE_STORAGE', dirname(dirname(base_path())) . '/secure_storage'),
         'outputs'      => 'hrd_outputs',
         'certificates' => 'certificates',
         'documents'    => 'hrd_documents',
@@ -92,13 +92,12 @@ return [
         'output_dir'  => dirname(base_path()) . '/document_qr',
         'path_prefix' => '/document_qr/',
 
-        // phpqrcode's pure encoder. Loaded as a file, not over HTTP — the
-        // legacy .htaccess denies it to the web, which does not affect this.
-        'library' => dirname(base_path()) . '/phpqrcode/phpqrcode.php',
+        // phpqrcode's pure encoder, loaded as a file, never over HTTP.
+        'library' => base_path('third_party/phpqrcode/phpqrcode.php'),
 
         // Official seal, base64-embedded into each SVG so a downloaded file is
         // portable.
-        'logo' => dirname(base_path()) . '/admin/hrd/img/cscncr-logo.png',
+        'logo' => resource_path('images/cscncr-logo.png'),
     ],
 
 ];

@@ -143,7 +143,7 @@ class StaffPasswordPolicyTest extends TestCase
     {
         $validator = Validator::make(
             ['password' => ['an', 'array']],
-            ['password' => [new StaffPasswordPolicy()]],
+            ['password' => [new StaffPasswordPolicy]],
         );
 
         $this->assertTrue($validator->fails());

@@ -23,9 +23,7 @@ use Throwable;
  */
 class BackupController extends Controller
 {
-    public function __construct(private readonly DatabaseBackupService $backups)
-    {
-    }
+    public function __construct(private readonly DatabaseBackupService $backups) {}
 
     public function index(): Response
     {

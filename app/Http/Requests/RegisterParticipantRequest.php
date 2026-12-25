@@ -117,6 +117,7 @@ class RegisterParticipantRequest extends FormRequest
         $this->replace($clean);
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -201,7 +202,11 @@ class RegisterParticipantRequest extends FormRequest
         return true;
     }
 
-    /** The dropdown choices, for the forms that post here. */
+    /**
+     * The dropdown choices, for the forms that post here.
+     *
+     * @return array<string, mixed>
+     */
     public static function options(): array
     {
         return [

@@ -2,23 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\MyTrainingsController;
 use App\Mail\ParticipantNotice;
 use App\Mail\SignInCode;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
-use App\Services\AuditLog;
+use App\Services\AttendanceService;
 use App\Services\ParticipantNoticeService;
 use App\Services\SecureStorage;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
@@ -174,7 +177,7 @@ class ParticipantManagementTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('crossOfficeActions')]
+    #[DataProvider('crossOfficeActions')]
     public function test_a_field_office_cannot_act_on_another_offices_participant(
         string $method,
         string $suffix,
@@ -903,7 +906,7 @@ class ParticipantManagementTest extends TestCase
         $this->withSession(['participant_email' => $email, 'participant_key' => ParticipantProfile::sessionKey($email)]);
     }
 
-    private function setPassword(string $password, ?string $current = null): \Illuminate\Testing\TestResponse
+    private function setPassword(string $password, ?string $current = null): TestResponse
     {
         return $this->post(route('my-trainings.password.update'), [
             'current_password' => $current, 'password' => $password, 'password_confirmation' => $password,
@@ -1014,7 +1017,7 @@ class ParticipantManagementTest extends TestCase
         $this->travelTo(now('Asia/Manila')->setDate(2026, 3, 3)->setTime(8, 5));
         $training = $this->training(['mode' => 'Face to Face']);
         $p = $this->participant(['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04']);
-        $url = app(\App\Services\AttendanceService::class)->url($p);
+        $url = app(AttendanceService::class)->url($p);
 
         $this->get($url)->assertRedirect('/login');
 
@@ -1060,14 +1063,14 @@ class ParticipantManagementTest extends TestCase
         $this->assertStringContainsString('no-store', $this->get($qr)->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->headers->get('Cache-Control'));
 
         $profile = ParticipantProfile::query()->where('email', 'juan@example.ph')->sole();
-        $url = app(\App\Services\AttendanceService::class)->accountUrl($profile);
+        $url = app(AttendanceService::class)->accountUrl($profile);
         $this->get($url)->assertRedirect('/login');
 
         $this->actingAs($this->fieldOffice('MANILA'))->get($url)
             ->assertInertia(fn ($page) => $page->has('entries', 0)->where('person', null));
         $this->actingAs($this->fieldOffice('DOH'));
         // A per-training code must not open an account, nor the other way round.
-        $this->get(route('attendance.scan', [$profile->id, app(\App\Services\AttendanceService::class)->code($p)]))->assertNotFound();
+        $this->get(route('attendance.scan', [$profile->id, app(AttendanceService::class)->code($p)]))->assertNotFound();
         $this->get($url)->assertInertia(fn ($page) => $page->has('entries', 1)->where('entries.0.id', $p->id)->where('entries.0.days.1.today', true)
             ->where('entries.0.code', function (string $code) use ($p): bool {
                 $this->post(route('attendance.store', [$p->id, $code]), ['present' => true])->assertSessionHasNoErrors();
@@ -1097,7 +1100,7 @@ class ParticipantManagementTest extends TestCase
     {
         $mine = $this->participant();
         $this->participant(['email' => 'other@example.ph']);
-        $pages = \App\Http\Controllers\MyTrainingsController::SECTIONS;
+        $pages = MyTrainingsController::SECTIONS;
 
         foreach (array_keys($pages) as $section) {
             $this->get(route('my-trainings.section', $section))->assertRedirect(route('my-trainings.index'));

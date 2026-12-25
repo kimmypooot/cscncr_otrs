@@ -13,14 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Actions on several participants of one training at once. */
 class ParticipantBulkController extends Controller
 {
-    public function __construct(private readonly ParticipantService $participants)
-    {
-    }
+    public function __construct(private readonly ParticipantService $participants) {}
 
     public function trainingStatus(Request $request, Training $training): RedirectResponse
     {
@@ -108,12 +107,12 @@ class ParticipantBulkController extends Controller
             . '_' . now('Asia/Manila')->format('Y-m-d') . '.csv';
 
         return response()->streamDownload(function () use ($query, $columns): void {
-            $out = fopen('php://output', 'w');
+            $out = fopen('php://output', 'w') ?: throw new RuntimeException('The download could not be opened.');
             fwrite($out, "\xEF\xBB\xBF"); // Excel reads the file as ANSI without it.
             fputcsv($out, array_keys($columns), escape: '');
 
             foreach ($query->lazy(500) as $participant) {
-                fputcsv($out, array_map(fn ($value) => self::cell($value($participant)), array_values($columns)), escape: '');
+                fputcsv($out, array_map(fn ($value) => self::cell($value($participant)), $columns), escape: '');
             }
 
             fclose($out);
@@ -145,7 +144,11 @@ class ParticipantBulkController extends Controller
         ];
     }
 
-    /** The ticked rows, or everyone the list currently shows. Never beyond this training and account. */
+    /**
+     * The ticked rows, or everyone the list currently shows. Never beyond this training and account.
+     *
+     * @return Builder<Participant>
+     */
     private function selection(Request $request, Training $training): Builder
     {
         return $request->boolean('all')
@@ -153,6 +156,7 @@ class ParticipantBulkController extends Controller
             : Participant::query()->forTraining($training)->visibleTo($request->user())->whereKey($request->input('ids'));
     }
 
+    /** @return Builder<Participant> */
     private function filtered(Request $request, Training $training): Builder
     {
         return Participant::query()

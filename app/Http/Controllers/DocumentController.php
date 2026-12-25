@@ -24,9 +24,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class DocumentController extends Controller
 {
-    public function __construct(private readonly DocumentService $documents)
-    {
-    }
+    public function __construct(private readonly DocumentService $documents) {}
 
     /**
      * The repository list.
@@ -215,6 +213,8 @@ class DocumentController extends Controller
      * A suggestion only — read outside any transaction, so by the time a
      * creation commits the real allocation may differ. The authoritative
      * allocation happens under a row lock inside DocumentService::create().
+     *
+     * @return array<string, int>
      */
     private function nextSequenceSuggestions(): array
     {
@@ -239,6 +239,8 @@ class DocumentController extends Controller
      * the legacy table later cannot silently become a public prop. token_hash
      * is additionally $hidden on the model — belt and braces, since leaking it
      * would hand someone a verifiable identity they were never issued.
+     *
+     * @return array<string, mixed>
      */
     private function presentRow(HrdDocument $doc): array
     {

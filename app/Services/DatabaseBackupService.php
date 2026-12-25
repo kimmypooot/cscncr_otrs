@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use PDO;
+use PDOStatement;
 use RuntimeException;
 use Throwable;
 
@@ -150,9 +152,9 @@ class DatabaseBackupService
      * One table: structure, then data.
      *
      * @param  callable(string):void  $write
-     * @return int  Rows written.
+     * @return int Rows written.
      */
-    private function dumpTable(\Illuminate\Database\Connection $connection, string $table, callable $write): int
+    private function dumpTable(Connection $connection, string $table, callable $write): int
     {
         $pdo = $connection->getPdo();
 
@@ -161,7 +163,11 @@ class DatabaseBackupService
         // produces valid SQL.
         $quoted = '`' . str_replace('`', '``', $table) . '`';
 
-        $create = $pdo->query("SHOW CREATE TABLE {$quoted}")->fetch(PDO::FETCH_ASSOC);
+        $create = $this->query($pdo, "SHOW CREATE TABLE {$quoted}")->fetch(PDO::FETCH_ASSOC);
+
+        if (! is_array($create)) {
+            throw new RuntimeException("Could not read the structure of {$table}.");
+        }
 
         $write("\n--\n-- Table structure for {$table}\n--\n\n");
         $write("DROP TABLE IF EXISTS {$quoted};\n");
@@ -170,7 +176,7 @@ class DatabaseBackupService
 
         // Row at a time. `participants` alone is 21.5 MB and must not be
         // materialised in PHP memory in one go.
-        $rows = $pdo->query("SELECT * FROM {$quoted}");
+        $rows = $this->query($pdo, "SELECT * FROM {$quoted}");
         $count = 0;
 
         foreach ($rows as $row) {
@@ -204,7 +210,7 @@ class DatabaseBackupService
      * FETCH_ASSOC is not a preference — see point 3 in the class docblock. The
      * unbuffered read keeps a 21.5 MB table out of PHP memory.
      */
-    private function dumpConnection(): \Illuminate\Database\Connection
+    private function dumpConnection(): Connection
     {
         $default = (string) config('database.default');
         $name = $default . '::backup';
@@ -222,12 +228,18 @@ class DatabaseBackupService
         return DB::connection($name);
     }
 
+    /** @return PDOStatement<array<string, mixed>> */
+    private function query(PDO $pdo, string $sql): PDOStatement
+    {
+        return $pdo->query($sql) ?: throw new RuntimeException('The backup could not read the database.');
+    }
+
     /** @return list<string> */
-    private function tables(\Illuminate\Database\Connection $connection): array
+    private function tables(Connection $connection): array
     {
         $tables = [];
 
-        foreach ($connection->getPdo()->query('SHOW TABLES') as $row) {
+        foreach ($this->query($connection->getPdo(), 'SHOW TABLES') as $row) {
             $name = (string) reset($row);
 
             if ($name !== '' && ! in_array($name, self::EXCLUDED_TABLES, true)) {

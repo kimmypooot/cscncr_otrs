@@ -1,6 +1,6 @@
 <?php
 
-require getenv('LARAVEL_INSTALLER_AUTOLOADER') ?: __DIR__.'/vendor/autoload.php';
+require getenv('LARAVEL_INSTALLER_AUTOLOADER') ?: __DIR__ . '/vendor/autoload.php';
 
 use Laravel\Chisel\Chisel;
 use Laravel\Chisel\Question;
@@ -27,7 +27,7 @@ function chiselRun(array $command, string $label): void
             }
 
             $logger->error(implode(' ', $command));
-            $logger->error('Error output: '.trim($process->getErrorOutput()));
+            $logger->error('Error output: ' . trim($process->getErrorOutput()));
             $logger->error('Chisel: Your project may be in a partially-modified state — review the output above before continuing.');
 
             return $process;
@@ -58,7 +58,7 @@ function chiselRemoveNpmPackages(Chisel $c, string ...$packages): void
     }
 
     foreach ($packages as $package) {
-        $c->file('package.json')->removeLinesContaining('"'.$package.'":');
+        $c->file('package.json')->removeLinesContaining('"' . $package . '":');
     }
 }
 
@@ -82,7 +82,7 @@ function chiselRemoveNpmPackages(Chisel $c, string ...$packages): void
  *     passkey_files: list<string>,
  *  } $paths
  */
-$paths = require __DIR__.'/chisel-paths.php';
+$paths = require __DIR__ . '/chisel-paths.php';
 
 return Chisel::script(__DIR__)
     ->questions([

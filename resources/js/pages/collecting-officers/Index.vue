@@ -86,7 +86,12 @@ const filtered = computed(() => {
     }
 
     return props.officers.filter((officer) =>
-        [officer.name, officer.position, officer.location, officer.locationLabel]
+        [
+            officer.name,
+            officer.position,
+            officer.location,
+            officer.locationLabel,
+        ]
             .join(' ')
             .toLowerCase()
             .includes(term),
@@ -111,7 +116,12 @@ const form = useForm({
 
 function openAdd() {
     editing.value = null;
-    form.defaults({ name: '', position: '', location: '', rewrite_references: false });
+    form.defaults({
+        name: '',
+        position: '',
+        location: '',
+        rewrite_references: false,
+    });
     form.reset();
     form.clearErrors();
     dialogOpen.value = true;
@@ -186,10 +196,13 @@ function confirmDelete() {
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Manage Collecting Officer</h1>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    Manage Collecting Officer
+                </h1>
                 <p class="text-sm text-muted-foreground">
-                    CSC staff authorised to receive training payments. Their names are
-                    written onto participant records and printed on receipts.
+                    CSC staff authorised to receive training payments. Their
+                    names are written onto participant records and printed on
+                    receipts.
                 </p>
             </div>
             <Button size="sm" @click="openAdd">
@@ -207,25 +220,33 @@ function confirmDelete() {
         <Alert v-if="unmatched.length > 0" variant="destructive">
             <TriangleAlert class="size-4" />
             <AlertTitle>
-                {{ totalReferences.toLocaleString() }} participant record(s) name an officer
-                who is not on this list
+                {{ totalReferences.toLocaleString() }} participant record(s)
+                name an officer who is not on this list
             </AlertTitle>
             <AlertDescription>
                 <ul class="mt-1 list-inside list-disc">
                     <li v-for="row in unmatched" :key="row.name">
-                        {{ row.name }} — {{ row.participants.toLocaleString() }} record(s)
+                        {{ row.name }} —
+                        {{ row.participants.toLocaleString() }} record(s)
                     </li>
                 </ul>
                 <p class="mt-2">
-                    Their receipts still name a real officer, but this system can no longer
-                    say who that was. Adding an entry with the same spelling reconnects them.
+                    Their receipts still name a real officer, but this system
+                    can no longer say who that was. Adding an entry with the
+                    same spelling reconnects them.
                 </p>
             </AlertDescription>
         </Alert>
 
         <div class="relative max-w-sm">
-            <Search class="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-            <Input v-model="search" placeholder="Name, position, or office" class="pl-8" />
+            <Search
+                class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+            />
+            <Input
+                v-model="search"
+                placeholder="Name, position, or office"
+                class="pl-8"
+            />
         </div>
 
         <Card>
@@ -236,24 +257,35 @@ function confirmDelete() {
                             <TableHead>RO/FO</TableHead>
                             <TableHead>Name of Collecting Officer</TableHead>
                             <TableHead>Position</TableHead>
-                            <TableHead class="text-right">On receipts</TableHead>
+                            <TableHead class="text-right"
+                                >On receipts</TableHead
+                            >
                             <TableHead class="text-right">Action</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         <TableEmpty v-if="filtered.length === 0" :colspan="5">
-                            <template v-if="search">No officer matches that search.</template>
-                            <template v-else>No collecting officers have been added yet.</template>
+                            <template v-if="search"
+                                >No officer matches that search.</template
+                            >
+                            <template v-else
+                                >No collecting officers have been added
+                                yet.</template
+                            >
                         </TableEmpty>
                         <TableRow v-for="officer in filtered" :key="officer.id">
                             <TableCell>
-                                <span class="font-medium">{{ officer.location }}</span>
+                                <span class="font-medium">{{
+                                    officer.location
+                                }}</span>
                                 <p class="text-xs text-muted-foreground">
                                     {{ officer.locationLabel }}
                                 </p>
                             </TableCell>
                             <TableCell>
-                                <span class="font-medium">{{ officer.name }}</span>
+                                <span class="font-medium">{{
+                                    officer.name
+                                }}</span>
                                 <p
                                     v-if="officer.sharedWithAnotherEntry"
                                     class="text-xs text-muted-foreground"
@@ -265,10 +297,15 @@ function confirmDelete() {
                                 {{ officer.position }}
                             </TableCell>
                             <TableCell class="text-right">
-                                <Badge v-if="officer.references > 0" variant="secondary">
+                                <Badge
+                                    v-if="officer.references > 0"
+                                    variant="secondary"
+                                >
                                     {{ officer.references.toLocaleString() }}
                                 </Badge>
-                                <span v-else class="text-muted-foreground">—</span>
+                                <span v-else class="text-muted-foreground"
+                                    >—</span
+                                >
                             </TableCell>
                             <TableCell class="text-right">
                                 <div class="flex justify-end gap-1">
@@ -292,7 +329,10 @@ function confirmDelete() {
                                         "
                                         @click="deleting = officer"
                                     >
-                                        <Lock v-if="!officer.canDelete" class="size-3.5" />
+                                        <Lock
+                                            v-if="!officer.canDelete"
+                                            class="size-3.5"
+                                        />
                                         <Trash2 v-else class="size-3.5" />
                                     </Button>
                                 </div>
@@ -304,9 +344,10 @@ function confirmDelete() {
         </Card>
 
         <p class="text-xs text-muted-foreground">
-            "On receipts" counts participant records naming this officer. An officer who is
-            named on a receipt and listed only once cannot be deleted — removing them would
-            leave those receipts naming somebody this system can no longer identify.
+            "On receipts" counts participant records naming this officer. An
+            officer who is named on a receipt and listed only once cannot be
+            deleted — removing them would leave those receipts naming somebody
+            this system can no longer identify.
         </p>
 
         <!-- Add / edit -->
@@ -314,7 +355,11 @@ function confirmDelete() {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {{ editing ? 'Edit Collecting Officer' : 'Add Collecting Officer' }}
+                        {{
+                            editing
+                                ? 'Edit Collecting Officer'
+                                : 'Add Collecting Officer'
+                        }}
                     </DialogTitle>
                     <DialogDescription v-if="editing">
                         {{ editing.name }} — {{ editing.locationLabel }}
@@ -324,16 +369,31 @@ function confirmDelete() {
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-2">
                         <Label for="name">Name of Collecting Officer</Label>
-                        <Input id="name" v-model="form.name" maxlength="64" autofocus />
-                        <p v-if="form.errors.name" class="text-sm text-destructive">
+                        <Input
+                            id="name"
+                            v-model="form.name"
+                            maxlength="64"
+                            autofocus
+                        />
+                        <p
+                            v-if="form.errors.name"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.name }}
                         </p>
                     </div>
 
                     <div class="grid gap-2">
                         <Label for="position">Position</Label>
-                        <Input id="position" v-model="form.position" maxlength="64" />
-                        <p v-if="form.errors.position" class="text-sm text-destructive">
+                        <Input
+                            id="position"
+                            v-model="form.position"
+                            maxlength="64"
+                        />
+                        <p
+                            v-if="form.errors.position"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.position }}
                         </p>
                     </div>
@@ -342,7 +402,9 @@ function confirmDelete() {
                         <Label for="location">Select FO</Label>
                         <Select v-model="form.location">
                             <SelectTrigger id="location">
-                                <SelectValue placeholder="Select Field Office" />
+                                <SelectValue
+                                    placeholder="Select Field Office"
+                                />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem
@@ -354,35 +416,44 @@ function confirmDelete() {
                                 </SelectItem>
                             </SelectContent>
                         </Select>
-                        <p v-if="form.errors.location" class="text-sm text-destructive">
+                        <p
+                            v-if="form.errors.location"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.location }}
                         </p>
                     </div>
 
-                    <Alert v-if="renamingAwayFromReferences" variant="destructive">
+                    <Alert
+                        v-if="renamingAwayFromReferences"
+                        variant="destructive"
+                    >
                         <TriangleAlert class="size-4" />
                         <AlertTitle>
-                            {{ editing?.references.toLocaleString() }} receipt(s) name
-                            "{{ editing?.name }}"
+                            {{ editing?.references.toLocaleString() }}
+                            receipt(s) name "{{ editing?.name }}"
                         </AlertTitle>
                         <AlertDescription>
                             <p>
-                                No other entry carries that name, so renaming it here would
-                                leave those records naming an officer this system can no
-                                longer identify.
+                                No other entry carries that name, so renaming it
+                                here would leave those records naming an officer
+                                this system can no longer identify.
                             </p>
                             <label class="mt-3 flex items-start gap-2">
                                 <Checkbox
                                     :model-value="form.rewrite_references"
                                     @update:model-value="
-                                        (v) => (form.rewrite_references = v === true)
+                                        (v) =>
+                                            (form.rewrite_references =
+                                                v === true)
                                     "
                                 />
                                 <span class="text-sm">
                                     Also correct the receipts — update all
-                                    {{ editing?.references.toLocaleString() }} participant
-                                    record(s) to the new name. Do this to fix a misspelling.
-                                    For a genuine change of name, add a new entry instead and
+                                    {{ editing?.references.toLocaleString() }}
+                                    participant record(s) to the new name. Do
+                                    this to fix a misspelling. For a genuine
+                                    change of name, add a new entry instead and
                                     leave this one as the historical record.
                                 </span>
                             </label>
@@ -390,14 +461,19 @@ function confirmDelete() {
                     </Alert>
 
                     <DialogFooter>
-                        <Button type="button" variant="outline" @click="dialogOpen = false">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="dialogOpen = false"
+                        >
                             Cancel
                         </Button>
                         <Button
                             type="submit"
                             :disabled="
                                 form.processing ||
-                                (renamingAwayFromReferences && !form.rewrite_references)
+                                (renamingAwayFromReferences &&
+                                    !form.rewrite_references)
                             "
                         >
                             {{ editing ? 'Update' : 'Save' }}
@@ -408,25 +484,35 @@ function confirmDelete() {
         </Dialog>
 
         <!-- Delete -->
-        <AlertDialog :open="deleting !== null" @update:open="(v) => !v && (deleting = null)">
+        <AlertDialog
+            :open="deleting !== null"
+            @update:open="(v) => !v && (deleting = null)"
+        >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Remove {{ deleting?.name }}?</AlertDialogTitle>
+                    <AlertDialogTitle
+                        >Remove {{ deleting?.name }}?</AlertDialogTitle
+                    >
                     <AlertDialogDescription>
                         <template v-if="deleting && deleting.references > 0">
-                            {{ deleting.references.toLocaleString() }} participant record(s)
-                            name {{ deleting.name }}, but the same name is listed for another
-                            office, so those receipts keep resolving. This entry only stops
-                            {{ deleting.locationLabel }} offering them for new payments.
+                            {{ deleting.references.toLocaleString() }}
+                            participant record(s) name {{ deleting.name }}, but
+                            the same name is listed for another office, so those
+                            receipts keep resolving. This entry only stops
+                            {{ deleting.locationLabel }} offering them for new
+                            payments.
                         </template>
                         <template v-else>
-                            No participant record names this officer, so nothing else changes.
+                            No participant record names this officer, so nothing
+                            else changes.
                         </template>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmDelete">Remove</AlertDialogAction>
+                    <AlertDialogAction @click="confirmDelete"
+                        >Remove</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

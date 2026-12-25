@@ -198,7 +198,7 @@ class PublicSiteTest extends TestCase
 
     public function test_a_future_deadline_reports_days_remaining(): void
     {
-        $this->makeTraining(['deadline' => now()->addDays(5)->toDateString()]);
+        $this->makeTraining(['deadline' => now('Asia/Manila')->addDays(5)->toDateString()]);
 
         $this->get('/')->assertInertia(fn ($page) => $page
             ->where('register.0.registration_closed', false)

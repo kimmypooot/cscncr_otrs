@@ -27,7 +27,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import {
     Table,
@@ -62,7 +68,10 @@ interface DocumentDetail {
 const props = defineProps<{
     document: DocumentDetail;
     auditLog: AuditEntry[];
-    verificationStats: { total_verifications: number; last_verified_at: string | null };
+    verificationStats: {
+        total_verifications: number;
+        last_verified_at: string | null;
+    };
     oneTimeToken?: string | null;
     verifyUrl?: string | null;
 }>();
@@ -92,7 +101,11 @@ type LifecycleAction = 'activate' | 'archive' | 'restore' | 'revoke';
 const act = (action: LifecycleAction) => {
     // Helpers carry the /otrs_v2/public mount prefix; literal paths would
     // resolve against the domain root and hit the legacy site.
-    router.post(documents[action](props.document.id).url, {}, { preserveScroll: true });
+    router.post(
+        documents[action](props.document.id).url,
+        {},
+        { preserveScroll: true },
+    );
 };
 
 const submitRevoke = () => {
@@ -165,7 +178,13 @@ const details = [
 </script>
 
 <template>
-    <Head :title="String(document.series_label ?? document.document_code ?? 'Document')" />
+    <Head
+        :title="
+            String(
+                document.series_label ?? document.document_code ?? 'Document',
+            )
+        "
+    />
 
     <div class="flex h-full flex-1 flex-col gap-4 p-4">
         <div class="flex items-center gap-3">
@@ -178,17 +197,31 @@ const details = [
             <Badge :variant="statusVariant(document.effective_status)">
                 {{ document.effective_status }}
             </Badge>
-            <Badge v-if="document.is_external" variant="outline">External submission</Badge>
+            <Badge v-if="document.is_external" variant="outline"
+                >External submission</Badge
+            >
 
             <div class="ml-auto flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" as-child>
                     <Link :href="documents.edit(document.id)">Edit</Link>
                 </Button>
-                <Button v-if="can.activate" size="sm" @click="act('activate')">Activate</Button>
-                <Button v-if="can.archive" variant="outline" size="sm" @click="act('archive')">
+                <Button v-if="can.activate" size="sm" @click="act('activate')"
+                    >Activate</Button
+                >
+                <Button
+                    v-if="can.archive"
+                    variant="outline"
+                    size="sm"
+                    @click="act('archive')"
+                >
                     Archive
                 </Button>
-                <Button v-if="can.restore" variant="outline" size="sm" @click="act('restore')">
+                <Button
+                    v-if="can.restore"
+                    variant="outline"
+                    size="sm"
+                    @click="act('restore')"
+                >
                     Restore to Active
                 </Button>
                 <Button
@@ -202,20 +235,27 @@ const details = [
 
                 <AlertDialog v-if="can.destroy">
                     <AlertDialogTrigger as-child>
-                        <Button variant="destructive" size="sm">Delete draft</Button>
+                        <Button variant="destructive" size="sm"
+                            >Delete draft</Button
+                        >
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
+                            <AlertDialogTitle
+                                >Delete this draft?</AlertDialogTitle
+                            >
                             <AlertDialogDescription>
-                                Only drafts can be deleted. This one was never activated, so no
-                                verification link of its own was ever able to resolve publicly.
-                                Its audit trail is retained.
+                                Only drafts can be deleted. This one was never
+                                activated, so no verification link of its own
+                                was ever able to resolve publicly. Its audit
+                                trail is retained.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction @click="destroyDraft">Delete draft</AlertDialogAction>
+                            <AlertDialogAction @click="destroyDraft"
+                                >Delete draft</AlertDialogAction
+                            >
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
@@ -226,14 +266,21 @@ const details = [
             <AlertTitle>Verification link — shown once</AlertTitle>
             <AlertDescription class="flex flex-col gap-2">
                 <p>
-                    This is the only time this link will be displayed. Only a hash of its token
-                    is stored, so it cannot be recovered later — regenerating the QR issues a
-                    new one and invalidates this.
+                    This is the only time this link will be displayed. Only a
+                    hash of its token is stored, so it cannot be recovered later
+                    — regenerating the QR issues a new one and invalidates this.
                 </p>
-                <code class="block overflow-x-auto rounded bg-muted p-2 font-mono text-xs">
+                <code
+                    class="block overflow-x-auto rounded bg-muted p-2 font-mono text-xs"
+                >
                     {{ verifyUrl }}
                 </code>
-                <Button variant="outline" size="sm" class="self-start" @click="copyToken">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="self-start"
+                    @click="copyToken"
+                >
                     Copy link
                 </Button>
             </AlertDescription>
@@ -244,9 +291,10 @@ const details = [
                 <DialogHeader>
                     <DialogTitle>Revoke this document</DialogTitle>
                     <DialogDescription>
-                        The document stays publicly resolvable and shows an explicit revoked
-                        notice, so revocation is distinguishable from a link that never existed.
-                        It can be restored later.
+                        The document stays publicly resolvable and shows an
+                        explicit revoked notice, so revocation is
+                        distinguishable from a link that never existed. It can
+                        be restored later.
                     </DialogDescription>
                 </DialogHeader>
                 <div class="grid gap-2">
@@ -263,7 +311,9 @@ const details = [
                     </p>
                 </div>
                 <DialogFooter>
-                    <Button variant="outline" @click="revokeOpen = false">Cancel</Button>
+                    <Button variant="outline" @click="revokeOpen = false"
+                        >Cancel</Button
+                    >
                     <Button
                         variant="destructive"
                         :disabled="revokeReason.trim() === ''"
@@ -279,13 +329,22 @@ const details = [
             <Card class="lg:col-span-2">
                 <CardHeader>
                     <CardTitle>{{ document.subject }}</CardTitle>
-                    <CardDescription>{{ document.series_label ?? document.document_type }}</CardDescription>
+                    <CardDescription>{{
+                        document.series_label ?? document.document_type
+                    }}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                         <div v-for="field in details" :key="field.key">
-                            <dt class="text-xs text-muted-foreground">{{ field.label }}</dt>
-                            <dd :class="['text-sm', field.mono ? 'font-mono' : '']">
+                            <dt class="text-xs text-muted-foreground">
+                                {{ field.label }}
+                            </dt>
+                            <dd
+                                :class="[
+                                    'text-sm',
+                                    field.mono ? 'font-mono' : '',
+                                ]"
+                            >
                                 {{ document[field.key] ?? '—' }}
                             </dd>
                         </div>
@@ -294,12 +353,16 @@ const details = [
                     <template v-if="document.remarks">
                         <Separator class="my-4" />
                         <dt class="text-xs text-muted-foreground">Remarks</dt>
-                        <dd class="text-sm whitespace-pre-line">{{ document.remarks }}</dd>
+                        <dd class="text-sm whitespace-pre-line">
+                            {{ document.remarks }}
+                        </dd>
                     </template>
 
                     <template v-if="document.revoke_reason">
                         <Separator class="my-4" />
-                        <dt class="text-xs text-muted-foreground">Revocation reason</dt>
+                        <dt class="text-xs text-muted-foreground">
+                            Revocation reason
+                        </dt>
                         <dd class="text-sm">{{ document.revoke_reason }}</dd>
                     </template>
 
@@ -308,9 +371,16 @@ const details = [
                         <div class="flex items-center gap-2 text-sm">
                             <Paperclip class="size-4 text-muted-foreground" />
                             <span>{{ document.file_original_name }}</span>
-                            <span class="text-muted-foreground">({{ formatBytes(document.file_size) }})</span>
+                            <span class="text-muted-foreground"
+                                >({{ formatBytes(document.file_size) }})</span
+                            >
                             <Button variant="outline" size="sm" as-child>
-                                <a :href="documents.file(document.id).url" target="_blank" rel="noopener">Open file</a>
+                                <a
+                                    :href="documents.file(document.id).url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Open file</a
+                                >
                             </Button>
                         </div>
                     </template>
@@ -326,7 +396,8 @@ const details = [
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="text-sm text-muted-foreground">
-                        Last verified {{ formatDateTime(verificationStats.last_verified_at) }}
+                        Last verified
+                        {{ formatDateTime(verificationStats.last_verified_at) }}
                     </CardContent>
                 </Card>
 
@@ -342,20 +413,32 @@ const details = [
                         />
                         <AlertDialog>
                             <AlertDialogTrigger as-child>
-                                <Button variant="outline" size="sm" class="mt-4 w-full">Replace QR code</Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    class="mt-4 w-full"
+                                    >Replace QR code</Button
+                                >
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
-                                    <AlertDialogTitle>Replace this QR code?</AlertDialogTitle>
+                                    <AlertDialogTitle
+                                        >Replace this QR code?</AlertDialogTitle
+                                    >
                                     <AlertDialogDescription>
-                                        Every printed copy of the current QR code, and its link, will
-                                        stop working. Do this only if the current one was lost or
-                                        misused.
+                                        Every printed copy of the current QR
+                                        code, and its link, will stop working.
+                                        Do this only if the current one was lost
+                                        or misused.
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction @click="replaceQr">Replace QR code</AlertDialogAction>
+                                    <AlertDialogCancel
+                                        >Cancel</AlertDialogCancel
+                                    >
+                                    <AlertDialogAction @click="replaceQr"
+                                        >Replace QR code</AlertDialogAction
+                                    >
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
@@ -384,19 +467,32 @@ const details = [
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            <TableEmpty v-if="auditLog.length === 0" :colspan="5">
+                            <TableEmpty
+                                v-if="auditLog.length === 0"
+                                :colspan="5"
+                            >
                                 No audit entries.
                             </TableEmpty>
                             <TableRow v-for="entry in auditLog" :key="entry.id">
-                                <TableCell class="whitespace-nowrap text-muted-foreground">
+                                <TableCell
+                                    class="whitespace-nowrap text-muted-foreground"
+                                >
                                     {{ formatDateTime(entry.created_at) }}
                                 </TableCell>
-                                <TableCell class="font-mono text-xs">{{ entry.action }}</TableCell>
-                                <TableCell>{{ entry.actor ?? 'public' }}</TableCell>
-                                <TableCell class="max-w-sm text-muted-foreground">
+                                <TableCell class="font-mono text-xs">{{
+                                    entry.action
+                                }}</TableCell>
+                                <TableCell>{{
+                                    entry.actor ?? 'public'
+                                }}</TableCell>
+                                <TableCell
+                                    class="max-w-sm text-muted-foreground"
+                                >
                                     {{ entry.detail ?? '—' }}
                                 </TableCell>
-                                <TableCell class="font-mono text-xs text-muted-foreground">
+                                <TableCell
+                                    class="font-mono text-xs text-muted-foreground"
+                                >
                                     {{ entry.ip_address ?? '—' }}
                                 </TableCell>
                             </TableRow>

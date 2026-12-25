@@ -21,9 +21,7 @@ class AttendanceService
     /** shortcut: day1..5_status are all there is, so day 6 onward is not recorded; add a table if a training runs longer. */
     private const MAX_DAYS = 5;
 
-    public function __construct(private readonly ParticipantService $participants)
-    {
-    }
+    public function __construct(private readonly ParticipantService $participants) {}
 
     public function applies(Participant $participant, ?Training $training): bool
     {

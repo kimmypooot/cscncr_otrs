@@ -8,7 +8,10 @@ defineProps<{ register: RegisterEntry[] }>();
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }, { title: 'CSC NCR Offered Trainings', href: offered() }],
+        breadcrumbs: [
+            { title: 'Dashboard', href: dashboard() },
+            { title: 'CSC NCR Offered Trainings', href: offered() },
+        ],
     },
 });
 </script>
@@ -17,7 +20,9 @@ defineOptions({
     <Head title="CSC NCR Offered Trainings" />
 
     <div class="flex flex-1 flex-col gap-4 p-4">
-        <h1 class="text-xl font-semibold tracking-tight">CSC NCR Offered Trainings</h1>
+        <h1 class="text-xl font-semibold tracking-tight">
+            CSC NCR Offered Trainings
+        </h1>
         <div class="text-ink"><TrainingRegister :entries="register" /></div>
     </div>
 </template>

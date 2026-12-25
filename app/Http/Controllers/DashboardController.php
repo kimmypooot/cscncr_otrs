@@ -29,9 +29,7 @@ class DashboardController extends Controller
     /** A backup older than this is raised as something to act on. */
     private const BACKUP_STALE_DAYS = 7;
 
-    public function __construct(private readonly TrainingService $trainings)
-    {
-    }
+    public function __construct(private readonly TrainingService $trainings) {}
 
     public function index(Request $request, DatabaseBackupService $backups): Response
     {
@@ -71,7 +69,7 @@ class DashboardController extends Controller
      * Matched on name AND dates: 90 programmes share 71 names, so matching on
      * the name alone shows every run the combined count of all of them.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, covariant array<string, mixed>>
      */
     private function programmes(?StaffUser $user, CarbonImmutable $today): Collection
     {
@@ -186,6 +184,6 @@ class DashboardController extends Controller
 
     private function dates(?string $start, ?string $end): string
     {
-        return (new Training())->forceFill(['start_date' => $start, 'end_date' => $end])->dateRange();
+        return (new Training)->forceFill(['start_date' => $start, 'end_date' => $end])->dateRange();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
@@ -31,6 +32,25 @@ use Illuminate\Support\Facades\Schema;
  *
  * `fee` is a VARCHAR holding values like "3,200" (and sometimes blank), not a
  * decimal. Treat it as display text; do not cast or arithmetic on it.
+ *
+ * @property int $id
+ * @property string $name
+ * @property CarbonImmutable|null $start_date
+ * @property CarbonImmutable|null $end_date
+ * @property string $link
+ * @property CarbonImmutable|null $deadline
+ * @property string $location
+ * @property string $fee
+ * @property string $mode
+ * @property string $special_event
+ * @property string $status_trng
+ * @property string $target
+ * @property string $level
+ * @property int|null $slots
+ * @property string $description
+ * @property string $status
+ * @property bool $allow_late_registration
+ * @property string $pillar
  */
 class Training extends Model
 {
@@ -58,11 +78,14 @@ class Training extends Model
 
     /** The two values of `status`, the publish gate. */
     public const STATUS_PUBLISHED   = 'Active';
+
     public const STATUS_UNPUBLISHED = 'Inactive';
 
     /** Values of `status_trng`, in cycle order. */
     public const CYCLE_ONGOING_REGISTRATION = 'Ongoing Registration';
+
     public const CYCLE_ACCEPTING_PAYMENTS   = 'Accepting Payments';
+
     public const CYCLE_COMPLETED            = 'Completed';
 
     /**
@@ -76,6 +99,7 @@ class Training extends Model
      * legacy screen gave.
      */
     public const CYCLE_CANCELLED = 'Cancelled';
+
     public const CYCLE_SCHEDULED = 'Scheduled Until Further Notice';
 
     /** The closed vocabulary of `status_trng`, as the HRD form offers it. */
@@ -143,6 +167,9 @@ class Training extends Model
      *
      * Mirrors the legacy filter exactly. Every public query goes through here
      * so there is one place that decides what the public can see.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopePublished(Builder $query): Builder
     {
@@ -156,6 +183,9 @@ class Training extends Model
      * varchar with no constraint, so a stray third value would otherwise show
      * up as "unpublished" and look safe. Anything that is not exactly
      * 'Inactive' is listed by its own stored value instead.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeUnpublished(Builder $query): Builder
     {

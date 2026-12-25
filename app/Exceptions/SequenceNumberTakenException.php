@@ -16,6 +16,4 @@ use RuntimeException;
  * The uniq_series constraint remains the real guarantee; this is the friendly
  * path for the overwhelmingly common case where no race is involved.
  */
-class SequenceNumberTakenException extends RuntimeException
-{
-}
+class SequenceNumberTakenException extends RuntimeException {}

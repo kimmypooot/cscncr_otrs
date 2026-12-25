@@ -29,9 +29,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CertificateController extends Controller
 {
-    public function __construct(private readonly CertificateService $certificates)
-    {
-    }
+    public function __construct(private readonly CertificateService $certificates) {}
 
     /**
      * Who on this programme is eligible, and who already has a certificate.

@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Participant;
 use App\Models\Training;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -50,7 +52,7 @@ class CollectionsReportController extends Controller
         $name = 'report-of-collections-' . ($year ?? 'all-years') . ($month ? sprintf('-%02d', $month) : '') . '.csv';
 
         return response()->streamDownload(function () use ($rows, $totals): void {
-            $out = fopen('php://output', 'w');
+            $out = fopen('php://output', 'w') ?: throw new RuntimeException('The download could not be opened.');
             fwrite($out, "\xEF\xBB\xBF"); // Excel reads the file as ANSI without it.
             $put = fn (array $line) => fputcsv($out, $line, escape: '');
             $money = fn (float $amount) => number_format($amount, 2, '.', '');
@@ -83,7 +85,7 @@ class CollectionsReportController extends Controller
         ];
     }
 
-    /** @return Collection<int, array<string, mixed>> */
+    /** @return Collection<int, covariant array<string, mixed>> */
     private function rows(?int $month, ?int $year): Collection
     {
         $count = 'SUM(CASE WHEN p.status = ? THEN 1 ELSE 0 END)';
@@ -130,7 +132,10 @@ class CollectionsReportController extends Controller
             });
     }
 
-    /** @return array{pending:int, pendingAmount:float, paid:int, paidAmount:float} */
+    /**
+     * @param  Collection<int, covariant array<string, mixed>>  $rows
+     * @return array{pending:int, pendingAmount:float, paid:int, paidAmount:float}
+     */
     private function totals(Collection $rows): array
     {
         return [
@@ -148,7 +153,7 @@ class CollectionsReportController extends Controller
             return 'N/A';
         }
 
-        $format = fn (string $date) => date('m/d/Y', strtotime($date));
+        $format = fn (string $date) => CarbonImmutable::parse($date)->format('m/d/Y');
 
         return $start === $end ? $format($start) : $format($start) . ' - ' . $format($end);
     }

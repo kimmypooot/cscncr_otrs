@@ -40,9 +40,7 @@ use Inertia\Response;
  */
 class DocumentSubmissionController extends Controller
 {
-    public function __construct(private readonly DocumentSubmissionService $submissions)
-    {
-    }
+    public function __construct(private readonly DocumentSubmissionService $submissions) {}
 
     /** The form. Both workflows live on one page, as they do in the legacy app. */
     public function create(): Response

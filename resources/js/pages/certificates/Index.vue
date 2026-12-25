@@ -4,12 +4,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import DataPagination from '@/components/DataPagination.vue';
@@ -77,7 +72,11 @@ const props = defineProps<{
  * `participant` is not a form field, but the server returns errors keyed to it
  * (an ineligible or out-of-office participant), so the error bag must admit it.
  */
-type CertificateForm = { hours: string; hour_type: string; participant?: string };
+type CertificateForm = {
+    hours: string;
+    hour_type: string;
+    participant?: string;
+};
 
 const form = useForm<CertificateForm>({
     hours: '',
@@ -157,7 +156,10 @@ defineOptions({
                         class="w-32"
                         placeholder="24"
                     />
-                    <p v-if="form.errors.hours" class="text-sm text-destructive">
+                    <p
+                        v-if="form.errors.hours"
+                        class="text-sm text-destructive"
+                    >
                         {{ form.errors.hours }}
                     </p>
                 </div>
@@ -187,7 +189,9 @@ defineOptions({
                 </div>
 
                 <Button
-                    :disabled="form.processing || participants.data.length === 0"
+                    :disabled="
+                        form.processing || participants.data.length === 0
+                    "
                     @click="issueAll"
                 >
                     Issue to everyone without one
@@ -266,7 +270,11 @@ defineOptions({
                                     :disabled="form.processing"
                                     @click="issueOne(row.id)"
                                 >
-                                    {{ row.hasCertificate ? 'Re-issue' : 'Issue' }}
+                                    {{
+                                        row.hasCertificate
+                                            ? 'Re-issue'
+                                            : 'Issue'
+                                    }}
                                 </Button>
                             </TableCell>
                         </TableRow>

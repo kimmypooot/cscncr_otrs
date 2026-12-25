@@ -1,3 +1,8 @@
 {
-    "preset": "laravel"
+    "preset": "laravel",
+    "exclude": ["third_party"],
+    "rules": {
+        "binary_operator_spaces": false,
+        "concat_space": { "spacing": "one" }
+    }
 }

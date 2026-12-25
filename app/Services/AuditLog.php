@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -60,7 +61,7 @@ final class AuditLog
      *                          'PAYMENT_STATUS_CHANGED', 'PARTICIPANT_DELETED'.
      * @param  string|null  $entityType  'participant', 'user', 'training', …
      * @param  array<string,mixed>|null  $before  State before the change.
-     * @param  array<string,mixed>|null  $after   State after the change.
+     * @param  array<string,mixed>|null  $after  State after the change.
      * @param  string|null  $actor  Defaults to the signed-in user.
      */
     public static function record(
@@ -82,7 +83,7 @@ final class AuditLog
             'before_json' => self::encode($before),
             'after_json'  => self::encode($after),
             'ip_address'  => self::clientIp(),
-            'user_agent'  => mb_substr((string) request()?->userAgent(), 0, 255),
+            'user_agent'  => mb_substr((string) request()->userAgent(), 0, 255),
         ];
 
         try {
@@ -135,7 +136,7 @@ final class AuditLog
             }
         }
 
-        if ($changedBefore === [] && $changedAfter === []) {
+        if ($changedAfter === []) {
             return;
         }
 
@@ -166,7 +167,7 @@ final class AuditLog
      * deliberately shares the caller's connection, and the rollback-survival
      * property is only genuinely exercised against MySQL.
      */
-    private static function connection(): \Illuminate\Database\Connection
+    private static function connection(): Connection
     {
         $default = (string) config('database.default');
 
@@ -199,7 +200,7 @@ final class AuditLog
 
     private static function currentActor(): string
     {
-        $user = request()?->user();
+        $user = request()->user();
 
         if ($user === null) {
             return 'anonymous';
@@ -211,7 +212,7 @@ final class AuditLog
     /** "admin/hrd", "user/doh" — matching the legacy role/type pairing. */
     private static function currentActorRole(): ?string
     {
-        $user = request()?->user();
+        $user = request()->user();
 
         if ($user === null || ($user->role ?? null) === null) {
             return null;
@@ -222,7 +223,7 @@ final class AuditLog
 
     private static function clientIp(): ?string
     {
-        $ip = request()?->ip();
+        $ip = request()->ip();
 
         return $ip !== null ? mb_substr($ip, 0, 45) : null;
     }

@@ -9,6 +9,7 @@ use App\Models\StaffUser;
 use App\Services\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
@@ -153,7 +154,7 @@ final class HrdOfficeToolsTest extends TestCase
 
     // -------------------------------------------------------------- passwords
 
-    private function setPassword(StaffUser $by, StaffUser $for, string $password = self::NEW): \Illuminate\Testing\TestResponse
+    private function setPassword(StaffUser $by, StaffUser $for, string $password = self::NEW): TestResponse
     {
         return $this->actingAs($by)->put("staff-passwords/{$for->id}", [
             'password' => $password, 'password_confirmation' => $password,

@@ -10,4 +10,8 @@ parameters:
         - database/
         - routes/
 
+    scanFiles:
+        - third_party/fpdf/fpdf.php
+        - third_party/phpqrcode/phpqrcode.php
+
     level: 7

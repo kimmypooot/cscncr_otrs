@@ -9,7 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { downloadCsv } from '@/lib/csv';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -29,7 +35,15 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import StatCard from '@/components/StatCard.vue';
-import { FileText, Paperclip, Plus, QrCode, Search, ShieldCheck, ShieldX } from '@lucide/vue';
+import {
+    FileText,
+    Paperclip,
+    Plus,
+    QrCode,
+    Search,
+    ShieldCheck,
+    ShieldX,
+} from '@lucide/vue';
 
 interface DocumentRow {
     id: number;
@@ -57,7 +71,9 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Document Management', href: documentRoutes.index() }],
+        breadcrumbs: [
+            { title: 'Document Management', href: documentRoutes.index() },
+        ],
     },
 });
 
@@ -86,10 +102,16 @@ const filtered = computed(() => {
     const term = search.value.trim().toLowerCase();
 
     return props.documents.filter((doc) => {
-        if (activeTab.value !== 'ALL' && doc.effective_status !== activeTab.value) {
+        if (
+            activeTab.value !== 'ALL' &&
+            doc.effective_status !== activeTab.value
+        ) {
             return false;
         }
-        if (typeFilter.value !== 'ALL' && doc.document_type !== typeFilter.value) {
+        if (
+            typeFilter.value !== 'ALL' &&
+            doc.document_type !== typeFilter.value
+        ) {
             return false;
         }
         if (fileFilter.value === 'WITH' && !doc.has_file) return false;
@@ -118,7 +140,17 @@ const formatDate = (value: string | null) =>
  */
 const exportCsv = () =>
     downloadCsv(`documents-${new Date().toISOString().slice(0, 10)}.csv`, [
-        ['Verification Code', 'Series Number', 'Document Type', 'To / For', 'Subject', 'Date Issued', 'Status', 'Has File', 'External Submission'],
+        [
+            'Verification Code',
+            'Series Number',
+            'Document Type',
+            'To / For',
+            'Subject',
+            'Date Issued',
+            'Status',
+            'Has File',
+            'External Submission',
+        ],
         ...filtered.value.map((d) => [
             d.document_code,
             d.series_label,
@@ -138,16 +170,36 @@ const exportCsv = () =>
 
     <div class="flex h-full flex-1 flex-col gap-4 p-4">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Total Documents" :value="stats.total_documents" :icon="FileText" />
-            <StatCard label="Verified Today" :value="stats.verifications_today" :icon="ShieldCheck" tone="success" />
-            <StatCard label="Total Verifications" :value="stats.total_verifications" :icon="QrCode" />
-            <StatCard label="Invalid Attempts Today" :value="stats.invalid_attempts_today" :icon="ShieldX" tone="danger" />
+            <StatCard
+                label="Total Documents"
+                :value="stats.total_documents"
+                :icon="FileText"
+            />
+            <StatCard
+                label="Verified Today"
+                :value="stats.verifications_today"
+                :icon="ShieldCheck"
+                tone="success"
+            />
+            <StatCard
+                label="Total Verifications"
+                :value="stats.total_verifications"
+                :icon="QrCode"
+            />
+            <StatCard
+                label="Invalid Attempts Today"
+                :value="stats.invalid_attempts_today"
+                :icon="ShieldX"
+                tone="danger"
+            />
         </div>
 
         <Card>
             <CardHeader class="flex flex-row items-start justify-between gap-4">
                 <div>
-                    <CardTitle>Outgoing Document Control Log — CSC NCR HRD</CardTitle>
+                    <CardTitle
+                        >Outgoing Document Control Log — CSC NCR HRD</CardTitle
+                    >
                     <CardDescription>
                         Each document type has its own numbering series.
                     </CardDescription>
@@ -165,22 +217,34 @@ const exportCsv = () =>
                     <TabsList>
                         <TabsTrigger value="ALL">
                             All
-                            <Badge variant="secondary" class="ml-2 tabular-nums">{{ tabCounts.ALL }}</Badge>
+                            <Badge
+                                variant="secondary"
+                                class="ml-2 tabular-nums"
+                                >{{ tabCounts.ALL }}</Badge
+                            >
                         </TabsTrigger>
                         <TabsTrigger
                             v-for="status in filters.statuses"
                             :key="status"
                             :value="status"
                         >
-                            {{ status.charAt(0) + status.slice(1).toLowerCase() }}
-                            <Badge variant="secondary" class="ml-2 tabular-nums">{{ tabCounts[status] }}</Badge>
+                            {{
+                                status.charAt(0) + status.slice(1).toLowerCase()
+                            }}
+                            <Badge
+                                variant="secondary"
+                                class="ml-2 tabular-nums"
+                                >{{ tabCounts[status] }}</Badge
+                            >
                         </TabsTrigger>
                     </TabsList>
                 </Tabs>
 
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <div class="relative flex-1">
-                        <Search class="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search
+                            class="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
                         <Input
                             v-model="search"
                             placeholder="Search code, series number, subject or recipient…"
@@ -215,7 +279,9 @@ const exportCsv = () =>
                         </SelectContent>
                     </Select>
 
-                    <Button variant="outline" @click="exportCsv">Export CSV</Button>
+                    <Button variant="outline" @click="exportCsv"
+                        >Export CSV</Button
+                    >
                 </div>
 
                 <div class="overflow-x-auto rounded-md border">
@@ -227,11 +293,16 @@ const exportCsv = () =>
                                 <TableHead>To / For</TableHead>
                                 <TableHead>Date</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead class="text-right">Verification Code</TableHead>
+                                <TableHead class="text-right"
+                                    >Verification Code</TableHead
+                                >
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            <TableEmpty v-if="filtered.length === 0" :colspan="6">
+                            <TableEmpty
+                                v-if="filtered.length === 0"
+                                :colspan="6"
+                            >
                                 No documents match these filters.
                             </TableEmpty>
                             <TableRow
@@ -239,12 +310,24 @@ const exportCsv = () =>
                                 :key="doc.id"
                                 class="cursor-pointer"
                             >
-                                <TableCell class="font-medium whitespace-nowrap">
-                                    <Link :href="documentRoutes.show(doc.id)" class="hover:underline">
-                                        {{ doc.series_label ?? doc.document_type }}
+                                <TableCell
+                                    class="font-medium whitespace-nowrap"
+                                >
+                                    <Link
+                                        :href="documentRoutes.show(doc.id)"
+                                        class="hover:underline"
+                                    >
+                                        {{
+                                            doc.series_label ??
+                                            doc.document_type
+                                        }}
                                     </Link>
                                     <div class="mt-1 flex items-center gap-1">
-                                        <Badge v-if="doc.is_external" variant="outline" class="text-xs">
+                                        <Badge
+                                            v-if="doc.is_external"
+                                            variant="outline"
+                                            class="text-xs"
+                                        >
                                             External submission
                                         </Badge>
                                         <Paperclip
@@ -259,15 +342,28 @@ const exportCsv = () =>
                                         />
                                     </div>
                                 </TableCell>
-                                <TableCell class="max-w-md">{{ doc.subject }}</TableCell>
-                                <TableCell class="max-w-xs text-muted-foreground">{{ doc.to_for }}</TableCell>
-                                <TableCell class="whitespace-nowrap">{{ formatDate(doc.date_issued) }}</TableCell>
+                                <TableCell class="max-w-md">{{
+                                    doc.subject
+                                }}</TableCell>
+                                <TableCell
+                                    class="max-w-xs text-muted-foreground"
+                                    >{{ doc.to_for }}</TableCell
+                                >
+                                <TableCell class="whitespace-nowrap">{{
+                                    formatDate(doc.date_issued)
+                                }}</TableCell>
                                 <TableCell>
-                                    <Badge :variant="statusVariant(doc.effective_status)">
+                                    <Badge
+                                        :variant="
+                                            statusVariant(doc.effective_status)
+                                        "
+                                    >
                                         {{ doc.effective_status }}
                                     </Badge>
                                 </TableCell>
-                                <TableCell class="text-right font-mono text-xs text-muted-foreground">
+                                <TableCell
+                                    class="text-right font-mono text-xs text-muted-foreground"
+                                >
                                     {{ doc.document_code ?? '—' }}
                                 </TableCell>
                             </TableRow>
@@ -276,7 +372,8 @@ const exportCsv = () =>
                 </div>
 
                 <p class="text-sm text-muted-foreground">
-                    Showing {{ filtered.length }} of {{ documents.length }} documents.
+                    Showing {{ filtered.length }} of
+                    {{ documents.length }} documents.
                 </p>
             </CardContent>
         </Card>

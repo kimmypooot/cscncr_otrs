@@ -3,7 +3,13 @@ import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import documents from '@/routes/documents';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -39,7 +45,9 @@ const isEdit = computed(() => props.document !== null);
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Document Management', href: documents.index() }],
+        breadcrumbs: [
+            { title: 'Document Management', href: documents.index() },
+        ],
     },
 });
 
@@ -47,7 +55,8 @@ const form = useForm({
     document_type: props.document?.document_type ?? props.documentTypes[0],
     to_for: props.document?.to_for ?? '',
     subject: props.document?.subject ?? '',
-    date_issued: props.document?.date_issued ?? new Date().toISOString().slice(0, 10),
+    date_issued:
+        props.document?.date_issued ?? new Date().toISOString().slice(0, 10),
     remarks: props.document?.remarks ?? '',
     sequence_no: props.document?.sequence_no?.toString() ?? '',
     status: props.document?.status ?? 'ACTIVE',
@@ -80,7 +89,9 @@ const setToday = () => {
 
 const submit = () => {
     if (isEdit.value) {
-        form.put(documents.update(props.document!.id).url, { preserveScroll: true });
+        form.put(documents.update(props.document!.id).url, {
+            preserveScroll: true,
+        });
     } else {
         form.post(documents.store().url, { preserveScroll: true });
     }
@@ -100,15 +111,18 @@ const submit = () => {
 
         <Card class="max-w-3xl">
             <CardHeader>
-                <CardTitle>{{ isEdit ? 'Edit Document' : 'New Document' }}</CardTitle>
+                <CardTitle>{{
+                    isEdit ? 'Edit Document' : 'New Document'
+                }}</CardTitle>
                 <CardDescription>
                     <template v-if="isEdit">
-                        Document type and date are locked — together they determine the
-                        numbering series.
+                        Document type and date are locked — together they
+                        determine the numbering series.
                     </template>
                     <template v-else>
-                        A verification token and QR code are generated automatically on save.
-                        The token is shown once and cannot be retrieved again.
+                        A verification token and QR code are generated
+                        automatically on save. The token is shown once and
+                        cannot be retrieved again.
                     </template>
                 </CardDescription>
             </CardHeader>
@@ -118,19 +132,29 @@ const submit = () => {
                     <div class="grid gap-2">
                         <Label for="document_type">
                             Document Type
-                            <Lock v-if="isEdit" class="ml-1 inline size-3 text-muted-foreground" />
+                            <Lock
+                                v-if="isEdit"
+                                class="ml-1 inline size-3 text-muted-foreground"
+                            />
                         </Label>
                         <Select v-model="form.document_type" :disabled="isEdit">
                             <SelectTrigger id="document_type">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem v-for="type in documentTypes" :key="type" :value="type">
+                                <SelectItem
+                                    v-for="type in documentTypes"
+                                    :key="type"
+                                    :value="type"
+                                >
                                     {{ type }}
                                 </SelectItem>
                             </SelectContent>
                         </Select>
-                        <p v-if="form.errors.document_type" class="text-sm text-destructive">
+                        <p
+                            v-if="form.errors.document_type"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.document_type }}
                         </p>
                     </div>
@@ -139,7 +163,10 @@ const submit = () => {
                         <div class="grid gap-2">
                             <Label for="date_issued">
                                 Date
-                                <Lock v-if="isEdit" class="ml-1 inline size-3 text-muted-foreground" />
+                                <Lock
+                                    v-if="isEdit"
+                                    class="ml-1 inline size-3 text-muted-foreground"
+                                />
                             </Label>
                             <div class="flex gap-2">
                                 <Input
@@ -157,7 +184,10 @@ const submit = () => {
                                     Today
                                 </Button>
                             </div>
-                            <p v-if="form.errors.date_issued" class="text-sm text-destructive">
+                            <p
+                                v-if="form.errors.date_issued"
+                                class="text-sm text-destructive"
+                            >
                                 {{ form.errors.date_issued }}
                             </p>
                         </div>
@@ -177,13 +207,18 @@ const submit = () => {
                             />
                             <p class="text-xs text-muted-foreground">
                                 <template v-if="isEdit">
-                                    Changing this is recorded separately in the audit trail.
+                                    Changing this is recorded separately in the
+                                    audit trail.
                                 </template>
                                 <template v-else>
-                                    Leave blank to assign the next number automatically.
+                                    Leave blank to assign the next number
+                                    automatically.
                                 </template>
                             </p>
-                            <p v-if="form.errors.sequence_no" class="text-sm text-destructive">
+                            <p
+                                v-if="form.errors.sequence_no"
+                                class="text-sm text-destructive"
+                            >
                                 {{ form.errors.sequence_no }}
                             </p>
                         </div>
@@ -191,27 +226,48 @@ const submit = () => {
 
                     <div class="grid gap-2">
                         <Label for="to_for">To / For</Label>
-                        <Input id="to_for" v-model="form.to_for" maxlength="255" />
-                        <p v-if="form.errors.to_for" class="text-sm text-destructive">
+                        <Input
+                            id="to_for"
+                            v-model="form.to_for"
+                            maxlength="255"
+                        />
+                        <p
+                            v-if="form.errors.to_for"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.to_for }}
                         </p>
                     </div>
 
                     <div class="grid gap-2">
                         <Label for="subject">Subject</Label>
-                        <Input id="subject" v-model="form.subject" maxlength="255" />
-                        <p v-if="form.errors.subject" class="text-sm text-destructive">
+                        <Input
+                            id="subject"
+                            v-model="form.subject"
+                            maxlength="255"
+                        />
+                        <p
+                            v-if="form.errors.subject"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.subject }}
                         </p>
                     </div>
 
                     <div class="grid gap-2">
                         <Label for="remarks">Remarks (internal only)</Label>
-                        <Textarea id="remarks" v-model="form.remarks" rows="3" />
+                        <Textarea
+                            id="remarks"
+                            v-model="form.remarks"
+                            rows="3"
+                        />
                         <p class="text-xs text-muted-foreground">
                             Never shown on the public verification page.
                         </p>
-                        <p v-if="form.errors.remarks" class="text-sm text-destructive">
+                        <p
+                            v-if="form.errors.remarks"
+                            class="text-sm text-destructive"
+                        >
                             {{ form.errors.remarks }}
                         </p>
                     </div>
@@ -223,17 +279,25 @@ const submit = () => {
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="ACTIVE">Active (issue now)</SelectItem>
-                                <SelectItem value="DRAFT">Draft (not yet publicly verifiable)</SelectItem>
+                                <SelectItem value="ACTIVE"
+                                    >Active (issue now)</SelectItem
+                                >
+                                <SelectItem value="DRAFT"
+                                    >Draft (not yet publicly
+                                    verifiable)</SelectItem
+                                >
                             </SelectContent>
                         </Select>
                         <p class="text-xs text-muted-foreground">
-                            A draft's QR resolves as "not found" until it is activated.
+                            A draft's QR resolves as "not found" until it is
+                            activated.
                         </p>
                     </div>
 
                     <Alert v-if="form.errors.status" variant="destructive">
-                        <AlertDescription>{{ form.errors.status }}</AlertDescription>
+                        <AlertDescription>{{
+                            form.errors.status
+                        }}</AlertDescription>
                     </Alert>
 
                     <div class="flex gap-2">
@@ -241,7 +305,13 @@ const submit = () => {
                             {{ isEdit ? 'Save Changes' : 'Save Document' }}
                         </Button>
                         <Button variant="outline" as-child>
-                            <Link :href="isEdit ? documents.show(document!.id) : documents.index()">
+                            <Link
+                                :href="
+                                    isEdit
+                                        ? documents.show(document!.id)
+                                        : documents.index()
+                                "
+                            >
                                 Cancel
                             </Link>
                         </Button>

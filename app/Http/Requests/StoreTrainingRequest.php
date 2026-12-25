@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
  */
 class StoreTrainingRequest extends TrainingRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

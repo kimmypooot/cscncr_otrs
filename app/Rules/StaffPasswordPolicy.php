@@ -60,9 +60,7 @@ final class StaffPasswordPolicy implements ValidationRule
      *                                 password containing one is trivially
      *                                 guessable by anyone who can see it.
      */
-    public function __construct(private readonly ?string $username = null)
-    {
-    }
+    public function __construct(private readonly ?string $username = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

@@ -54,6 +54,16 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  *
  * Authentication is by USERNAME, not email — matching the legacy login form.
  * See config/fortify.php's 'username' key.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $username
+ * @property string $password
+ * @property string|null $password_changed_at
+ * @property string $email
+ * @property string $fo_rsu
+ * @property string $type
+ * @property string $role
  */
 class StaffUser extends Authenticatable
 {

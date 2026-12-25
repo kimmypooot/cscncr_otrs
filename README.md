@@ -5,17 +5,17 @@ stays live and untouched while this is built.
 
 ## Installed stack
 
-| Layer | Version |
-|---|---|
-| Laravel | 13.49.0 (`laravel/framework ^13.17`) |
-| Inertia | 3.x (`inertiajs/inertia-laravel ^3.0`, `@inertiajs/vue3 ^3.0.0`) |
-| Vue | 3.5.13 |
+| Layer    | Version                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------- |
+| Laravel  | 13.49.0 (`laravel/framework ^13.17`)                                                         |
+| Inertia  | 3.x (`inertiajs/inertia-laravel ^3.0`, `@inertiajs/vue3 ^3.0.0`)                             |
+| Vue      | 3.5.13                                                                                       |
 | Tailwind | 4.1 (`@tailwindcss/vite`, no `tailwind.config.js` — config lives in `resources/css/app.css`) |
-| UI | **shadcn-vue** (`components.json`, style `new-york`, base `neutral`) on `reka-ui ^2.9.8` |
-| Auth | `laravel/fortify ^1.45` — login, register, password reset, 2FA, passkeys |
-| Routing | `laravel/wayfinder` — typed route helpers generated for the frontend |
-| Build | `vite-plus` 8.3 (`@voidzero-dev/vite-plus-core`) |
-| Database | MariaDB 12.3.4 — `$DB_DATABASE`, shared with the legacy app (see below) |
+| UI       | **shadcn-vue** (`components.json`, style `new-york`, base `neutral`) on `reka-ui ^2.9.8`     |
+| Auth     | `laravel/fortify ^1.45` — login, register, password reset, 2FA, passkeys                     |
+| Routing  | `laravel/wayfinder` — typed route helpers generated for the frontend                         |
+| Build    | `vite-plus` 8.3 (`@voidzero-dev/vite-plus-core`)                                             |
+| Database | MariaDB 12.3.4 — `$DB_DATABASE`, shared with the legacy app (see below)                      |
 
 Scaffolded from `laravel/vue-starter-kit` **main branch**, not the Packagist tag. The published
 tag `v1.0.2` is badly stale (Tailwind 3, `radix-vue` 1.x, Inertia 2.0-beta, Vite 6); Laravel
@@ -75,23 +75,23 @@ is the point of the strangler-fig approach, and it is also why the rules in
 `app/Services/DocumentService.php` must stay identical to the legacy
 `../DocumentService.php` for as long as both are serving.
 
-| Piece | File | State |
-|---|---|---|
-| Document model | `app/Models/HrdDocument.php` | done |
-| Audit log model | `app/Models/HrdDocumentAuditLog.php` | done |
-| Shared rules | `app/Services/DocumentService.php` | done |
-| HRD repository list | `documents/Index.vue` + `DocumentController@index` | done |
-| HRD details + audit trail | `documents/Show.vue` + `DocumentController@show` | done |
-| Public verification | `verify/Show.vue`, `verify/NotFound.vue`, `VerificationController` | done |
-| Create / edit | `documents/Form.vue` + `DocumentController@create,store,edit,update` | done |
-| Lifecycle transitions | `DocumentLifecycleController` | done |
-| QR generation | `app/Services/QrCodeService.php` | done |
-| Soft delete (DRAFT only) | `DocumentLifecycleController@destroy` | done |
-| QR regeneration (token rotation) | `DocumentController@regenerateQr` | done |
-| File download (HRD only) | `DocumentController@file` | done |
-| File upload / removal by HRD | — | legacy only |
-| External submission intake (`dokumento.php`) | — | legacy only |
-| Duplicate-from-existing | — | legacy only |
+| Piece                                        | File                                                                 | State       |
+| -------------------------------------------- | -------------------------------------------------------------------- | ----------- |
+| Document model                               | `app/Models/HrdDocument.php`                                         | done        |
+| Audit log model                              | `app/Models/HrdDocumentAuditLog.php`                                 | done        |
+| Shared rules                                 | `app/Services/DocumentService.php`                                   | done        |
+| HRD repository list                          | `documents/Index.vue` + `DocumentController@index`                   | done        |
+| HRD details + audit trail                    | `documents/Show.vue` + `DocumentController@show`                     | done        |
+| Public verification                          | `verify/Show.vue`, `verify/NotFound.vue`, `VerificationController`   | done        |
+| Create / edit                                | `documents/Form.vue` + `DocumentController@create,store,edit,update` | done        |
+| Lifecycle transitions                        | `DocumentLifecycleController`                                        | done        |
+| QR generation                                | `app/Services/QrCodeService.php`                                     | done        |
+| Soft delete (DRAFT only)                     | `DocumentLifecycleController@destroy`                                | done        |
+| QR regeneration (token rotation)             | `DocumentController@regenerateQr`                                    | done        |
+| File download (HRD only)                     | `DocumentController@file`                                            | done        |
+| File upload / removal by HRD                 | —                                                                    | legacy only |
+| External submission intake (`dokumento.php`) | —                                                                    | legacy only |
+| Duplicate-from-existing                      | —                                                                    | legacy only |
 
 ### Things that must not be "tidied"
 
@@ -210,13 +210,13 @@ files are nominally URL-addressable. Two `.htaccess` files contain that:
 
 Verified over HTTP on 2026-12-22:
 
-| URL | Expected | Actual |
-|---|---|---|
-| `/otrs_v2/public/`, `/login`, `/register` | served | 200 |
-| `/otrs_v2/.env` | denied | 403 |
-| `/otrs_v2/vendor/autoload.php` | denied | 403 |
-| `/otrs_v2/composer.json` | denied | 403 |
-| `/otrs_v2/storage/logs` | denied | 403 |
+| URL                                       | Expected | Actual |
+| ----------------------------------------- | -------- | ------ |
+| `/otrs_v2/public/`, `/login`, `/register` | served   | 200    |
+| `/otrs_v2/.env`                           | denied   | 403    |
+| `/otrs_v2/vendor/autoload.php`            | denied   | 403    |
+| `/otrs_v2/composer.json`                  | denied   | 403    |
+| `/otrs_v2/storage/logs`                   | denied   | 403    |
 
 Re-run that check after any `.htaccess` change.
 

@@ -2,7 +2,13 @@
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Archive, BadgeCheck, Ban } from '@lucide/vue';
@@ -89,7 +95,10 @@ const formatDate = (value: string | null) =>
         : '—';
 
 const fields = computed(() => [
-    { label: 'Series number', value: props.document.series_label ?? props.document.document_type },
+    {
+        label: 'Series number',
+        value: props.document.series_label ?? props.document.document_type,
+    },
     { label: 'Document type', value: props.document.document_type },
     { label: 'Subject', value: props.document.subject },
     { label: 'To / For', value: props.document.to_for },
@@ -103,7 +112,9 @@ const fields = computed(() => [
     <div class="flex min-h-screen flex-col items-center bg-muted/40 px-4 py-10">
         <div class="w-full max-w-xl">
             <div class="mb-6 text-center">
-                <p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+                <p
+                    class="text-sm font-medium tracking-wide text-muted-foreground uppercase"
+                >
                     Civil Service Commission
                 </p>
                 <p class="text-sm text-muted-foreground">
@@ -113,26 +124,37 @@ const fields = computed(() => [
 
             <Card>
                 <CardHeader class="items-center text-center">
-                    <component :is="presentation.icon" :class="['mx-auto size-12', presentation.tone]" />
+                    <component
+                        :is="presentation.icon"
+                        :class="['mx-auto size-12', presentation.tone]"
+                    />
                     <CardTitle class="mt-2">{{ presentation.title }}</CardTitle>
-                    <CardDescription>{{ presentation.description }}</CardDescription>
+                    <CardDescription>{{
+                        presentation.description
+                    }}</CardDescription>
                 </CardHeader>
 
                 <CardContent class="flex flex-col gap-4">
                     <Alert v-if="presentation.alert" variant="destructive">
                         <AlertTitle>Revoked</AlertTitle>
-                        <AlertDescription>{{ presentation.alert }}</AlertDescription>
+                        <AlertDescription>{{
+                            presentation.alert
+                        }}</AlertDescription>
                     </Alert>
 
                     <div class="flex justify-center">
-                        <Badge :variant="presentation.badge">{{ document.status }}</Badge>
+                        <Badge :variant="presentation.badge">{{
+                            document.status
+                        }}</Badge>
                     </div>
 
                     <Separator />
 
                     <dl class="flex flex-col gap-3">
                         <div v-for="field in fields" :key="field.label">
-                            <dt class="text-xs text-muted-foreground">{{ field.label }}</dt>
+                            <dt class="text-xs text-muted-foreground">
+                                {{ field.label }}
+                            </dt>
                             <dd class="text-sm">{{ field.value }}</dd>
                         </div>
                     </dl>
@@ -140,19 +162,24 @@ const fields = computed(() => [
                     <Separator />
 
                     <div class="text-center">
-                        <dt class="text-xs text-muted-foreground">Verification code</dt>
-                        <dd class="font-mono text-sm">{{ document.document_code ?? '—' }}</dd>
+                        <dt class="text-xs text-muted-foreground">
+                            Verification code
+                        </dt>
+                        <dd class="font-mono text-sm">
+                            {{ document.document_code ?? '—' }}
+                        </dd>
                     </div>
 
                     <p class="text-center text-xs text-muted-foreground">
-                        Issued by {{ document.issuing_unit }}, {{ document.issuing_office }}.
+                        Issued by {{ document.issuing_unit }},
+                        {{ document.issuing_office }}.
                     </p>
                 </CardContent>
             </Card>
 
             <p class="mt-6 text-center text-xs text-muted-foreground">
-                This page confirms only that the record exists and its current status.
-                It does not provide the document's contents or file.
+                This page confirms only that the record exists and its current
+                status. It does not provide the document's contents or file.
             </p>
         </div>
     </div>

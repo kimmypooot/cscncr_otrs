@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\StaffUser;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,7 +40,7 @@ class EnsureHrdAdmin
             return $next($request);
         }
 
-        abort_unless($user instanceof StaffUser && $user->isHrdAdmin(), 403);
+        abort_unless($user->isHrdAdmin(), 403);
 
         return $next($request);
     }

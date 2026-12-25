@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * An entry on the HRD calendar (`hrd_calendar`, shared with the legacy app).
  * There is no type column: the legacy stores the type AS its colour.
+ *
+ * @property int $id
+ * @property string $title
+ * @property CarbonImmutable $start
+ * @property CarbonImmutable $end
+ * @property string|null $color
  */
 class HrdCalendarEvent extends Model
 {

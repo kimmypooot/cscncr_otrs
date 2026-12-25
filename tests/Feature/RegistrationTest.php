@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RegistrationReceived;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
@@ -192,7 +193,7 @@ class RegistrationTest extends TestCase
 
         $p = Participant::query()->sole();
         foreach (['orno', 'ordate', 'collecting_officer', 'remarks', 'proof_file',
-                  'day1_status', 'day5_status', 'day1_file', 'day5_file', 'cert_file'] as $column) {
+            'day1_status', 'day5_status', 'day1_file', 'day5_file', 'cert_file'] as $column) {
             $this->assertSame('', $p->{$column}, "{$column} should be written as an empty string");
         }
     }
@@ -507,8 +508,7 @@ class RegistrationTest extends TestCase
 
         $this->post("/trainings/{$training->id}/register", $this->validPayload());
 
-        Mail::assertSent(\App\Mail\RegistrationReceived::class, fn ($mail) =>
-            $mail->hasTo('juan.santos@example.gov.ph'));
+        Mail::assertSent(RegistrationReceived::class, fn ($mail) => $mail->hasTo('juan.santos@example.gov.ph'));
     }
 
     public function test_a_failed_confirmation_email_does_not_undo_the_registration(): void
@@ -537,7 +537,7 @@ class RegistrationTest extends TestCase
         $training = $this->makeTraining();
         $this->post("/trainings/{$training->id}/register", $this->validPayload());
 
-        $mailable = new \App\Mail\RegistrationReceived(Participant::query()->sole());
+        $mailable = new RegistrationReceived(Participant::query()->sole());
         $rendered = $mailable->render();
 
         $this->assertStringContainsString('Registration received', $rendered);
@@ -551,7 +551,7 @@ class RegistrationTest extends TestCase
         $training = $this->makeTraining();
         $this->post("/trainings/{$training->id}/register", $this->validPayload());
 
-        $mailable = new \App\Mail\RegistrationReceived(Participant::query()->sole());
+        $mailable = new RegistrationReceived(Participant::query()->sole());
 
         $this->assertSame(
             'Records Management Course — registration received',

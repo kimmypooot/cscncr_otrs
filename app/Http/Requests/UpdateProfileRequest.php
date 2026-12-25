@@ -8,6 +8,7 @@ use App\Models\ParticipantProfile;
 /** The registration form's own rules, for the fields a participant may change. */
 class UpdateProfileRequest extends RegisterParticipantRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $email = (string) $this->session()->get('participant_email');

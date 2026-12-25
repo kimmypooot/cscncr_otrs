@@ -41,7 +41,12 @@ const facts = computed(() =>
 );
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Dashboard', href: dashboard() }, { title: 'CSC NCR Offered Trainings', href: offered() }] },
+    layout: {
+        breadcrumbs: [
+            { title: 'Dashboard', href: dashboard() },
+            { title: 'CSC NCR Offered Trainings', href: offered() },
+        ],
+    },
 });
 </script>
 
@@ -51,9 +56,15 @@ defineOptions({
     <div class="flex flex-1 flex-col gap-4 p-4">
         <div>
             <p class="text-sm text-muted-foreground">Registration Form</p>
-            <h1 class="text-xl font-semibold tracking-tight">{{ training.name }}</h1>
+            <h1 class="text-xl font-semibold tracking-tight">
+                {{ training.name }}
+            </h1>
             <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <div v-for="[term, value] in facts" :key="String(term)" class="flex gap-1.5">
+                <div
+                    v-for="[term, value] in facts"
+                    :key="String(term)"
+                    class="flex gap-1.5"
+                >
                     <dt class="text-muted-foreground">{{ term }}:</dt>
                     <dd class="font-medium">{{ value }}</dd>
                 </div>
@@ -62,8 +73,12 @@ defineOptions({
 
         <p class="max-w-5xl rounded-md border bg-card px-4 py-3 text-sm">
             Your details are filled in from your
-            <Link :href="profile()" class="font-medium text-primary hover:underline">Profile Information</Link>. You are registering
-            yourself only. To register someone else, they need to log in with their own email address.
+            <Link
+                :href="profile()"
+                class="font-medium text-primary hover:underline"
+                >Profile Information</Link
+            >. You are registering yourself only. To register someone else, they
+            need to log in with their own email address.
         </p>
 
         <div class="public-card max-w-5xl text-ink">

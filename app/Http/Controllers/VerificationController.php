@@ -36,9 +36,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class VerificationController extends Controller
 {
-    public function __construct(private readonly DocumentService $documents)
-    {
-    }
+    public function __construct(private readonly DocumentService $documents) {}
 
     public function __invoke(Request $request, string $token): SymfonyResponse
     {
@@ -96,6 +94,8 @@ class VerificationController extends Controller
      *
      * Only these fields. Adding one here puts it on a page anyone on the
      * internet can read, so the list is explicit and short by design.
+     *
+     * @return array<string, mixed>
      */
     private function presentPublic(HrdDocument $doc): array
     {

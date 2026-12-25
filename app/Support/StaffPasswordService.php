@@ -52,9 +52,7 @@ use Illuminate\Support\Facades\Hash;
  */
 final class StaffPasswordService
 {
-    public function __construct(private readonly PasswordResetTokens $tokens)
-    {
-    }
+    public function __construct(private readonly PasswordResetTokens $tokens) {}
 
     /**
      * A signed-in member of staff changing their own password.

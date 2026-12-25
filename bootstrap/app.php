@@ -1,28 +1,31 @@
 <?php
 
+use App\Http\Middleware\EndStaleParticipantSession;
+use App\Http\Middleware\EnforceMaintenanceMode;
 use App\Http\Middleware\EnsureHrdAdmin;
-use Illuminate\Routing\Middleware\SubstituteBindings;
+use App\Http\Middleware\ExpireStaffSession;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
+        web: __DIR__ . '/../routes/web.php',
         // Per-module route files. Each is owned by one module, so separate
         // work cannot collide in a single shared file.
         then: function (): void {
-            Route::middleware('web')->group(__DIR__.'/../routes/passwords.php');
-            Route::middleware('web')->group(__DIR__.'/../routes/certificates.php');
-            Route::middleware('web')->group(__DIR__.'/../routes/backups.php');
-            Route::middleware('web')->group(__DIR__.'/../routes/hrd-office.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/passwords.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/certificates.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/backups.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/hrd-office.php');
         },
-        commands: __DIR__.'/../routes/console.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -33,8 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->authenticateSessions();
 
         $middleware->web(append: [
-            App\Http\Middleware\ExpireStaffSession::class,
-            App\Http\Middleware\EndStaleParticipantSession::class,
+            ExpireStaffSession::class,
+            EndStaleParticipantSession::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -44,7 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // users_cscncr can sign in, but only the HRD administrator may touch
         // documents — mirroring the legacy admin/hrd/ guard.
         $middleware->alias([
-            'maintenance' => App\Http\Middleware\EnforceMaintenanceMode::class,
+            'maintenance' => EnforceMaintenanceMode::class,
             'hrd' => EnsureHrdAdmin::class,
         ]);
 

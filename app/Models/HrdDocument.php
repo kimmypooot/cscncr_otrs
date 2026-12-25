@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\DocumentService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +17,43 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * module is deleted. Hence the explicit $table, the non-standard column names
  * left as they are, and no $fillable guessing.
  *
- * @see \App\Services\DocumentService for the rules that operate on it.
+ * @see DocumentService for the rules that operate on it.
+ *
+ * @property int $id
+ * @property string|null $document_code
+ * @property string|null $token_hash
+ * @property string $document_type
+ * @property int|null $series_year
+ * @property int|null $sequence_no
+ * @property string $to_for
+ * @property string $subject
+ * @property CarbonImmutable|null $date_issued
+ * @property string $issuing_office
+ * @property string $issuing_unit
+ * @property string $status
+ * @property string $submission_method
+ * @property string|null $expires_at
+ * @property string|null $remarks
+ * @property string|null $revoke_reason
+ * @property string|null $qr_path
+ * @property CarbonImmutable|null $qr_generated_at
+ * @property string|null $file_path
+ * @property string|null $file_original_name
+ * @property string|null $file_mime
+ * @property int|null $file_size
+ * @property string|null $created_by
+ * @property string|null $updated_by
+ * @property string|null $activated_by
+ * @property CarbonImmutable|null $activated_at
+ * @property string|null $archived_by
+ * @property CarbonImmutable|null $archived_at
+ * @property string|null $revoked_by
+ * @property CarbonImmutable|null $revoked_at
+ * @property string|null $restored_by
+ * @property CarbonImmutable|null $restored_at
+ * @property CarbonImmutable|null $deleted_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 class HrdDocument extends Model
 {
@@ -113,6 +151,7 @@ class HrdDocument extends Model
         ];
     }
 
+    /** @return HasMany<HrdDocumentAuditLog, $this> */
     public function auditEntries(): HasMany
     {
         return $this->hasMany(HrdDocumentAuditLog::class, 'document_id');
@@ -124,12 +163,19 @@ class HrdDocument extends Model
      * than adopt SoftDeletes (whose global scope would change what the legacy
      * app and this app each consider visible), every query here filters
      * explicitly through this scope.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeNotDeleted(Builder $query): Builder
     {
         return $query->whereNull('deleted_at');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeStatus(Builder $query, string $status): Builder
     {
         return $query->where('status', $status);

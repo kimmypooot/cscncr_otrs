@@ -43,7 +43,12 @@ const visible = computed(() => {
 </script>
 
 <template>
-    <AutocompleteRoot v-model="model" :disabled="disabled" ignore-filter open-on-click>
+    <AutocompleteRoot
+        v-model="model"
+        :disabled="disabled"
+        ignore-filter
+        open-on-click
+    >
         <AutocompleteAnchor class="relative">
             <!--
                 A plain input carrying ui/input's classes, not <Input> via as-child:
@@ -69,7 +74,9 @@ const visible = computed(() => {
                 class="z-50 w-(--reka-combobox-trigger-width) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md"
             >
                 <AutocompleteViewport class="max-h-72 overflow-y-auto p-1">
-                    <AutocompleteEmpty class="px-2 py-1.5 text-sm text-muted-foreground">
+                    <AutocompleteEmpty
+                        class="px-2 py-1.5 text-sm text-muted-foreground"
+                    >
                         {{ emptyText ?? 'No match.' }}
                     </AutocompleteEmpty>
                     <AutocompleteItem
@@ -79,7 +86,10 @@ const visible = computed(() => {
                         class="relative flex cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                     >
                         {{ option }}
-                        <Check v-if="option === model" class="absolute right-2 size-4" />
+                        <Check
+                            v-if="option === model"
+                            class="absolute right-2 size-4"
+                        />
                     </AutocompleteItem>
                 </AutocompleteViewport>
             </AutocompleteContent>

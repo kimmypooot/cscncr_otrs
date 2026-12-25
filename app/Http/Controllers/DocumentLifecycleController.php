@@ -33,9 +33,7 @@ use Inertia\Inertia;
  */
 class DocumentLifecycleController extends Controller
 {
-    public function __construct(private readonly DocumentService $documents)
-    {
-    }
+    public function __construct(private readonly DocumentService $documents) {}
 
     public function activate(Request $request, HrdDocument $document): RedirectResponse
     {

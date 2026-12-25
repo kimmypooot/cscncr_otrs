@@ -15,7 +15,12 @@ defineProps<{
 }>();
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Dashboard', href: dashboard() }, { title: 'Profile Information', href: profile() }] },
+    layout: {
+        breadcrumbs: [
+            { title: 'Dashboard', href: dashboard() },
+            { title: 'Profile Information', href: profile() },
+        ],
+    },
 });
 </script>
 
@@ -23,21 +28,33 @@ defineOptions({
     <Head :title="newAccount ? 'Create Your Account' : 'Profile Information'" />
 
     <div class="flex flex-1 flex-col gap-4 p-4">
-        <h1 class="text-xl font-semibold tracking-tight">{{ newAccount ? 'Create Your Account' : 'Profile Information' }}</h1>
+        <h1 class="text-xl font-semibold tracking-tight">
+            {{ newAccount ? 'Create Your Account' : 'Profile Information' }}
+        </h1>
 
-        <p v-if="saved" class="rounded-md bg-success px-4 py-3 text-sm text-success-foreground" role="status">
+        <p
+            v-if="saved"
+            class="rounded-md bg-success px-4 py-3 text-sm text-success-foreground"
+            role="status"
+        >
             Your profile has been updated.
         </p>
         <p class="max-w-5xl text-sm leading-relaxed text-muted-foreground">
             <template v-if="newAccount">
-                Please fill in your details to create your account. They will be filled in for you each time you register
-                for a training.
+                Please fill in your details to create your account. They will be
+                filled in for you each time you register for a training.
             </template>
             <template v-else>
-                These details are filled in for you when you register, and are updated in your upcoming trainings.
+                These details are filled in for you when you register, and are
+                updated in your upcoming trainings.
             </template>
-            Your name is printed on your certificates<template v-if="nameEditable">, so please check the spelling.</template
-            ><template v-else>. To correct your name or email address, please contact the Human Resource Division (HRD).</template>
+            Your name is printed on your certificates<template
+                v-if="nameEditable"
+                >, so please check the spelling.</template
+            ><template v-else
+                >. To correct your name or email address, please contact the
+                Human Resource Division (HRD).</template
+            >
         </p>
 
         <div class="public-card max-w-5xl text-ink">

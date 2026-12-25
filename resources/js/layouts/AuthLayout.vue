@@ -9,7 +9,11 @@ const { title = '', description = '' } = defineProps<{
 </script>
 
 <template>
-    <AuthLayout :title="title" :description="description" :participant="participant">
+    <AuthLayout
+        :title="title"
+        :description="description"
+        :participant="participant"
+    >
         <slot />
     </AuthLayout>
 </template>

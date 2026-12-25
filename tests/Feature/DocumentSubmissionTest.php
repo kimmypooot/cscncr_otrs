@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\HrdDocument;
+use App\Models\HrdDocumentAuditLog;
 use App\Services\SecureStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -328,7 +329,7 @@ class DocumentSubmissionTest extends TestCase
     {
         $this->submit();
 
-        $created = \App\Models\HrdDocumentAuditLog::query()->where('action', 'CREATED')->sole();
+        $created = HrdDocumentAuditLog::query()->where('action', 'CREATED')->sole();
 
         $this->assertStringContainsString('Public submission', (string) $created->detail);
         $this->assertStringContainsString('Legal Services Division', (string) $created->detail);

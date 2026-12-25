@@ -28,9 +28,7 @@ use Inertia\Response;
  */
 class CollectingOfficerController extends Controller
 {
-    public function __construct(private readonly CollectingOfficerService $officers)
-    {
-    }
+    public function __construct(private readonly CollectingOfficerService $officers) {}
 
     /**
      * The list, every row carrying what it would cost to change it.

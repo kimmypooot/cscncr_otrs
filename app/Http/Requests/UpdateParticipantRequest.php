@@ -59,6 +59,7 @@ class UpdateParticipantRequest extends FormRequest
         ];
     }
 
+    /** @return list<\Closure> */
     public function after(): array
     {
         return [function (Validator $validator): void {

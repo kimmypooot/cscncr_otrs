@@ -62,8 +62,7 @@ class PasswordResetController extends Controller
     public function __construct(
         private readonly PasswordResetTokens $tokens,
         private readonly StaffPasswordService $passwords,
-    ) {
-    }
+    ) {}
 
     // =====================================================================
     // REQUESTING A LINK

@@ -116,7 +116,7 @@ class TrainingService
      *
      * @param  array<string,mixed>  $attributes  From TrainingRequest::trainingAttributes().
      *
-     * @throws ValidationException  When renaming a programme that has registrations.
+     * @throws ValidationException When renaming a programme that has registrations.
      */
     public function update(Training $training, array $attributes, StaffUser $actor): Training
     {

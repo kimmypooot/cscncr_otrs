@@ -26,9 +26,7 @@ use Inertia\Response;
  */
 class StaffPasswordController extends Controller
 {
-    public function __construct(private readonly StaffPasswordService $passwords)
-    {
-    }
+    public function __construct(private readonly StaffPasswordService $passwords) {}
 
     public function edit(): Response
     {

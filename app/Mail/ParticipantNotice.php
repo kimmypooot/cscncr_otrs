@@ -10,6 +10,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use UnexpectedValueException;
 
 /**
  * The three emails staff send to a training's participants.
@@ -23,7 +24,9 @@ class ParticipantNotice extends Mailable
     use Queueable;
 
     public const ACKNOWLEDGMENT = 'acknowledgment';
+
     public const ZOOM_LINK = 'zoom';
+
     public const ADVISORY = 'advisory';
 
     /** Which payment statuses each email may go to, as the legacy page enforced. */
@@ -46,8 +49,7 @@ class ParticipantNotice extends Mailable
         public Training $training,
         public ?string $zoomLink = null,
         private readonly array $files = [],
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {
@@ -57,6 +59,7 @@ class ParticipantNotice extends Mailable
             self::ACKNOWLEDGMENT => 'Acknowledgment Letter - ' . $training,
             self::ZOOM_LINK      => 'Zoom Link for Training: ' . $training,
             self::ADVISORY       => 'Training Advisory - ' . $training,
+            default              => throw new UnexpectedValueException('No such email: ' . $this->type),
         });
     }
 
@@ -64,7 +67,14 @@ class ParticipantNotice extends Mailable
     {
         $deadline = $this->training->deadline;
 
-        return new Content(markdown: 'mail.participant-' . $this->type, with: [
+        $view = match ($this->type) {
+            self::ACKNOWLEDGMENT => 'mail.participant-acknowledgment',
+            self::ZOOM_LINK      => 'mail.participant-zoom',
+            self::ADVISORY       => 'mail.participant-advisory',
+            default              => throw new UnexpectedValueException('No such email: ' . $this->type),
+        };
+
+        return new Content(markdown: $view, with: [
             'name'         => trim($this->participant->fname . ' ' . $this->participant->lname),
             'trainingName' => $this->participant->training,
             'dates'        => $this->participant->date_training,

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Participant;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,6 +44,6 @@ class RecordPaymentRequest extends FormRequest
     {
         $value = $this->validated()['ordate'] ?? null;
 
-        return $value === null ? null : date('Y-m-d', strtotime((string) $value));
+        return $value === null ? null : CarbonImmutable::parse((string) $value)->toDateString();
     }
 }

@@ -3,13 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Participant;
-use App\Models\StaffUser;
 use App\Models\Training;
+use App\Services\ParticipantService;
 use App\Services\TrainingService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
@@ -388,7 +389,7 @@ class TrainingManagementTest extends TestCase
             try {
                 app(TrainingService::class)->{$action}($training, $office);
                 $this->fail('TrainingService::' . $action . '() accepted a field office.');
-            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            } catch (HttpException $e) {
                 $this->assertSame(403, $e->getStatusCode());
             }
         }
@@ -557,14 +558,14 @@ class TrainingManagementTest extends TestCase
         $this->assertSame([1, 3, 1], $counts());
 
         // Moving between two runs of the same course is a real transfer.
-        $moved = app(\App\Services\ParticipantService::class)->transfer([$inMarch->id], $june->id, $this->hrdAdmin());
+        $moved = app(ParticipantService::class)->transfer([$inMarch->id], $june->id, $this->hrdAdmin());
         $this->assertSame(1, $moved);
         $this->assertSame([0, 3, 0], $counts());
 
         // Back to March: only the run they left gets its seat back.
         $slots = fn (): array => array_map(fn (Training $t) => (int) $t->fresh()->slots, [$march, $june, $empty]);
         [$m, $j, $e] = $slots();
-        app(\App\Services\ParticipantService::class)->transfer([$inMarch->id], $march->id, $this->hrdAdmin());
+        app(ParticipantService::class)->transfer([$inMarch->id], $march->id, $this->hrdAdmin());
         $this->assertSame([$m - 1, $j + 1, $e], $slots());
     }
 

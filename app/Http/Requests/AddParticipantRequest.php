@@ -32,6 +32,7 @@ class AddParticipantRequest extends RegisterParticipantRequest
         }
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $rules = parent::rules();

@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AddParticipantController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CollectingOfficerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
+use App\Http\Controllers\DocumentSubmissionController;
 use App\Http\Controllers\ManageParticipantsController;
 use App\Http\Controllers\MyTrainingsController;
 use App\Http\Controllers\ParticipantBulkController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\TrainingNameController;
 use App\Http\Controllers\TrainingProgrammeController;
 use App\Http\Controllers\TrainingPublicationController;
 use App\Http\Controllers\VerificationController;
+use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -60,7 +63,7 @@ Route::middleware('maintenance')->group(function () {
      * they registered with. Linked everywhere as /proof_payment, the legacy
      * address, which redirects here.
      */
-    Route::middleware(App\Http\Middleware\NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
+    Route::middleware(NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
         // One count per address for this whole group, and a venue full of participants
         // shares one address. The per-email limits are in the controller.
         Route::get('/', [MyTrainingsController::class, 'index'])->name('index');
@@ -102,25 +105,25 @@ Route::middleware(['auth'])->group(function () {
      * admin/hrd/ the same way.
      */
     Route::middleware('hrd')->group(function () {
-    Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
-    Route::get('documents/create', [DocumentController::class, 'create'])->name('documents.create');
-    Route::post('documents', [DocumentController::class, 'store'])->name('documents.store');
-    Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
-    Route::get('documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
-    Route::put('documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
-    Route::get('documents/{document}/file', [DocumentController::class, 'file'])->middleware('throttle:60,1')->name('documents.file');
-    Route::post('documents/{document}/regenerate-qr', [DocumentController::class, 'regenerateQr'])->middleware('throttle:20,1')->name('documents.regenerate-qr');
+        Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
+        Route::get('documents/create', [DocumentController::class, 'create'])->name('documents.create');
+        Route::post('documents', [DocumentController::class, 'store'])->name('documents.store');
+        Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
+        Route::get('documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
+        Route::put('documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
+        Route::get('documents/{document}/file', [DocumentController::class, 'file'])->middleware('throttle:60,1')->name('documents.file');
+        Route::post('documents/{document}/regenerate-qr', [DocumentController::class, 'regenerateQr'])->middleware('throttle:20,1')->name('documents.regenerate-qr');
 
-    /*
-     * Lifecycle transitions. POST, not GET — each one changes state, and a
-     * prefetcher or a crawler following a GET link must never be able to
-     * activate or revoke a document.
-     */
-    Route::post('documents/{document}/activate', [DocumentLifecycleController::class, 'activate'])->name('documents.activate');
-    Route::post('documents/{document}/archive', [DocumentLifecycleController::class, 'archive'])->name('documents.archive');
-    Route::post('documents/{document}/revoke', [DocumentLifecycleController::class, 'revoke'])->name('documents.revoke');
-    Route::post('documents/{document}/restore', [DocumentLifecycleController::class, 'restore'])->name('documents.restore');
-    Route::delete('documents/{document}', [DocumentLifecycleController::class, 'destroy'])->name('documents.destroy');
+        /*
+         * Lifecycle transitions. POST, not GET — each one changes state, and a
+         * prefetcher or a crawler following a GET link must never be able to
+         * activate or revoke a document.
+         */
+        Route::post('documents/{document}/activate', [DocumentLifecycleController::class, 'activate'])->name('documents.activate');
+        Route::post('documents/{document}/archive', [DocumentLifecycleController::class, 'archive'])->name('documents.archive');
+        Route::post('documents/{document}/revoke', [DocumentLifecycleController::class, 'revoke'])->name('documents.revoke');
+        Route::post('documents/{document}/restore', [DocumentLifecycleController::class, 'restore'])->name('documents.restore');
+        Route::delete('documents/{document}', [DocumentLifecycleController::class, 'destroy'])->name('documents.destroy');
     });
 
     /*
@@ -291,7 +294,7 @@ Route::middleware(['auth', 'hrd'])->group(function () {
         ->name('programmes.unpublish');
 });
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -318,7 +321,7 @@ require __DIR__.'/settings.php';
 | the import list is the one part of it everybody would otherwise touch.
 */
 Route::middleware(['auth', 'hrd'])->group(function () {
-    $controller = \App\Http\Controllers\CollectingOfficerController::class;
+    $controller = CollectingOfficerController::class;
 
     Route::get('collecting-officers', [$controller, 'index'])
         ->name('collecting-officers.index');
@@ -361,31 +364,31 @@ Route::middleware(['auth', 'hrd'])->group(function () {
 | is the one part of it everybody would otherwise touch.
 */
 Route::prefix('document-submission')->name('document-submission.')
-    ->middleware(App\Http\Middleware\NoIndex::class)
+    ->middleware(NoIndex::class)
     ->group(function () {
-    $controller = \App\Http\Controllers\DocumentSubmissionController::class;
+        $controller = DocumentSubmissionController::class;
 
-    Route::get('/', [$controller, 'create'])
-        ->middleware('throttle:30,1')
-        ->name('create');
+        Route::get('/', [$controller, 'create'])
+            ->middleware('throttle:30,1')
+            ->name('create');
 
-    /*
-     * The receipt. Renders flashed session data only and never looks a
-     * submission up, so a reload or a shared link discloses nothing.
-     */
-    Route::get('received', [$controller, 'received'])->name('received');
+        /*
+         * The receipt. Renders flashed session data only and never looks a
+         * submission up, so a reload or a shared link discloses nothing.
+         */
+        Route::get('received', [$controller, 'received'])->name('received');
 
-    // "Encode Document": creates a DRAFT entry, its token and its QR.
-    Route::post('/', [$controller, 'store'])
-        ->middleware('throttle:10,5')
-        ->name('store');
+        // "Encode Document": creates a DRAFT entry, its token and its QR.
+        Route::post('/', [$controller, 'store'])
+            ->middleware('throttle:10,5')
+            ->name('store');
 
-    // "Upload Document": find an entry encoded earlier, then attach its file.
-    Route::post('lookup', [$controller, 'lookup'])
-        ->middleware('throttle:30,5')
-        ->name('lookup');
+        // "Upload Document": find an entry encoded earlier, then attach its file.
+        Route::post('lookup', [$controller, 'lookup'])
+            ->middleware('throttle:30,5')
+            ->name('lookup');
 
-    Route::post('upload', [$controller, 'upload'])
-        ->middleware('throttle:20,5')
-        ->name('upload');
-});
+        Route::post('upload', [$controller, 'upload'])
+            ->middleware('throttle:20,5')
+            ->name('upload');
+    });

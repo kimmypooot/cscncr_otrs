@@ -25,9 +25,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class RegistrationController extends Controller
 {
-    public function __construct(private readonly RegistrationService $registrations)
-    {
-    }
+    public function __construct(private readonly RegistrationService $registrations) {}
 
     /** The form, for one published programme. */
     public function create(Training $training): SymfonyResponse

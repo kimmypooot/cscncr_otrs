@@ -26,3 +26,9 @@ including commercial, with no restriction.
 
 Loaded by `App\Support\CertificatePdf`. Do not edit the vendored source; if it
 ever needs patching, record the patch here.
+
+## phpqrcode/ — PHP QR Code, Dominik Dzienia (LGPL 3, see its LICENSE)
+
+Byte-identical copy of the legacy app's `phpqrcode/`. Only its encoder is used,
+by `App\Services\QrCodeService`, so this app does not need the legacy folder to
+draw a QR code. Do not edit it.

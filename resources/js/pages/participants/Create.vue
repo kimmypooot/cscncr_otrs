@@ -4,10 +4,18 @@ import { ArrowLeft } from '@lucide/vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
-import { index as participantsIndex, store as participantStore } from '@/routes/participants';
+import {
+    index as participantsIndex,
+    store as participantStore,
+} from '@/routes/participants';
 
 defineProps<{
-    training: { id: number; name: string; dateRange: string; slots: number | null };
+    training: {
+        id: number;
+        name: string;
+        dateRange: string;
+        slots: number | null;
+    };
     options: InstanceType<typeof RegistrationForm>['$props']['options'];
     lockedOffice: { code: string | null; label: string } | null;
 }>();
@@ -32,11 +40,13 @@ defineOptions({
 
         <div>
             <h1 class="text-xl font-semibold tracking-tight">
-                Add Participant for {{ training.name }}, {{ training.dateRange }}
+                Add Participant for {{ training.name }},
+                {{ training.dateRange }}
             </h1>
             <p class="text-sm text-muted-foreground">
-                {{ training.slots ?? 0 }} slots left. Salary grade, position level and employment status may be
-                left blank. No email is sent to the participant.
+                {{ training.slots ?? 0 }} slots left. Salary grade, position
+                level and employment status may be left blank. No email is sent
+                to the participant.
             </p>
         </div>
 

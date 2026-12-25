@@ -42,8 +42,7 @@ class StaffPasswordResetLink extends Mailable
     public function __construct(
         public string $name,
         public string $resetUrl,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

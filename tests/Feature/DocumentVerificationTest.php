@@ -5,10 +5,11 @@ namespace Tests\Feature;
 use App\Models\HrdDocument;
 use App\Models\HrdDocumentAuditLog;
 use App\Services\DocumentService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Tests\TestCase;
 
 /**
@@ -122,12 +123,12 @@ class DocumentVerificationTest extends TestCase
     {
         $this->makeDocument('ACTIVE');
 
-        \Illuminate\Support\Facades\DB::enableQueryLog();
+        DB::enableQueryLog();
 
         $this->assertNull(app(DocumentService::class)->findByToken('not-a-token'));
         $this->assertNull(app(DocumentService::class)->findByToken(str_repeat('A', 64)));
 
-        $this->assertSame([], \Illuminate\Support\Facades\DB::getQueryLog());
+        $this->assertSame([], DB::getQueryLog());
     }
 
     public function test_a_draft_document_is_not_publicly_verifiable(): void

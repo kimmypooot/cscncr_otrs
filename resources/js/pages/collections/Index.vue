@@ -30,15 +30,30 @@ const props = defineProps<{
         paidAmount: number;
         feeKnown: boolean;
     }[];
-    totals: { pending: number; pendingAmount: number; paid: number; paidAmount: number };
+    totals: {
+        pending: number;
+        pendingAmount: number;
+        paid: number;
+        paidAmount: number;
+    };
     filters: { month: number | null; year: number | null };
     years: number[];
     notes: { promissory: number; discounted: number; withoutFee: number };
 }>();
 
 const MONTHS = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
 ];
 
 // '' means "all", and is sent as such: the server only assumes the current
@@ -49,15 +64,27 @@ const filters = reactive({
 });
 
 function apply() {
-    router.get(index().url, { ...filters }, { preserveState: true, preserveScroll: true });
+    router.get(
+        index().url,
+        { ...filters },
+        { preserveState: true, preserveScroll: true },
+    );
 }
 
 const peso = (amount: number) =>
-    '₱' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    '₱' +
+    amount.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
 
 const cards = computed(() => [
     { label: 'Total Pending', value: props.totals.pending.toLocaleString() },
-    { label: 'Pending Amount', value: peso(props.totals.pendingAmount), blue: true },
+    {
+        label: 'Pending Amount',
+        value: peso(props.totals.pendingAmount),
+        blue: true,
+    },
     { label: 'Total Paid', value: props.totals.paid.toLocaleString() },
     { label: 'Paid Amount', value: peso(props.totals.paidAmount) },
 ]);
@@ -77,28 +104,50 @@ defineOptions({
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Report of Collections</h1>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    Report of Collections
+                </h1>
                 <p class="text-sm text-muted-foreground">
                     Trainings conducted in
-                    {{ props.filters.month ? MONTHS[props.filters.month - 1] : 'all months' }},
+                    {{
+                        props.filters.month
+                            ? MONTHS[props.filters.month - 1]
+                            : 'all months'
+                    }},
                     {{ props.filters.year ?? 'all years' }}
                 </p>
             </div>
             <div class="flex flex-wrap items-end gap-3 print:hidden">
                 <div class="grid gap-1">
                     <Label for="month">Select Month</Label>
-                    <NativeSelect id="month" v-model="filters.month" @change="apply">
+                    <NativeSelect
+                        id="month"
+                        v-model="filters.month"
+                        @change="apply"
+                    >
                         <option value="">All Months</option>
-                        <option v-for="(name, i) in MONTHS" :key="name" :value="String(i + 1)">
+                        <option
+                            v-for="(name, i) in MONTHS"
+                            :key="name"
+                            :value="String(i + 1)"
+                        >
                             {{ name }}
                         </option>
                     </NativeSelect>
                 </div>
                 <div class="grid gap-1">
                     <Label for="year">Select Year</Label>
-                    <NativeSelect id="year" v-model="filters.year" @change="apply">
+                    <NativeSelect
+                        id="year"
+                        v-model="filters.year"
+                        @change="apply"
+                    >
                         <option value="">All Years</option>
-                        <option v-for="year in years" :key="year" :value="String(year)">
+                        <option
+                            v-for="year in years"
+                            :key="year"
+                            :value="String(year)"
+                        >
                             {{ year }}
                         </option>
                     </NativeSelect>
@@ -127,7 +176,11 @@ defineOptions({
                 <dt class="text-sm text-muted-foreground">{{ card.label }}</dt>
                 <dd
                     class="mt-1 text-2xl font-medium tabular-nums"
-                    :class="card.blue ? 'text-[#0d6efd] dark:text-blue-400' : 'text-[#198754] dark:text-green-400'"
+                    :class="
+                        card.blue
+                            ? 'text-[#0d6efd] dark:text-blue-400'
+                            : 'text-[#198754] dark:text-green-400'
+                    "
                 >
                     {{ card.value }}
                 </dd>
@@ -137,20 +190,24 @@ defineOptions({
         <Alert v-if="notes.promissory || notes.withoutFee || notes.discounted">
             <TriangleAlert class="size-4" />
             <AlertDescription>
-                <p>Amounts are the registration fee times the number of participants.</p>
+                <p>
+                    Amounts are the registration fee times the number of
+                    participants.
+                </p>
                 <ul class="list-inside list-disc">
                     <li v-if="notes.promissory">
-                        {{ notes.promissory.toLocaleString() }} participants on a promissory note
-                        are in neither total.
+                        {{ notes.promissory.toLocaleString() }} participants on
+                        a promissory note are in neither total.
                     </li>
                     <li v-if="notes.withoutFee">
-                        {{ notes.withoutFee.toLocaleString() }} participants belong to a training
-                        that is no longer listed under the same name and dates, so its fee is
-                        unknown and they count as ₱0.00.
+                        {{ notes.withoutFee.toLocaleString() }} participants
+                        belong to a training that is no longer listed under the
+                        same name and dates, so its fee is unknown and they
+                        count as ₱0.00.
                     </li>
                     <li v-if="notes.discounted">
-                        {{ notes.discounted.toLocaleString() }} participants with the PRIME-HRM
-                        discount are counted at the full fee.
+                        {{ notes.discounted.toLocaleString() }} participants
+                        with the PRIME-HRM discount are counted at the full fee.
                     </li>
                 </ul>
             </AlertDescription>
@@ -164,36 +221,66 @@ defineOptions({
                             <TableHead>Training Name</TableHead>
                             <TableHead>Date of Conduct</TableHead>
                             <TableHead class="text-right">Pending</TableHead>
-                            <TableHead class="text-right">Pending Amount</TableHead>
+                            <TableHead class="text-right"
+                                >Pending Amount</TableHead
+                            >
                             <TableHead class="text-right">Paid</TableHead>
-                            <TableHead class="text-right">Paid Amount</TableHead>
+                            <TableHead class="text-right"
+                                >Paid Amount</TableHead
+                            >
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         <TableEmpty v-if="rows.length === 0" :colspan="6">
                             No registrations for trainings in this period.
                         </TableEmpty>
-                        <TableRow v-for="row in rows" :key="row.training + row.dates">
+                        <TableRow
+                            v-for="row in rows"
+                            :key="row.training + row.dates"
+                        >
                             <TableCell class="font-medium whitespace-normal">
                                 {{ row.training }}
-                                <span v-if="!row.feeKnown" class="text-xs text-muted-foreground">
+                                <span
+                                    v-if="!row.feeKnown"
+                                    class="text-xs text-muted-foreground"
+                                >
                                     (fee unknown)
                                 </span>
                             </TableCell>
-                            <TableCell class="text-muted-foreground">{{ row.dates }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ row.pending.toLocaleString() }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ peso(row.pendingAmount) }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ row.paid.toLocaleString() }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ peso(row.paidAmount) }}</TableCell>
+                            <TableCell class="text-muted-foreground">{{
+                                row.dates
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                row.pending.toLocaleString()
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                peso(row.pendingAmount)
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                row.paid.toLocaleString()
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                peso(row.paidAmount)
+                            }}</TableCell>
                         </TableRow>
                     </TableBody>
                     <TableFooter v-if="rows.length > 0">
                         <TableRow>
-                            <TableCell colspan="2" class="text-right">Total</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ totals.pending.toLocaleString() }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ peso(totals.pendingAmount) }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ totals.paid.toLocaleString() }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ peso(totals.paidAmount) }}</TableCell>
+                            <TableCell colspan="2" class="text-right"
+                                >Total</TableCell
+                            >
+                            <TableCell class="text-right tabular-nums">{{
+                                totals.pending.toLocaleString()
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                peso(totals.pendingAmount)
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                totals.paid.toLocaleString()
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                peso(totals.paidAmount)
+                            }}</TableCell>
                         </TableRow>
                     </TableFooter>
                 </Table>

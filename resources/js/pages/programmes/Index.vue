@@ -110,7 +110,9 @@ const activeTab = ref('ALL');
 const search = ref('');
 
 // The list opens on this year's trainings; other years are one choice away.
-const currentYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }).slice(0, 4);
+const currentYear = new Date()
+    .toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
+    .slice(0, 4);
 const yearFilter = ref(currentYear);
 
 const levelFilter = ref('ALL');
@@ -131,13 +133,19 @@ const years = computed(() =>
 );
 
 const inYear = computed(() =>
-    props.programmes.filter((p) => yearFilter.value === 'ALL' || yearOf(p) === yearFilter.value),
+    props.programmes.filter(
+        (p) => yearFilter.value === 'ALL' || yearOf(p) === yearFilter.value,
+    ),
 );
 
 const tabCounts = computed(() => {
     const published = inYear.value.filter((p) => p.is_published).length;
 
-    return { ALL: inYear.value.length, PUBLISHED: published, UNPUBLISHED: inYear.value.length - published };
+    return {
+        ALL: inYear.value.length,
+        PUBLISHED: published,
+        UNPUBLISHED: inYear.value.length - published,
+    };
 });
 
 const filtered = computed(() => {
@@ -146,9 +154,12 @@ const filtered = computed(() => {
     return inYear.value.filter((p) => {
         if (activeTab.value === 'PUBLISHED' && !p.is_published) return false;
         if (activeTab.value === 'UNPUBLISHED' && p.is_published) return false;
-        if (levelFilter.value !== 'ALL' && p.level !== levelFilter.value) return false;
-        if (modeFilter.value !== 'ALL' && p.mode !== modeFilter.value) return false;
-        if (cycleFilter.value !== 'ALL' && p.cycle !== cycleFilter.value) return false;
+        if (levelFilter.value !== 'ALL' && p.level !== levelFilter.value)
+            return false;
+        if (modeFilter.value !== 'ALL' && p.mode !== modeFilter.value)
+            return false;
+        if (cycleFilter.value !== 'ALL' && p.cycle !== cycleFilter.value)
+            return false;
 
         if (!term) return true;
 
@@ -160,7 +171,10 @@ const filtered = computed(() => {
 
 const byYear = computed(() =>
     years.value
-        .map((year) => ({ year, rows: filtered.value.filter((p) => yearOf(p) === year) }))
+        .map((year) => ({
+            year,
+            rows: filtered.value.filter((p) => yearOf(p) === year),
+        }))
         .filter((group) => group.rows.length > 0),
 );
 
@@ -218,13 +232,17 @@ const suggestionGroups = computed(() =>
     ]
         .map((group) => ({
             ...group,
-            trainings: props.statusSuggestions.filter((s) => s.suggested === group.status),
+            trainings: props.statusSuggestions.filter(
+                (s) => s.suggested === group.status,
+            ),
         }))
         .filter((group) => group.trainings.length > 0),
 );
 
 const applying = ref<string | null>(null);
-const applyingGroup = computed(() => suggestionGroups.value.find((g) => g.status === applying.value));
+const applyingGroup = computed(() =>
+    suggestionGroups.value.find((g) => g.status === applying.value),
+);
 
 function confirmApply() {
     const group = applyingGroup.value;
@@ -253,15 +271,20 @@ function deleteBlockedReason(p: ProgrammeRow): string {
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Manage Trainings</h1>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    Manage Trainings
+                </h1>
                 <p class="text-sm text-muted-foreground">
-                    List of CSC NCR - Learning and Development Offered Training Programs. Publishing a
-                    training displays it to the public and opens registration.
+                    List of CSC NCR - Learning and Development Offered Training
+                    Programs. Publishing a training displays it to the public
+                    and opens registration.
                 </p>
             </div>
             <div class="flex gap-2">
                 <Button as-child size="sm" variant="outline">
-                    <Link :href="trainingNamesIndex()">Manage Training Names</Link>
+                    <Link :href="trainingNamesIndex()"
+                        >Manage Training Names</Link
+                    >
                 </Button>
                 <Button as-child size="sm">
                     <Link :href="programmeCreate()">
@@ -281,22 +304,30 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             <TriangleAlert class="size-4" />
             <AlertTitle>No training is displayed to the public</AlertTitle>
             <AlertDescription>
-                None of the {{ programmes.length }} trainings is published, so the
-                public catalogue shows no courses and no one can register. Publish a
-                training to make it visible.
+                None of the {{ programmes.length }} trainings is published, so
+                the public catalogue shows no courses and no one can register.
+                Publish a training to make it visible.
             </AlertDescription>
         </Alert>
 
         <Alert v-for="group in suggestionGroups" :key="group.status">
             <TriangleAlert class="size-4" />
-            <AlertTitle>{{ group.trainings.length }} training(s) should be {{ group.status }}</AlertTitle>
+            <AlertTitle
+                >{{ group.trainings.length }} training(s) should be
+                {{ group.status }}</AlertTitle
+            >
             <AlertDescription>
                 <p>They are {{ group.reason }}.</p>
-                <Button size="sm" class="mt-2" @click="applying = group.status">Review and update</Button>
+                <Button size="sm" class="mt-2" @click="applying = group.status"
+                    >Review and update</Button
+                >
             </AlertDescription>
         </Alert>
 
-        <Tabs :model-value="activeTab" @update:model-value="(v) => (activeTab = String(v))">
+        <Tabs
+            :model-value="activeTab"
+            @update:model-value="(v) => (activeTab = String(v))"
+        >
             <TabsList>
                 <TabsTrigger value="ALL">All ({{ tabCounts.ALL }})</TabsTrigger>
                 <TabsTrigger value="PUBLISHED">
@@ -310,43 +341,74 @@ function deleteBlockedReason(p: ProgrammeRow): string {
 
         <div class="flex flex-wrap items-center gap-2">
             <div class="relative min-w-56 flex-1 sm:max-w-sm">
-                <Search class="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-                <Input v-model="search" placeholder="Name, place, or curriculum area" class="pl-8" />
+                <Search
+                    class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                />
+                <Input
+                    v-model="search"
+                    placeholder="Name, place, or curriculum area"
+                    class="pl-8"
+                />
             </div>
 
             <Select v-model="yearFilter">
-                <SelectTrigger class="w-36" aria-label="Year"><SelectValue placeholder="Year" /></SelectTrigger>
+                <SelectTrigger class="w-36" aria-label="Year"
+                    ><SelectValue placeholder="Year"
+                /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="ALL">All years</SelectItem>
-                    <SelectItem v-for="year in years" :key="year" :value="year">{{ year }}</SelectItem>
+                    <SelectItem
+                        v-for="year in years"
+                        :key="year"
+                        :value="year"
+                        >{{ year }}</SelectItem
+                    >
                 </SelectContent>
             </Select>
 
             <Select v-model="levelFilter">
-                <SelectTrigger class="w-56"><SelectValue placeholder="Curriculum Area" /></SelectTrigger>
+                <SelectTrigger class="w-56"
+                    ><SelectValue placeholder="Curriculum Area"
+                /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="ALL">All Curriculum Areas</SelectItem>
-                    <SelectItem v-for="level in filters.levels" :key="level" :value="level">
+                    <SelectItem
+                        v-for="level in filters.levels"
+                        :key="level"
+                        :value="level"
+                    >
                         {{ level }}
                     </SelectItem>
                 </SelectContent>
             </Select>
 
             <Select v-model="modeFilter">
-                <SelectTrigger class="w-40"><SelectValue placeholder="Mode" /></SelectTrigger>
+                <SelectTrigger class="w-40"
+                    ><SelectValue placeholder="Mode"
+                /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="ALL">All modes</SelectItem>
-                    <SelectItem v-for="mode in filters.modes" :key="mode" :value="mode">
+                    <SelectItem
+                        v-for="mode in filters.modes"
+                        :key="mode"
+                        :value="mode"
+                    >
                         {{ mode }}
                     </SelectItem>
                 </SelectContent>
             </Select>
 
             <Select v-model="cycleFilter">
-                <SelectTrigger class="w-56"><SelectValue placeholder="Training status" /></SelectTrigger>
+                <SelectTrigger class="w-56"
+                    ><SelectValue placeholder="Training status"
+                /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="ALL">All training statuses</SelectItem>
-                    <SelectItem v-for="cycle in filters.cycles" :key="cycle" :value="cycle">
+                    <SelectItem
+                        v-for="cycle in filters.cycles"
+                        :key="cycle"
+                        :value="cycle"
+                    >
                         {{ cycle }}
                     </SelectItem>
                 </SelectContent>
@@ -373,14 +435,22 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                             <template v-if="programmes.length === 0">
                                 No trainings yet.
                             </template>
-                            <template v-else>No training matches this filter.</template>
+                            <template v-else
+                                >No training matches this filter.</template
+                            >
                         </TableEmpty>
 
                         <template v-for="group in byYear" :key="group.year">
                             <TableRow class="bg-muted hover:bg-muted">
-                                <TableHead scope="colgroup" :colspan="8" class="text-base font-semibold text-foreground">
+                                <TableHead
+                                    scope="colgroup"
+                                    :colspan="8"
+                                    class="text-base font-semibold text-foreground"
+                                >
                                     {{ group.year }}
-                                    <span class="ml-1 text-xs font-normal text-muted-foreground">
+                                    <span
+                                        class="ml-1 text-xs font-normal text-muted-foreground"
+                                    >
                                         {{ group.rows.length }} training(s)
                                     </span>
                                 </TableHead>
@@ -395,8 +465,12 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                     </Link>
                                     <p class="text-xs text-muted-foreground">
                                         {{ row.date_range }}
-                                        <template v-if="row.level"> · {{ row.level }}</template>
-                                        <template v-if="row.pillar"> · {{ row.pillar }}</template>
+                                        <template v-if="row.level">
+                                            · {{ row.level }}</template
+                                        >
+                                        <template v-if="row.pillar">
+                                            · {{ row.pillar }}</template
+                                        >
                                     </p>
                                     <p
                                         v-if="row.deadline_label"
@@ -407,14 +481,22 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                                 : 'text-foreground'
                                         "
                                     >
-                                        <template v-if="row.registration_closed">
-                                            Registration closed {{ row.deadline_label }}
+                                        <template
+                                            v-if="row.registration_closed"
+                                        >
+                                            Registration closed
+                                            {{ row.deadline_label }}
                                         </template>
-                                        <template v-else-if="row.late_registration">
-                                            Deadline was {{ row.deadline_label }}, still accepting registrations
+                                        <template
+                                            v-else-if="row.late_registration"
+                                        >
+                                            Deadline was
+                                            {{ row.deadline_label }}, still
+                                            accepting registrations
                                         </template>
                                         <template v-else>
-                                            Registration closes {{ row.deadline_label }}
+                                            Registration closes
+                                            {{ row.deadline_label }}
                                         </template>
                                     </p>
                                 </TableCell>
@@ -425,14 +507,21 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                 </TableCell>
 
                                 <TableCell>
-                                    <Badge :variant="statusVariant(row.cycle)">{{ row.cycle || '—' }}</Badge>
+                                    <Badge
+                                        :variant="statusVariant(row.cycle)"
+                                        >{{ row.cycle || '—' }}</Badge
+                                    >
                                 </TableCell>
 
-                                <TableCell class="text-right tabular-nums text-muted-foreground">
+                                <TableCell
+                                    class="text-right text-muted-foreground tabular-nums"
+                                >
                                     {{ row.fee_label }}
                                 </TableCell>
 
-                                <TableCell class="text-right tabular-nums text-muted-foreground">
+                                <TableCell
+                                    class="text-right text-muted-foreground tabular-nums"
+                                >
                                     {{ row.slots ?? '—' }}
                                 </TableCell>
 
@@ -445,18 +534,28 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                         <Users class="size-3.5" />
                                         {{ row.registrations.toLocaleString() }}
                                     </Link>
-                                    <span v-else class="text-muted-foreground">0</span>
-                                    <p v-if="row.registrations > 0" class="text-xs text-muted-foreground tabular-nums">
+                                    <span v-else class="text-muted-foreground"
+                                        >0</span
+                                    >
+                                    <p
+                                        v-if="row.registrations > 0"
+                                        class="text-xs text-muted-foreground tabular-nums"
+                                    >
                                         {{ row.paid.toLocaleString() }} paid
                                     </p>
                                 </TableCell>
 
                                 <TableCell>
-                                    <Badge v-if="row.is_published" variant="success">
+                                    <Badge
+                                        v-if="row.is_published"
+                                        variant="success"
+                                    >
                                         <Globe class="size-3" />
                                         Active
                                     </Badge>
-                                    <Badge v-else variant="outline">Inactive</Badge>
+                                    <Badge v-else variant="outline"
+                                        >Inactive</Badge
+                                    >
                                 </TableCell>
 
                                 <TableCell class="text-right">
@@ -478,7 +577,9 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                             :title="
                                                 row.can_publish
                                                     ? 'Display this training to the public'
-                                                    : row.publishing_blockers.join(' ')
+                                                    : row.publishing_blockers.join(
+                                                          ' ',
+                                                      )
                                             "
                                             @click="publishing = row"
                                         >
@@ -486,10 +587,16 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                             Publish
                                         </Button>
 
-                                        <Button variant="ghost" size="sm" as-child>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            as-child
+                                        >
                                             <Link :href="programmeEdit(row.id)">
                                                 <Pencil class="size-3.5" />
-                                                <span class="sr-only">Edit {{ row.name }}</span>
+                                                <span class="sr-only"
+                                                    >Edit {{ row.name }}</span
+                                                >
                                             </Link>
                                         </Button>
 
@@ -505,7 +612,9 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                             @click="deleting = row"
                                         >
                                             <Trash2 class="size-3.5" />
-                                            <span class="sr-only">Delete {{ row.name }}</span>
+                                            <span class="sr-only"
+                                                >Delete {{ row.name }}</span
+                                            >
                                         </Button>
                                     </div>
                                 </TableCell>
@@ -521,88 +630,136 @@ function deleteBlockedReason(p: ProgrammeRow): string {
         </p>
 
         <!-- Publish: the one action here with an effect outside the office. -->
-        <AlertDialog :open="applyingGroup !== undefined" @update:open="(v) => !v && (applying = null)">
+        <AlertDialog
+            :open="applyingGroup !== undefined"
+            @update:open="(v) => !v && (applying = null)"
+        >
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        Set {{ applyingGroup?.trainings.length }} training(s) to {{ applyingGroup?.status }}?
+                        Set {{ applyingGroup?.trainings.length }} training(s) to
+                        {{ applyingGroup?.status }}?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {{ applyingGroup?.effect }} You can change any of them back by editing the training.
+                        {{ applyingGroup?.effect }} You can change any of them
+                        back by editing the training.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                <ul class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm" tabindex="0" aria-label="Trainings to update">
-                    <li v-for="training in applyingGroup?.trainings" :key="training.id" class="px-3 py-2">
+                <ul
+                    class="max-h-72 divide-y overflow-y-auto rounded-md border text-sm"
+                    tabindex="0"
+                    aria-label="Trainings to update"
+                >
+                    <li
+                        v-for="training in applyingGroup?.trainings"
+                        :key="training.id"
+                        class="px-3 py-2"
+                    >
                         <p class="font-medium">{{ training.name }}</p>
                         <p class="text-xs text-muted-foreground">
-                            {{ training.dateRange }} · {{ training.outstanding.toLocaleString() }} Pending or Promissory Note
+                            {{ training.dateRange }} ·
+                            {{ training.outstanding.toLocaleString() }} Pending
+                            or Promissory Note
                         </p>
                     </li>
                 </ul>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmApply">Update Status</AlertDialogAction>
+                    <AlertDialogAction @click="confirmApply"
+                        >Update Status</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog :open="publishing !== null" @update:open="(v) => !v && (publishing = null)">
+        <AlertDialog
+            :open="publishing !== null"
+            @update:open="(v) => !v && (publishing = null)"
+        >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Publish {{ publishing?.name }}?</AlertDialogTitle>
+                    <AlertDialogTitle
+                        >Publish {{ publishing?.name }}?</AlertDialogTitle
+                    >
                     <AlertDialogDescription>
                         This puts the training on the public register at
-                        cscncrotrs.com immediately, where anyone can see it and register.
-                        Registration will accept up to {{ publishing?.slots }} participants
-                        and
+                        cscncrotrs.com immediately, where anyone can see it and
+                        register. Registration will accept up to
+                        {{ publishing?.slots }} participants and
                         <template v-if="publishing?.late_registration">
-                            stay open until the training starts, because registration after
-                            the deadline is allowed.
+                            stay open until the training starts, because
+                            registration after the deadline is allowed.
                         </template>
-                        <template v-else>close on {{ publishing?.deadline_label }}.</template>
+                        <template v-else
+                            >close on
+                            {{ publishing?.deadline_label }}.</template
+                        >
                         You can withdraw it again at any time.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmPublish">Publish</AlertDialogAction>
+                    <AlertDialogAction @click="confirmPublish"
+                        >Publish</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog :open="unpublishing !== null" @update:open="(v) => !v && (unpublishing = null)">
+        <AlertDialog
+            :open="unpublishing !== null"
+            @update:open="(v) => !v && (unpublishing = null)"
+        >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Withdraw {{ unpublishing?.name }}?</AlertDialogTitle>
+                    <AlertDialogTitle
+                        >Withdraw {{ unpublishing?.name }}?</AlertDialogTitle
+                    >
                     <AlertDialogDescription>
-                        It disappears from the public register and no one else can register.
-                        <template v-if="unpublishing && unpublishing.registrations > 0">
-                            The {{ unpublishing.registrations.toLocaleString() }} registration(s)
-                            already taken are kept and stay visible to staff.
+                        It disappears from the public register and no one else
+                        can register.
+                        <template
+                            v-if="
+                                unpublishing && unpublishing.registrations > 0
+                            "
+                        >
+                            The
+                            {{ unpublishing.registrations.toLocaleString() }}
+                            registration(s) already taken are kept and stay
+                            visible to staff.
                         </template>
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmUnpublish">Withdraw</AlertDialogAction>
+                    <AlertDialogAction @click="confirmUnpublish"
+                        >Withdraw</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog :open="deleting !== null" @update:open="(v) => !v && (deleting = null)">
+        <AlertDialog
+            :open="deleting !== null"
+            @update:open="(v) => !v && (deleting = null)"
+        >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Delete {{ deleting?.name }}?</AlertDialogTitle>
+                    <AlertDialogTitle
+                        >Delete {{ deleting?.name }}?</AlertDialogTitle
+                    >
                     <AlertDialogDescription>
-                        This cannot be undone — the training row is removed outright, not
-                        archived. No one has registered for it, so no registration is
-                        affected. Any unused exclusive registration links for it are
-                        cancelled.
+                        This cannot be undone — the training row is removed
+                        outright, not archived. No one has registered for it, so
+                        no registration is affected. Any unused exclusive
+                        registration links for it are cancelled.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmDelete">Delete</AlertDialogAction>
+                    <AlertDialogAction @click="confirmDelete"
+                        >Delete</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

@@ -25,7 +25,11 @@ const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton
                     as-child
-                    :is-active="item.exact ? isCurrentUrl(item.href) : isCurrentOrParentUrl(item.href)"
+                    :is-active="
+                        item.exact
+                            ? isCurrentUrl(item.href)
+                            : isCurrentOrParentUrl(item.href)
+                    "
                     :tooltip="item.title"
                 >
                     <Link :href="item.href">

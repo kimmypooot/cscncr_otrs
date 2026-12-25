@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Exceptions\SequenceNumberTakenException;
 use App\Models\HrdDocument;
 use App\Models\HrdDocumentAuditLog;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -102,7 +104,7 @@ class DocumentService
      */
     public function buildDocumentCode(int $id, ?string $dateIssued = null): string
     {
-        $year = $dateIssued ? (int) date('Y', strtotime($dateIssued)) : (int) date('Y');
+        $year = $dateIssued ? CarbonImmutable::parse($dateIssued)->year : (int) date('Y');
 
         return sprintf('CSC NCR-%d-%04d', $year, $id);
     }
@@ -246,6 +248,7 @@ class DocumentService
      * Returns the document plus the RAW token, which the caller must surface
      * exactly once and never store. Only its hash is persisted.
      *
+     * @param  array<string, mixed>  $attributes
      * @param  string|null  $origin  Prepended to the CREATED audit entry's
      *                               detail. The public intake passes one so the
      *                               entry itself says the row arrived from an
@@ -364,6 +367,8 @@ class DocumentService
      * document between series or re-year it, orphaning its allocated number.
      * sequence_no alone stays editable, and a genuine change to it gets its own
      * SEQUENCE_CHANGED audit row so the series history stays readable.
+     *
+     * @param  array<string, mixed>  $attributes
      */
     public function update(HrdDocument $document, array $attributes, ?string $actor): void
     {
@@ -546,11 +551,11 @@ class DocumentService
      * never block or crash the action it is recording. A failure here is logged
      * to the application log and swallowed.
      *
-     * @param string|null $actor          HRD username, or null for an
-     *                                    unauthenticated verification hit.
-     * @param bool        $includeRequest Attach IP/user agent — on for VERIFY_*
-     *                                    events and admin lifecycle actions,
-     *                                    off for routine bookkeeping.
+     * @param  string|null  $actor  HRD username, or null for an
+     *                              unauthenticated verification hit.
+     * @param  bool  $includeRequest  Attach IP/user agent — on for VERIFY_*
+     *                                events and admin lifecycle actions,
+     *                                off for routine bookkeeping.
      */
     public function logAudit(
         ?int $documentId,
@@ -568,9 +573,9 @@ class DocumentService
                 'action'      => $action,
                 'actor'       => $actor,
                 'detail'      => $detail !== null ? mb_substr($detail, 0, 500) : null,
-                'ip_address'  => $includeRequest ? $request?->ip() : null,
+                'ip_address'  => $includeRequest ? $request->ip() : null,
                 'user_agent'  => $includeRequest
-                    ? mb_substr((string) $request?->userAgent(), 0, 255)
+                    ? mb_substr((string) $request->userAgent(), 0, 255)
                     : null,
             ]);
         } catch (Throwable $e) {
@@ -578,7 +583,7 @@ class DocumentService
         }
     }
 
-    /** @return \Illuminate\Support\Collection<int, HrdDocumentAuditLog> */
+    /** @return Collection<int, HrdDocumentAuditLog> */
     public function fetchAuditLog(int $documentId, int $limit = 100)
     {
         return HrdDocumentAuditLog::query()
@@ -593,7 +598,11 @@ class DocumentService
     // STATISTICS
     // =========================================================================
 
-    /** Per-document verification counters, shown on the admin details view. */
+    /**
+     * Per-document verification counters, shown on the admin details view.
+     *
+     * @return array{total_verifications: int, last_verified_at: string|null}
+     */
     public function verificationStats(int $documentId): array
     {
         $row = HrdDocumentAuditLog::query()
@@ -615,6 +624,8 @@ class DocumentService
      * per-tab counts are computed client-side from each row's effective status
      * instead — the two would disagree the moment a status is ever computed
      * rather than stored, so do not swap one for the other.
+     *
+     * @return array<string, int>
      */
     public function systemStats(): array
     {
@@ -622,6 +633,7 @@ class DocumentService
 
         HrdDocument::query()
             ->notDeleted()
+            ->toBase()
             ->selectRaw('status, COUNT(*) AS c')
             ->groupBy('status')
             ->get()
@@ -648,7 +660,7 @@ class DocumentService
         ];
     }
 
-    /** @return \Illuminate\Support\Collection<int, object> */
+    /** @return Collection<int, HrdDocumentAuditLog> */
     public function recentVerificationActivity(int $limit = 15)
     {
         return HrdDocumentAuditLog::query()

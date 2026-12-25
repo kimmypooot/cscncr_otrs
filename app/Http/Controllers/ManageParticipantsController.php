@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use stdClass;
 
 /**
  * Every person who has registered, with all the trainings they registered for.
@@ -36,7 +37,7 @@ class ManageParticipantsController extends Controller
             $people->where('training', $search);
         } else {
             // Each word on its own, so "Juan Santos" is found across two columns.
-            foreach (array_slice(preg_split('/[\s,]+/', $search, -1, PREG_SPLIT_NO_EMPTY), 0, 20) as $word) {
+            foreach (array_slice(preg_split('/[\s,]+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 20) as $word) {
                 $people->where(fn ($q) => $q->search($word)->orWhere('training', 'like', '%' . $word . '%'));
             }
         }
@@ -69,7 +70,7 @@ class ManageParticipantsController extends Controller
             ->groupBy('person_id');
 
         return Inertia::render('participants/Manage', [
-            'participants' => $people->through(function (object $row) use ($latest, $trainings): array {
+            'participants' => $people->through(function (stdClass $row) use ($latest, $trainings): array {
                 $p = $latest[$row->id];
 
                 return [
@@ -80,7 +81,7 @@ class ManageParticipantsController extends Controller
                     'email'         => $p->email,
                     'agency'        => $p->agency_name,
                     'office'        => $p->officeCode(),
-                    'trainings'     => $trainings->get($row->id, collect())->map(fn (object $t): array => [
+                    'trainings'     => $trainings->get($row->id, collect())->map(fn (stdClass $t): array => [
                         'id'             => $t->id,
                         'training'       => $t->training,
                         'date'           => $t->date_training,

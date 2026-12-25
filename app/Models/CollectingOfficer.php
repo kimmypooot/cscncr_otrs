@@ -54,6 +54,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property string $position
  * @property string $location
+ * @property int $id
+ * @property string $name
+ * @property string $position
+ * @property string $location
  */
 class CollectingOfficer extends Model
 {
@@ -95,6 +99,8 @@ class CollectingOfficer extends Model
      * Other rows carrying this row's name — the same person at another office.
      *
      * @param  Builder<self>  $query
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      * @return Builder<self>
      */
     public function scopeSiblingsOfName(Builder $query, string $name, ?int $exceptId = null): Builder

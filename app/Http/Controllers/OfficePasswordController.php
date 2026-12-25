@@ -7,6 +7,7 @@ use App\Models\StaffUser;
 use App\Rules\StaffPasswordPolicy;
 use App\Support\Office;
 use App\Support\StaffPasswordService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,7 +40,7 @@ class OfficePasswordController extends Controller
                     'office'    => Office::label($staff->type),
                     'hasEmail'  => trim((string) $staff->email) !== '',
                     'changedAt' => $staff->password_changed_at
-                        ? date('j M Y', strtotime((string) $staff->password_changed_at))
+                        ? CarbonImmutable::parse($staff->password_changed_at)->format('j M Y')
                         : null,
                 ]),
             'minLength' => StaffPasswordPolicy::MIN_LENGTH,

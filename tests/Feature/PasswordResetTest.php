@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
@@ -376,7 +377,7 @@ class PasswordResetTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('refusedPasswords')]
+    #[DataProvider('refusedPasswords')]
     public function test_the_policy_is_enforced_on_reset(string $password): void
     {
         // admin/reset_password.php required 8 characters before the shared

@@ -15,10 +15,25 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { dashboard } from '@/routes';
 import { index as programmesIndex } from '@/routes/programmes';
 import { destroy, store, update } from '@/routes/training-names';
@@ -40,7 +55,9 @@ const search = ref('');
 const filtered = computed(() => {
     const term = search.value.trim().toLowerCase();
 
-    return props.names.filter((entry) => entry.name.toLowerCase().includes(term));
+    return props.names.filter((entry) =>
+        entry.name.toLowerCase().includes(term),
+    );
 });
 
 const dialogOpen = ref(false);
@@ -84,9 +101,12 @@ function confirmDelete() {
 
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Manage Training Names</h1>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    Manage Training Names
+                </h1>
                 <p class="text-sm text-muted-foreground">
-                    The names offered when adding a training. Changes here do not affect trainings already created.
+                    The names offered when adding a training. Changes here do
+                    not affect trainings already created.
                 </p>
             </div>
             <Button size="sm" @click="open(null)">
@@ -96,8 +116,15 @@ function confirmDelete() {
         </div>
 
         <div class="relative max-w-sm">
-            <Search class="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-            <Input v-model="search" placeholder="Training name" aria-label="Search training names" class="pl-8" />
+            <Search
+                class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+            />
+            <Input
+                v-model="search"
+                placeholder="Training name"
+                aria-label="Search training names"
+                class="pl-8"
+            />
         </div>
 
         <Card>
@@ -110,18 +137,34 @@ function confirmDelete() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableEmpty v-if="filtered.length === 0" :colspan="2">No training name found.</TableEmpty>
+                        <TableEmpty v-if="filtered.length === 0" :colspan="2"
+                            >No training name found.</TableEmpty
+                        >
                         <TableRow v-for="entry in filtered" :key="entry.id">
-                            <TableCell class="whitespace-normal">{{ entry.name }}</TableCell>
+                            <TableCell class="whitespace-normal">{{
+                                entry.name
+                            }}</TableCell>
                             <TableCell class="text-right">
                                 <div class="flex justify-end gap-1">
-                                    <Button variant="ghost" size="sm" @click="open(entry)">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        @click="open(entry)"
+                                    >
                                         <Pencil class="size-3.5" />
-                                        <span class="sr-only">Edit {{ entry.name }}</span>
+                                        <span class="sr-only"
+                                            >Edit {{ entry.name }}</span
+                                        >
                                     </Button>
-                                    <Button variant="ghost" size="sm" @click="deleting = entry">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        @click="deleting = entry"
+                                    >
                                         <Trash2 class="size-3.5" />
-                                        <span class="sr-only">Delete {{ entry.name }}</span>
+                                        <span class="sr-only"
+                                            >Delete {{ entry.name }}</span
+                                        >
                                     </Button>
                                 </div>
                             </TableCell>
@@ -134,36 +177,62 @@ function confirmDelete() {
         <Dialog v-model:open="dialogOpen">
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{{ editing ? 'Edit Training Name' : 'Add Training Name' }}</DialogTitle>
-                    <DialogDescription>This name will be offered when adding a training.</DialogDescription>
+                    <DialogTitle>{{
+                        editing ? 'Edit Training Name' : 'Add Training Name'
+                    }}</DialogTitle>
+                    <DialogDescription
+                        >This name will be offered when adding a
+                        training.</DialogDescription
+                    >
                 </DialogHeader>
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-2">
                         <Label for="training_name">Training Name</Label>
-                        <Input id="training_name" v-model="form.name" maxlength="254" placeholder="Enter Training Name" required />
+                        <Input
+                            id="training_name"
+                            v-model="form.name"
+                            maxlength="254"
+                            placeholder="Enter Training Name"
+                            required
+                        />
                         <InputError :message="form.errors.name" />
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" @click="dialogOpen = false">Cancel</Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="dialogOpen = false"
+                            >Cancel</Button
+                        >
                         <Button type="submit" :disabled="form.processing">
-                            {{ editing ? 'Update Training Name' : 'Add Training Name' }}
+                            {{
+                                editing
+                                    ? 'Update Training Name'
+                                    : 'Add Training Name'
+                            }}
                         </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
 
-        <AlertDialog :open="deleting !== null" @update:open="(v) => !v && (deleting = null)">
+        <AlertDialog
+            :open="deleting !== null"
+            @update:open="(v) => !v && (deleting = null)"
+        >
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Delete Training Name</AlertDialogTitle>
                     <AlertDialogDescription>
-                        "{{ deleting?.name }}" will no longer be offered. Trainings already using it are not changed.
+                        "{{ deleting?.name }}" will no longer be offered.
+                        Trainings already using it are not changed.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmDelete">Delete</AlertDialogAction>
+                    <AlertDialogAction @click="confirmDelete"
+                        >Delete</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

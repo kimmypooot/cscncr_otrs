@@ -23,9 +23,7 @@ class RegistrationReceived extends Mailable
     use Queueable;
     use SerializesModels;
 
-    public function __construct(public Participant $participant)
-    {
-    }
+    public function __construct(public Participant $participant) {}
 
     public function envelope(): Envelope
     {

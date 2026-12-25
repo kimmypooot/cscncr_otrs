@@ -29,7 +29,7 @@ trait PasswordValidationRules
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', new StaffPasswordPolicy(), 'confirmed'];
+        return ['required', 'string', new StaffPasswordPolicy, 'confirmed'];
     }
 
     /**

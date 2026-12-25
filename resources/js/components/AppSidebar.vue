@@ -127,7 +127,8 @@ const navGroups = computed(() =>
             label,
             items: allNavItems.filter(
                 (item) =>
-                    item.group === label && (!item.hrdOnly || page.props.auth?.isHrdAdmin),
+                    item.group === label &&
+                    (!item.hrdOnly || page.props.auth?.isHrdAdmin),
             ),
         }))
         .filter((group) => group.items.length > 0),
@@ -153,7 +154,11 @@ const footerNavItems: NavItem[] = [];
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain v-for="group in navGroups" :key="group.label" v-bind="group" />
+            <NavMain
+                v-for="group in navGroups"
+                :key="group.label"
+                v-bind="group"
+            />
         </SidebarContent>
 
         <SidebarFooter>

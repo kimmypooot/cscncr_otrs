@@ -18,8 +18,7 @@ class AttendanceController extends Controller
     public function __construct(
         private readonly AttendanceService $attendance,
         private readonly ParticipantService $participants,
-    ) {
-    }
+    ) {}
 
     public function show(Request $request, Participant $participant, string $code): Response
     {

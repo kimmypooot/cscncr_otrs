@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Trainings copy the title, so editing or deleting one here never changes a
  * training already created.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $type
  */
 class TrainingName extends Model
 {

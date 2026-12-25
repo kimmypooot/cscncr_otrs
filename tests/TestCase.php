@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
 
@@ -19,7 +20,7 @@ abstract class TestCase extends BaseTestCase
      * does. AuthenticateSession would see the previous user's password hash and
      * sign the new one out, so drop it.
      */
-    public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
+    public function actingAs(Authenticatable $user, $guard = null)
     {
         $this->app['session']->forget('password_hash_' . ($guard ?? config('auth.defaults.guard')));
 

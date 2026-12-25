@@ -31,8 +31,8 @@ covers the conventions of THIS app, which differ.
 - **The strict-mode trap.** The server's global `sql_mode` is NOT strict, but
   Laravel sets `strict => true` on its own session. Several NOT NULL columns
   have no DEFAULT. The legacy INSERT omits them and silently receives an
-  implicit `''`; the same INSERT from Laravel dies with *"Field 'orno' doesn't
-  have a default value"*. **Name every such column explicitly.** Do not fix this
+  implicit `''`; the same INSERT from Laravel dies with _"Field 'orno' doesn't
+  have a default value"_. **Name every such column explicitly.** Do not fix this
   by disabling strict mode.
 - Laravel does not migrate legacy tables. For tests, use
   `Tests\Concerns\CreatesLegacyTables`; add to it rather than redefining a table
@@ -43,13 +43,13 @@ covers the conventions of THIS app, which differ.
 
 ## Use the shared services — do not reinvent them
 
-| Need | Use | Never |
-|---|---|---|
-| Files outside the web root | `App\Services\SecureStorage` | build a path by concatenation |
-| Audit trail | `App\Services\AuditLog` | write to `audit_log` directly |
-| Office / tenant codes | `App\Support\Office` | trust a request's office string |
-| Scoping participants | `Participant::scopeVisibleTo($user)` | query `participants` unscoped |
-| Formatting stored training dates | `RegistrationService::formatTrainingDate()` | invent a format |
+| Need                             | Use                                         | Never                           |
+| -------------------------------- | ------------------------------------------- | ------------------------------- |
+| Files outside the web root       | `App\Services\SecureStorage`                | build a path by concatenation   |
+| Audit trail                      | `App\Services\AuditLog`                     | write to `audit_log` directly   |
+| Office / tenant codes            | `App\Support\Office`                        | trust a request's office string |
+| Scoping participants             | `Participant::scopeVisibleTo($user)`        | query `participants` unscoped   |
+| Formatting stored training dates | `RegistrationService::formatTrainingDate()` | invent a format                 |
 
 **Every privileged action must be audited** via `AuditLog::record()` or
 `recordChange()`. Outside the Document module it is the only thing that can

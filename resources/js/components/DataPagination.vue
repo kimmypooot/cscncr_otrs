@@ -113,7 +113,11 @@ function buildQuery(page: number): string {
                     >
                         {{ item.value }}
                     </PaginationItem>
-                    <PaginationEllipsis v-else :key="item.type" :index="index" />
+                    <PaginationEllipsis
+                        v-else
+                        :key="item.type"
+                        :index="index"
+                    />
                 </template>
 
                 <PaginationNext />

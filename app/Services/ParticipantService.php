@@ -172,6 +172,8 @@ class ParticipantService
      *
      * One audit entry for the batch, holding who had which status before: a
      * training can have 3,000 people.
+     *
+     * @param  Builder<Participant>  $selection
      */
     public function setTrainingStatuses(Builder $selection, string $status, Training $training, StaffUser $actor): int
     {
@@ -190,7 +192,8 @@ class ParticipantService
     /**
      * Change the dates stored on registrations, not on the training. HRD only.
      *
-     * @return array{int, string}  How many, and the dates as stored.
+     * @param  Builder<Participant>  $selection
+     * @return array{int, string} How many, and the dates as stored.
      */
     public function reschedule(Builder $selection, string $start, string $end, Training $training, StaffUser $actor): array
     {
@@ -225,6 +228,7 @@ class ParticipantService
     }
 
     /**
+     * @param  Builder<Participant>  $selection
      * @param  array<string, string>  $changes
      * @param  callable(Participant): string  $previous
      */
@@ -337,7 +341,7 @@ class ParticipantService
      * in one transaction so a failure cannot leave a seat counted twice.
      *
      * @param  list<int>  $participantIds
-     * @return int  How many were moved.
+     * @return int How many were moved.
      */
     public function transfer(array $participantIds, int $targetTrainingId, StaffUser $actor): int
     {
@@ -347,7 +351,7 @@ class ParticipantService
             return 0;
         }
 
-        return DB::transaction(function () use ($participantIds, $targetTrainingId, $actor): int {
+        return DB::transaction(function () use ($participantIds, $targetTrainingId): int {
             $target = Training::query()->lockForUpdate()->find($targetTrainingId);
 
             if ($target === null) {

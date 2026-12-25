@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * One-time password-reset tokens, stored in the legacy `password_resets` table.
@@ -77,14 +78,15 @@ final class PasswordResetTokens
      * The ONLY lookup path in: by token hash. There is no path that takes a
      * user id or an email, so there is nothing to enumerate.
      *
-     * @return object{id:int,user_id:int,expires_at:string}|null
+     * @return (stdClass&object{id: int, user_id: int, expires_at: string})|null
      */
-    public function find(string $rawToken): ?object
+    public function find(string $rawToken): ?stdClass
     {
         if ($rawToken === '') {
             return null;
         }
 
+        /** @var (stdClass&object{id: int, user_id: int, expires_at: string})|null $row */
         $row = DB::table(self::TABLE)
             ->where('token_hash', self::hash($rawToken))
             ->whereNull('used_at')

@@ -25,11 +25,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+    NativeSelect,
+    NativeSelectOption,
+} from '@/components/ui/native-select';
 import { FileText, FileX, Trash2 } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { destroy as destroyProof } from '@/routes/participants/proof';
-import { destroy as participantDestroy, file as participantFile, payment as participantPayment } from '@/routes/participants';
+import {
+    destroy as participantDestroy,
+    file as participantFile,
+    payment as participantPayment,
+} from '@/routes/participants';
 
 interface ParticipantDetail {
     id: number;
@@ -69,7 +76,10 @@ const props = defineProps<{
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
     officers: string[];
-    attendance: { url: string; days: { date: string; today: boolean; time: string | null }[] } | null;
+    attendance: {
+        url: string;
+        days: { date: string; today: boolean; time: string | null }[];
+    } | null;
     record: InstanceType<typeof EditParticipant>['$props']['record'];
     choices: InstanceType<typeof EditParticipant>['$props']['choices'];
     offices: { code: string; label: string }[];
@@ -83,20 +93,26 @@ const payment = useForm({
 });
 
 function savePayment() {
-    payment.post(participantPayment(props.participant.id).url, { preserveScroll: true });
+    payment.post(participantPayment(props.participant.id).url, {
+        preserveScroll: true,
+    });
 }
 
 /** The office's officers, plus whoever is already recorded, so saving never drops a name. */
 const officerChoices = computed(() => {
     const recorded = props.participant.collecting_officer;
 
-    return recorded && !props.officers.includes(recorded) ? [recorded, ...props.officers] : props.officers;
+    return recorded && !props.officers.includes(recorded)
+        ? [recorded, ...props.officers]
+        : props.officers;
 });
 
 const confirmingProof = ref(false);
 
 function deleteProof() {
-    router.delete(destroyProof(props.participant.id).url, { preserveScroll: true });
+    router.delete(destroyProof(props.participant.id).url, {
+        preserveScroll: true,
+    });
 }
 
 const confirmingDelete = ref(false);
@@ -111,29 +127,41 @@ function deleteParticipant() {
  * not paraphrases. "Nature of Appointment" and "Food Restrictions" are the
  * government terms the office actually uses on these fields.
  */
-const details = computed(() => [
-    ['Name of Training', props.participant.training],
-    ['Registration Type', props.participant.isExclusive ? 'Exclusive' : 'Normal'],
-    ['PRIME-HRM 20%', props.participant.primeHrm ? 'Yes' : 'No'],
-    ['Date of Training', props.participant.dateTraining],
-    ['CSC Field Office', props.participant.officeLabel],
-    ['Email Address', props.participant.email],
-    ['Contact No.', props.participant.mobileno],
-    ['Agency/Office', props.participant.agency],
-    ['Agency Unit/Division', props.participant.agency_unit],
-    ['Position Title', props.participant.positiontitle],
-    ['Position Level', props.participant.position_level],
-    ['Nature of Appointment', props.participant.employment_status],
-    ['Sector', props.participant.sector],
-    ['Gender', props.participant.gender],
-    ['Age', props.participant.age ? String(props.participant.age) : null],
-    ['Civil Status', props.participant.civilstatus],
-    ['Agency Address', props.participant.agency_address],
-    ['Home Address', props.participant.home_address],
-    ['Food Restrictions', props.participant.food_restrictions],
-    ['Remarks', props.participant.remarks],
-    ['Reg Date & Time', props.participant.timereg],
-].filter(([, value]) => value !== null && value !== '' && value !== undefined) as [string, string][]);
+const details = computed(
+    () =>
+        [
+            ['Name of Training', props.participant.training],
+            [
+                'Registration Type',
+                props.participant.isExclusive ? 'Exclusive' : 'Normal',
+            ],
+            ['PRIME-HRM 20%', props.participant.primeHrm ? 'Yes' : 'No'],
+            ['Date of Training', props.participant.dateTraining],
+            ['CSC Field Office', props.participant.officeLabel],
+            ['Email Address', props.participant.email],
+            ['Contact No.', props.participant.mobileno],
+            ['Agency/Office', props.participant.agency],
+            ['Agency Unit/Division', props.participant.agency_unit],
+            ['Position Title', props.participant.positiontitle],
+            ['Position Level', props.participant.position_level],
+            ['Nature of Appointment', props.participant.employment_status],
+            ['Sector', props.participant.sector],
+            ['Gender', props.participant.gender],
+            [
+                'Age',
+                props.participant.age ? String(props.participant.age) : null,
+            ],
+            ['Civil Status', props.participant.civilstatus],
+            ['Agency Address', props.participant.agency_address],
+            ['Home Address', props.participant.home_address],
+            ['Food Restrictions', props.participant.food_restrictions],
+            ['Remarks', props.participant.remarks],
+            ['Reg Date & Time', props.participant.timereg],
+        ].filter(
+            ([, value]) =>
+                value !== null && value !== '' && value !== undefined,
+        ) as [string, string][],
+);
 
 defineOptions({
     layout: {
@@ -147,22 +175,36 @@ defineOptions({
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">{{ participant.name }}</h1>
-            <p class="text-sm text-muted-foreground">
-                {{ participant.training }}
-                <Badge class="ml-2" :variant="statusVariant(participant.status)">
-                    {{ participant.status }}
-                </Badge>
-            </p>
-        </div>
-        <div class="flex gap-2">
-            <EditParticipant :id="participant.id" :record="record" :choices="choices" :offices="offices" />
-            <Button variant="outline" size="sm" @click="confirmingDelete = true">
-                <Trash2 class="size-4" />
-                Delete Participant
-            </Button>
-        </div>
+            <div>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    {{ participant.name }}
+                </h1>
+                <p class="text-sm text-muted-foreground">
+                    {{ participant.training }}
+                    <Badge
+                        class="ml-2"
+                        :variant="statusVariant(participant.status)"
+                    >
+                        {{ participant.status }}
+                    </Badge>
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <EditParticipant
+                    :id="participant.id"
+                    :record="record"
+                    :choices="choices"
+                    :offices="offices"
+                />
+                <Button
+                    variant="outline"
+                    size="sm"
+                    @click="confirmingDelete = true"
+                >
+                    <Trash2 class="size-4" />
+                    Delete Participant
+                </Button>
+            </div>
         </div>
 
         <div class="grid gap-5 lg:grid-cols-3">
@@ -173,7 +215,9 @@ defineOptions({
                 <CardContent>
                     <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                         <div v-for="[label, value] in details" :key="label">
-                            <dt class="text-xs uppercase tracking-wide text-muted-foreground">
+                            <dt
+                                class="text-xs tracking-wide text-muted-foreground uppercase"
+                            >
                                 {{ label }}
                             </dt>
                             <dd class="text-sm">{{ value }}</dd>
@@ -195,40 +239,73 @@ defineOptions({
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem v-for="s in statuses" :key="s" :value="s">
+                                    <SelectItem
+                                        v-for="s in statuses"
+                                        :key="s"
+                                        :value="s"
+                                    >
                                         {{ s }}
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
-                            <p v-if="payment.errors.status" class="text-sm text-destructive">
+                            <p
+                                v-if="payment.errors.status"
+                                class="text-sm text-destructive"
+                            >
                                 {{ payment.errors.status }}
                             </p>
                         </div>
 
                         <div class="grid gap-1.5">
                             <Label for="orno">OR No.</Label>
-                            <Input id="orno" v-model="payment.orno" maxlength="12" />
-                            <p v-if="payment.errors.orno" class="text-sm text-destructive">
+                            <Input
+                                id="orno"
+                                v-model="payment.orno"
+                                maxlength="12"
+                            />
+                            <p
+                                v-if="payment.errors.orno"
+                                class="text-sm text-destructive"
+                            >
                                 {{ payment.errors.orno }}
                             </p>
                         </div>
 
                         <div class="grid gap-1.5">
                             <Label for="ordate">Date of OR</Label>
-                            <Input id="ordate" v-model="payment.ordate" type="date" />
+                            <Input
+                                id="ordate"
+                                v-model="payment.ordate"
+                                type="date"
+                            />
                         </div>
 
                         <div class="grid gap-1.5">
-                            <Label for="collecting_officer">Collecting Officer</Label>
-                            <NativeSelect id="collecting_officer" v-model="payment.collecting_officer" class="w-full">
-                                <NativeSelectOption value="">Select</NativeSelectOption>
-                                <NativeSelectOption v-for="name in officerChoices" :key="name" :value="name">
+                            <Label for="collecting_officer"
+                                >Collecting Officer</Label
+                            >
+                            <NativeSelect
+                                id="collecting_officer"
+                                v-model="payment.collecting_officer"
+                                class="w-full"
+                            >
+                                <NativeSelectOption value=""
+                                    >Select</NativeSelectOption
+                                >
+                                <NativeSelectOption
+                                    v-for="name in officerChoices"
+                                    :key="name"
+                                    :value="name"
+                                >
                                     {{ name }}
                                 </NativeSelectOption>
                             </NativeSelect>
                         </div>
 
-                        <Button :disabled="payment.processing" @click="savePayment">
+                        <Button
+                            :disabled="payment.processing"
+                            @click="savePayment"
+                        >
                             Save Changes
                         </Button>
                     </CardContent>
@@ -239,11 +316,23 @@ defineOptions({
                         <CardTitle>Attendance</CardTitle>
                     </CardHeader>
                     <CardContent class="flex flex-col gap-2 text-sm">
-                        <p v-for="day in attendance.days" :key="day.date" class="flex justify-between gap-3">
+                        <p
+                            v-for="day in attendance.days"
+                            :key="day.date"
+                            class="flex justify-between gap-3"
+                        >
                             <span>{{ day.date }}</span>
-                            <span :class="day.time ? '' : 'text-muted-foreground'">{{ day.time ?? 'Not recorded' }}</span>
+                            <span
+                                :class="day.time ? '' : 'text-muted-foreground'"
+                                >{{ day.time ?? 'Not recorded' }}</span
+                            >
                         </p>
-                        <Button v-if="attendance.days.some((day) => day.today)" variant="outline" size="sm" as-child>
+                        <Button
+                            v-if="attendance.days.some((day) => day.today)"
+                            variant="outline"
+                            size="sm"
+                            as-child
+                        >
                             <a :href="attendance.url">Record Attendance</a>
                         </Button>
                     </CardContent>
@@ -254,14 +343,26 @@ defineOptions({
                         <CardTitle>Uploaded files</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p v-if="files.length === 0" class="text-sm text-muted-foreground">
+                        <p
+                            v-if="files.length === 0"
+                            class="text-sm text-muted-foreground"
+                        >
                             Nothing uploaded yet.
                         </p>
                         <ul v-else class="flex flex-col gap-2">
-                            <li v-for="item in files" :key="item.slot" class="flex items-center justify-between gap-2">
+                            <li
+                                v-for="item in files"
+                                :key="item.slot"
+                                class="flex items-center justify-between gap-2"
+                            >
                                 <a
                                     v-if="item.available"
-                                    :href="participantFile({ participant: participant.id, slot: item.slot }).url"
+                                    :href="
+                                        participantFile({
+                                            participant: participant.id,
+                                            slot: item.slot,
+                                        }).url
+                                    "
                                     target="_blank"
                                     rel="noopener"
                                     class="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"
@@ -299,13 +400,16 @@ defineOptions({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Delete Participant</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Are you sure you want to delete this participant? {{ participant.name }} will be removed from
+                        Are you sure you want to delete this participant?
+                        {{ participant.name }} will be removed from
                         {{ participant.training }}.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="deleteParticipant">Delete</AlertDialogAction>
+                    <AlertDialogAction @click="deleteParticipant"
+                        >Delete</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
@@ -315,12 +419,15 @@ defineOptions({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Delete Proof of Payment</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {{ participant.name }} will need to upload it again. The payment status is not changed.
+                        {{ participant.name }} will need to upload it again. The
+                        payment status is not changed.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="deleteProof">Yes, delete it!</AlertDialogAction>
+                    <AlertDialogAction @click="deleteProof"
+                        >Yes, delete it!</AlertDialogAction
+                    >
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

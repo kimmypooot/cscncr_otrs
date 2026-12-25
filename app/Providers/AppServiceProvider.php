@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\StaffUser;
 use App\Services\AuditLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
@@ -35,13 +36,19 @@ class AppServiceProvider extends ServiceProvider
     /** The same entries the legacy login and logout pages write. */
     private function auditSignIns(): void
     {
-        Event::listen(fn (Login $event) => AuditLog::record(
-            'LOGIN_SUCCESS',
-            'user',
-            $event->user->getAuthIdentifier(),
-            detail: $event->user->isHrdAdmin() ? 'HRD/Superadmin login' : 'Field-office login (' . $event->user->type . ')',
-            actor: $event->user->username,
-        ));
+        Event::listen(function (Login $event): void {
+            $user = $event->user;
+
+            if ($user instanceof StaffUser) {
+                AuditLog::record(
+                    'LOGIN_SUCCESS',
+                    'user',
+                    $user->id,
+                    detail: $user->isHrdAdmin() ? 'HRD/Superadmin login' : 'Field-office login (' . $user->type . ')',
+                    actor: $user->username,
+                );
+            }
+        });
 
         Event::listen(fn (Failed $event) => AuditLog::record(
             'LOGIN_FAILED',
@@ -52,8 +59,8 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         Event::listen(function (Logout $event): void {
-            if ($event->user !== null) {
-                AuditLog::record('LOGOUT', 'user', $event->user->getAuthIdentifier(), actor: $event->user->username);
+            if ($event->user instanceof StaffUser) {
+                AuditLog::record('LOGOUT', 'user', $event->user->id, actor: $event->user->username);
             }
         });
     }

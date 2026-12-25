@@ -59,8 +59,7 @@ class MyTrainingsController extends Controller
     public function __construct(
         private readonly ParticipantService $participants,
         private readonly AttendanceService $attendance,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -252,7 +251,11 @@ class MyTrainingsController extends Controller
         $hash = ParticipantProfile::passwordHash($email);
 
         // Hashing anyway when there is no account keeps the timing from telling.
-        $correct = $hash === null ? (bool) Hash::make($data['password']) && false : Hash::check($data['password'], $hash);
+        if ($hash === null) {
+            Hash::make($data['password']);
+        }
+
+        $correct = $hash !== null && Hash::check($data['password'], $hash);
 
         if (! $correct) {
             throw ValidationException::withMessages([

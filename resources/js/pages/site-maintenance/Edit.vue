@@ -67,18 +67,25 @@ defineOptions({
 
     <div class="flex max-w-3xl flex-1 flex-col gap-5 p-4">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">System Maintenance</h1>
+            <h1 class="text-xl font-semibold tracking-tight">
+                System Maintenance
+            </h1>
             <p class="text-sm text-muted-foreground">
-                Closes the public pages of both the old and the new OTRS. Staff can still sign in,
-                and document verification stays open.
+                Closes the public pages of both the old and the new OTRS. Staff
+                can still sign in, and document verification stays open.
             </p>
         </div>
 
         <Alert :variant="settings.enabled ? 'destructive' : 'default'">
-            <AlertTitle>The public site is {{ settings.enabled ? 'closed' : 'open' }}</AlertTitle>
+            <AlertTitle
+                >The public site is
+                {{ settings.enabled ? 'closed' : 'open' }}</AlertTitle
+            >
             <AlertDescription v-if="settings.updatedAt">
                 Last changed {{ settings.updatedAt }}
-                <template v-if="settings.updatedBy">by {{ settings.updatedBy }}</template>
+                <template v-if="settings.updatedBy"
+                    >by {{ settings.updatedBy }}</template
+                >
             </AlertDescription>
         </Alert>
 
@@ -87,25 +94,45 @@ defineOptions({
                 <form class="flex flex-col gap-5" @submit.prevent="submit">
                     <div class="flex items-center gap-3">
                         <Switch id="enabled" v-model="form.enabled" />
-                        <Label for="enabled">Maintenance Mode (closes the public site)</Label>
+                        <Label for="enabled"
+                            >Maintenance Mode (closes the public site)</Label
+                        >
                     </div>
                     <div class="grid gap-2">
                         <Label for="title">Maintenance Title</Label>
-                        <Input id="title" v-model="form.title" maxlength="150" />
+                        <Input
+                            id="title"
+                            v-model="form.title"
+                            maxlength="150"
+                        />
                         <InputError :message="form.errors.title" />
                     </div>
                     <div class="grid gap-2">
                         <Label for="message">Maintenance Message</Label>
-                        <Textarea id="message" v-model="form.message" rows="4" maxlength="2000" />
+                        <Textarea
+                            id="message"
+                            v-model="form.message"
+                            rows="4"
+                            maxlength="2000"
+                        />
                         <InputError :message="form.errors.message" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="eta">Estimated Restoration (optional)</Label>
-                        <Input id="eta" v-model="form.eta" maxlength="100" placeholder="26 August 2026, 3:00 PM" />
+                        <Label for="eta"
+                            >Estimated Restoration (optional)</Label
+                        >
+                        <Input
+                            id="eta"
+                            v-model="form.eta"
+                            maxlength="100"
+                            placeholder="26 August 2026, 3:00 PM"
+                        />
                         <InputError :message="form.errors.eta" />
                     </div>
                     <div>
-                        <Button type="submit" :disabled="form.processing">Save Changes</Button>
+                        <Button type="submit" :disabled="form.processing"
+                            >Save Changes</Button
+                        >
                     </div>
                 </form>
             </CardContent>
@@ -115,7 +142,11 @@ defineOptions({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {{ form.enabled ? 'Close the public site?' : 'Reopen the public site?' }}
+                        {{
+                            form.enabled
+                                ? 'Close the public site?'
+                                : 'Reopen the public site?'
+                        }}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {{

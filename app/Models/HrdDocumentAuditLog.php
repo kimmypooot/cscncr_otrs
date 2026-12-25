@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +16,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * enforces: nothing here may ever expose an update or delete path. A
  * verification record that can be edited after the fact answers no question
  * worth asking.
+ *
+ * @property int $id
+ * @property int|null $document_id
+ * @property string $action
+ * @property string|null $actor
+ * @property string|null $detail
+ * @property string|null $ip_address
+ * @property string|null $user_agent
+ * @property CarbonImmutable|null $created_at
  */
 class HrdDocumentAuditLog extends Model
 {
@@ -42,6 +52,8 @@ class HrdDocumentAuditLog extends Model
     /**
      * document_id is nullable: a VERIFY_NOT_FOUND hit has no document row to
      * attach itself to, which is exactly why those entries are worth keeping.
+     *
+     * @return BelongsTo<HrdDocument, $this>
      */
     public function document(): BelongsTo
     {

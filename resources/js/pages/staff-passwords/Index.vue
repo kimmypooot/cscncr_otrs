@@ -75,10 +75,13 @@ defineOptions({
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">Password Management for CSC Field Offices</h1>
+            <h1 class="text-xl font-semibold tracking-tight">
+                Password Management for CSC Field Offices
+            </h1>
             <p class="text-sm text-muted-foreground">
-                Set a new password when an office is locked out. An office with no email on file
-                cannot use "Forgot password", so this is its only way back in.
+                Set a new password when an office is locked out. An office with
+                no email on file cannot use "Forgot password", so this is its
+                only way back in.
             </p>
         </div>
 
@@ -99,10 +102,14 @@ defineOptions({
                             No field office accounts.
                         </TableEmpty>
                         <TableRow v-for="account in accounts" :key="account.id">
-                            <TableCell class="font-medium">{{ account.username }}</TableCell>
+                            <TableCell class="font-medium">{{
+                                account.username
+                            }}</TableCell>
                             <TableCell>
                                 {{ account.name }}
-                                <p class="text-xs text-muted-foreground">{{ account.office }}</p>
+                                <p class="text-xs text-muted-foreground">
+                                    {{ account.office }}
+                                </p>
                             </TableCell>
                             <TableCell class="text-muted-foreground">
                                 {{ account.hasEmail ? 'Yes' : 'None' }}
@@ -111,7 +118,11 @@ defineOptions({
                                 {{ account.changedAt ?? 'Not recorded' }}
                             </TableCell>
                             <TableCell class="text-right">
-                                <Button variant="outline" size="sm" @click="choose(account)">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    @click="choose(account)"
+                                >
                                     <KeyRound class="size-3.5" />
                                     Set password
                                 </Button>
@@ -125,23 +136,34 @@ defineOptions({
         <Dialog v-model:open="open">
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Set password for {{ target?.username }}</DialogTitle>
+                    <DialogTitle
+                        >Set password for {{ target?.username }}</DialogTitle
+                    >
                     <DialogDescription>
-                        This replaces the current password at once and signs that account out
-                        everywhere. Give the new one to the office yourself; nothing is emailed.
+                        This replaces the current password at once and signs
+                        that account out everywhere. Give the new one to the
+                        office yourself; nothing is emailed.
                     </DialogDescription>
                 </DialogHeader>
                 <form class="flex flex-col gap-4" @submit.prevent="submit">
                     <div class="grid gap-2">
                         <Label for="password">New Password</Label>
-                        <PasswordInput id="password" v-model="form.password" autocomplete="new-password" required />
+                        <PasswordInput
+                            id="password"
+                            v-model="form.password"
+                            autocomplete="new-password"
+                            required
+                        />
                         <p class="text-xs text-muted-foreground">
-                            At least {{ minLength }} characters, without the office's username.
+                            At least {{ minLength }} characters, without the
+                            office's username.
                         </p>
                         <InputError :message="form.errors.password" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="password_confirmation">Confirm New Password</Label>
+                        <Label for="password_confirmation"
+                            >Confirm New Password</Label
+                        >
                         <PasswordInput
                             id="password_confirmation"
                             v-model="form.password_confirmation"
@@ -150,8 +172,15 @@ defineOptions({
                         />
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" @click="open = false">Cancel</Button>
-                        <Button type="submit" :disabled="form.processing">Save</Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="open = false"
+                            >Cancel</Button
+                        >
+                        <Button type="submit" :disabled="form.processing"
+                            >Save</Button
+                        >
                     </DialogFooter>
                 </form>
             </DialogContent>

@@ -2,7 +2,13 @@
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -14,7 +20,10 @@ import {
 } from '@/components/ui/table';
 import { Database, Download, TriangleAlert } from '@lucide/vue';
 import { dashboard } from '@/routes';
-import { download as backupDownload, store as backupStore } from '@/routes/backups';
+import {
+    download as backupDownload,
+    store as backupStore,
+} from '@/routes/backups';
 
 defineProps<{
     backups: { name: string; size: string; modified: string }[];
@@ -46,9 +55,12 @@ defineOptions({
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Backup Database</h1>
+                <h1 class="text-xl font-semibold tracking-tight">
+                    Backup Database
+                </h1>
                 <p class="text-sm text-muted-foreground">
-                    The most recent {{ retention }} are kept. Older ones are removed automatically.
+                    The most recent {{ retention }} are kept. Older ones are
+                    removed automatically.
                 </p>
             </div>
             <Button :disabled="form.processing" @click="createBackup">
@@ -73,8 +85,9 @@ defineOptions({
         <Alert>
             <TriangleAlert class="size-4" />
             <AlertDescription>
-                This backs up the database only. Participant uploads, certificates and
-                document QR files are not included and need their own file-level backup.
+                This backs up the database only. Participant uploads,
+                certificates and document QR files are not included and need
+                their own file-level backup.
             </AlertDescription>
         </Alert>
 
@@ -82,8 +95,8 @@ defineOptions({
             <CardHeader>
                 <CardTitle>Available backups</CardTitle>
                 <CardDescription>
-                    Each file contains every participant record and every staff password hash.
-                    Treat a downloaded copy accordingly.
+                    Each file contains every participant record and every staff
+                    password hash. Treat a downloaded copy accordingly.
                 </CardDescription>
             </CardHeader>
             <CardContent class="p-0">
@@ -101,9 +114,15 @@ defineOptions({
                             No backups yet.
                         </TableEmpty>
                         <TableRow v-for="backup in backups" :key="backup.name">
-                            <TableCell class="font-mono text-xs">{{ backup.name }}</TableCell>
-                            <TableCell class="text-muted-foreground">{{ backup.modified }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{ backup.size }}</TableCell>
+                            <TableCell class="font-mono text-xs">{{
+                                backup.name
+                            }}</TableCell>
+                            <TableCell class="text-muted-foreground">{{
+                                backup.modified
+                            }}</TableCell>
+                            <TableCell class="text-right tabular-nums">{{
+                                backup.size
+                            }}</TableCell>
                             <TableCell class="text-right">
                                 <Button variant="outline" size="sm" as-child>
                                     <a :href="backupDownload(backup.name).url">

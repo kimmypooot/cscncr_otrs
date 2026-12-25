@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Training;
 use App\Services\RegistrationService;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -83,6 +82,8 @@ class PublicSiteController extends Controller
      * deliberately absent: it is the publish gate, and every row that reaches
      * here is published by definition, so sending it would only invite a
      * client-side filter that duplicates the server's decision.
+     *
+     * @return array<string, mixed>
      */
     private function presentTraining(Training $training): array
     {

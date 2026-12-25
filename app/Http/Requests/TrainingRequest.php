@@ -32,7 +32,11 @@ use Illuminate\Validation\Validator;
  */
 abstract class TrainingRequest extends FormRequest
 {
-    /** Free text bound for latin1 columns. */
+    /**
+     * Free text bound for latin1 columns.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [

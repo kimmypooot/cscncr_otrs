@@ -120,7 +120,7 @@ final class Office
     public static function options(): array
     {
         return array_map(
-            static fn (string $code): array => ['code' => $code, 'label' => self::LABELS[$code] ?? $code],
+            static fn (string $code): array => ['code' => $code, 'label' => self::LABELS[$code]],
             self::CODES,
         );
     }

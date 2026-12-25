@@ -48,7 +48,7 @@ class SchemaConformanceTest extends TestCase
     /** @return array<string,mixed> The row RegistrationService would insert. */
     private function writtenRow(): array
     {
-        $training = new Training();
+        $training = new Training;
         $training->forceFill(['id' => 1, 'name' => 'X', 'slots' => 1]);
 
         $input = [];
@@ -66,7 +66,7 @@ class SchemaConformanceTest extends TestCase
         $method = new ReflectionMethod(RegistrationService::class, 'row');
         $method->setAccessible(true);
 
-        return $method->invoke(new RegistrationService(), $input, $training, 'X', '2026-01-01', '2026-01-02');
+        return $method->invoke(new RegistrationService, $input, $training, 'X', '2026-01-01', '2026-01-02');
     }
 
     /** @return array<string,object> */
@@ -117,7 +117,7 @@ class SchemaConformanceTest extends TestCase
         $columns = $this->columns('participants');
         $tooWide = [];
 
-        foreach ((new RegisterParticipantRequest())->rules() as $field => $ruleSet) {
+        foreach ((new RegisterParticipantRequest)->rules() as $field => $ruleSet) {
             $column = $columns[$field] ?? null;
 
             if ($column === null || $column->DATA_TYPE !== 'varchar') {
@@ -171,6 +171,7 @@ class SchemaConformanceTest extends TestCase
         foreach ($ruleSet as $rule) {
             if (is_string($rule) && str_starts_with($rule, 'max:')) {
                 $bound = min($bound ?? PHP_INT_MAX, (int) substr($rule, 4));
+
                 continue;
             }
 
@@ -235,7 +236,7 @@ class SchemaConformanceTest extends TestCase
         $columns = $this->columns('collecting_officer');
         $tooWide = [];
 
-        foreach ((new StoreCollectingOfficerRequest())->rules() as $field => $ruleSet) {
+        foreach ((new StoreCollectingOfficerRequest)->rules() as $field => $ruleSet) {
             $column = $columns[$field] ?? null;
 
             if ($column === null || $column->DATA_TYPE !== 'varchar') {
@@ -280,7 +281,7 @@ class SchemaConformanceTest extends TestCase
             '',
         );
 
-        return $method->invoke(new TrainingService(), [
+        return $method->invoke(new TrainingService, [
             'name'          => str_repeat('N', 254),
             'location'      => str_repeat('L', 254),
             'start_date'    => '2026-01-01',

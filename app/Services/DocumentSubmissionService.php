@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\HrdDocument;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -59,9 +60,7 @@ class DocumentSubmissionService
     /** Recorded in the CREATED audit entry, so the origin outlives the request. */
     private const ORIGIN_NOTE = 'Public submission via the external document intake page by: ';
 
-    public function __construct(private readonly DocumentService $documents)
-    {
-    }
+    public function __construct(private readonly DocumentService $documents) {}
 
     // =========================================================================
     // ACCESS GATE
@@ -187,7 +186,7 @@ class DocumentSubmissionService
      * HRD has already activated, archived or revoked is not a valid target and
      * is never disclosed here.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, HrdDocument>
+     * @return Collection<int, HrdDocument>
      */
     public function findPendingMatches(string $documentType, int $sequenceNo)
     {

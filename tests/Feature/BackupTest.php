@@ -182,7 +182,7 @@ class BackupTest extends TestCase
 
     public function test_sizes_are_reported_in_units_a_person_reads(): void
     {
-        $service = new DatabaseBackupService();
+        $service = new DatabaseBackupService;
 
         $this->assertSame('512 B', $service->humanBytes(512));
         $this->assertSame('2 KB', $service->humanBytes(2048));
@@ -201,7 +201,7 @@ class BackupTest extends TestCase
         touch($old, time() - 7200);
         touch($new, time());
 
-        $names = array_column((new DatabaseBackupService())->list(), 'name');
+        $names = array_column((new DatabaseBackupService)->list(), 'name');
 
         $this->assertSame('OTRS-backup_db-02-01-2026_010000.sql', $names[0]);
     }

@@ -98,16 +98,35 @@ function view(row: Person) {
 }
 
 const emails = computed(
-    () => new Set(person.value?.trainings.map((t) => t.email?.trim().toLowerCase()).filter(Boolean)).size,
+    () =>
+        new Set(
+            person.value?.trainings
+                .map((t) => t.email?.trim().toLowerCase())
+                .filter(Boolean),
+        ).size,
 );
 
 function exportTrainings() {
     if (person.value === null) return;
 
     downloadCsv(`${person.value.name}_List of Attended Trainings.csv`, [
-        ['Name of Training', 'Date of Training', 'Reg Time and Date', 'Payment Status', 'Training Status', 'Email', 'Agency'],
+        [
+            'Name of Training',
+            'Date of Training',
+            'Reg Time and Date',
+            'Payment Status',
+            'Training Status',
+            'Email',
+            'Agency',
+        ],
         ...person.value.trainings.map((t) => [
-            t.training, t.date, t.registered, t.status, t.statusTraining, t.email, t.agency,
+            t.training,
+            t.date,
+            t.registered,
+            t.status,
+            t.statusTraining,
+            t.email,
+            t.agency,
         ]),
     ]);
 }
@@ -118,9 +137,12 @@ function exportTrainings() {
 
     <div class="flex flex-1 flex-col gap-5 p-4">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">Manage Participants Data</h1>
+            <h1 class="text-xl font-semibold tracking-tight">
+                Manage Participants Data
+            </h1>
             <p class="text-sm text-muted-foreground">
-                Everyone who has registered, across all trainings. People are matched by name.
+                Everyone who has registered, across all trainings. People are
+                matched by name.
             </p>
         </div>
 
@@ -129,11 +151,20 @@ function exportTrainings() {
                 <Label for="office">Filter by</Label>
                 <NativeSelect id="office" v-model="office" @change="reload">
                     <option value="">Consolidated Data</option>
-                    <option v-for="item in offices" :key="item.code" :value="item.code">{{ item.label }}</option>
+                    <option
+                        v-for="item in offices"
+                        :key="item.code"
+                        :value="item.code"
+                    >
+                        {{ item.label }}
+                    </option>
                 </NativeSelect>
             </div>
             <div class="relative min-w-56 flex-1 sm:max-w-md">
-                <Search class="absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+                <Search
+                    class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                    aria-hidden="true"
+                />
                 <Input
                     v-model="search"
                     class="pl-8"
@@ -158,26 +189,51 @@ function exportTrainings() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableEmpty v-if="participants.data.length === 0" :colspan="7">
+                        <TableEmpty
+                            v-if="participants.data.length === 0"
+                            :colspan="7"
+                        >
                             No participants match.
                         </TableEmpty>
-                        <TableRow v-for="row in participants.data" :key="row.id">
-                            <TableCell class="font-medium whitespace-normal">{{ row.name }}</TableCell>
-                            <TableCell class="whitespace-normal text-muted-foreground">{{ row.positiontitle || '—' }}</TableCell>
-                            <TableCell class="text-muted-foreground tabular-nums">{{ row.mobileno || '—' }}</TableCell>
-                            <TableCell class="text-muted-foreground">{{ row.email || '—' }}</TableCell>
-                            <TableCell class="whitespace-normal text-muted-foreground">{{ row.agency || '—' }}</TableCell>
-                            <TableCell class="text-muted-foreground">{{ row.office || '—' }}</TableCell>
+                        <TableRow
+                            v-for="row in participants.data"
+                            :key="row.id"
+                        >
+                            <TableCell class="font-medium whitespace-normal">{{
+                                row.name
+                            }}</TableCell>
+                            <TableCell
+                                class="whitespace-normal text-muted-foreground"
+                                >{{ row.positiontitle || '—' }}</TableCell
+                            >
+                            <TableCell
+                                class="text-muted-foreground tabular-nums"
+                                >{{ row.mobileno || '—' }}</TableCell
+                            >
+                            <TableCell class="text-muted-foreground">{{
+                                row.email || '—'
+                            }}</TableCell>
+                            <TableCell
+                                class="whitespace-normal text-muted-foreground"
+                                >{{ row.agency || '—' }}</TableCell
+                            >
+                            <TableCell class="text-muted-foreground">{{
+                                row.office || '—'
+                            }}</TableCell>
                             <TableCell class="text-right">
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     title="View Attended Trainings"
-                                    :aria-label="'View Attended Trainings of ' + row.name"
+                                    :aria-label="
+                                        'View Attended Trainings of ' + row.name
+                                    "
                                     @click="view(row)"
                                 >
                                     <ClipboardCheck class="size-4" />
-                                    <span class="tabular-nums">{{ row.trainings.length }}</span>
+                                    <span class="tabular-nums">{{
+                                        row.trainings.length
+                                    }}</span>
                                 </Button>
                             </TableCell>
                         </TableRow>
@@ -191,16 +247,21 @@ function exportTrainings() {
         <Dialog v-model:open="open">
             <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-5xl">
                 <DialogHeader>
-                    <DialogTitle>List of Attended Trainings - {{ person?.name }}</DialogTitle>
+                    <DialogTitle
+                        >List of Attended Trainings -
+                        {{ person?.name }}</DialogTitle
+                    >
                     <DialogDescription>
-                        Every training registered for under this name, whatever its status.
+                        Every training registered for under this name, whatever
+                        its status.
                     </DialogDescription>
                 </DialogHeader>
                 <Alert v-if="emails > 1">
                     <TriangleAlert class="size-4" />
                     <AlertDescription>
-                        {{ emails }} different email addresses were used under this name. Check the email and
-                        agency: these may be different people.
+                        {{ emails }} different email addresses were used under
+                        this name. Check the email and agency: these may be
+                        different people.
                     </AlertDescription>
                 </Alert>
                 <Table>
@@ -217,13 +278,27 @@ function exportTrainings() {
                     <TableBody>
                         <TableRow v-for="t in person?.trainings" :key="t.id">
                             <TableCell class="whitespace-normal">
-                                <Link :href="participantShow(t.id)" class="font-medium hover:underline">{{ t.training }}</Link>
+                                <Link
+                                    :href="participantShow(t.id)"
+                                    class="font-medium hover:underline"
+                                    >{{ t.training }}</Link
+                                >
                             </TableCell>
-                            <TableCell class="whitespace-normal">{{ t.date || '—' }}</TableCell>
-                            <TableCell class="tabular-nums">{{ t.registered || '—' }}</TableCell>
-                            <TableCell><Badge :variant="statusVariant(t.status)">{{ t.status }}</Badge></TableCell>
+                            <TableCell class="whitespace-normal">{{
+                                t.date || '—'
+                            }}</TableCell>
+                            <TableCell class="tabular-nums">{{
+                                t.registered || '—'
+                            }}</TableCell>
+                            <TableCell
+                                ><Badge :variant="statusVariant(t.status)">{{
+                                    t.status
+                                }}</Badge></TableCell
+                            >
                             <TableCell>{{ t.statusTraining || '—' }}</TableCell>
-                            <TableCell class="text-xs whitespace-normal text-muted-foreground">
+                            <TableCell
+                                class="text-xs whitespace-normal text-muted-foreground"
+                            >
                                 {{ t.email || '—' }}<br />{{ t.agency || '—' }}
                             </TableCell>
                         </TableRow>

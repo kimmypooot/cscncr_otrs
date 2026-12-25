@@ -3,8 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\StaffUser;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Features;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
@@ -45,7 +46,6 @@ class StaffAuthTest extends TestCase
         $this->createSystemSettingsTable();
         $this->createExclusiveRegistrationsTable();
     }
-
 
     // =====================================================================
     // SIGNING IN
@@ -328,10 +328,10 @@ class StaffAuthTest extends TestCase
         $staff = $this->hrdAdmin();
 
         $this->post('/login', ['username' => $staff->username, 'password' => 'not-the-password']);
-        event(new \Illuminate\Auth\Events\Login('web', $staff, false));
+        event(new Login('web', $staff, false));
         $this->actingAs($staff)->post('/logout');
 
-        $rows = \Illuminate\Support\Facades\DB::table('audit_log')->orderBy('id')->get();
+        $rows = DB::table('audit_log')->orderBy('id')->get();
         $this->assertSame(['LOGIN_FAILED', 'LOGIN_SUCCESS', 'LOGOUT'], $rows->pluck('action')->all());
         $this->assertSame([$staff->username], $rows->pluck('actor')->unique()->values()->all());
         $this->assertStringNotContainsString('not-the-password', $rows->toJson());

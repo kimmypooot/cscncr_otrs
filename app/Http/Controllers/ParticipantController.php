@@ -14,6 +14,7 @@ use App\Services\AttendanceService;
 use App\Services\ParticipantService;
 use App\Services\SecureStorage;
 use App\Support\Office;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,9 +45,7 @@ class ParticipantController extends Controller
         'status_training', 'prime_hrm_discount', 'location',
     ];
 
-    public function __construct(private readonly ParticipantService $participants)
-    {
-    }
+    public function __construct(private readonly ParticipantService $participants) {}
 
     /**
      * The roster for one programme.
@@ -318,8 +317,11 @@ class ParticipantController extends Controller
         return $files;
     }
 
-    /** @return array<string,int> */
-    private function counts(\Illuminate\Database\Eloquent\Builder $scoped): array
+    /**
+     * @param  Builder<Participant>  $scoped
+     * @return array<string,int>
+     */
+    private function counts(Builder $scoped): array
     {
         $byStatus = (clone $scoped)
             ->selectRaw('status, COUNT(*) as total')

@@ -61,11 +61,11 @@ class CertificatePdf extends \FPDF
     /**
      * Append one participant's certificate page.
      *
-     * @param  string  $name           Already uppercased by the caller.
-     * @param  string  $trainingName   The programme, as the participant's row stores it.
-     * @param  string  $hours          Credited training hours.
-     * @param  string  $trainingType   "Technical", "Foundation", …
-     * @param  string  $date           The programme's dates, as text.
+     * @param  string  $name  Already uppercased by the caller.
+     * @param  string  $trainingName  The programme, as the participant's row stores it.
+     * @param  string  $hours  Credited training hours.
+     * @param  string  $trainingType  "Technical", "Foundation", …
+     * @param  string  $date  The programme's dates, as text.
      */
     public function addCertificate(
         string $name,

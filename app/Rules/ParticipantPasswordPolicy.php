@@ -10,9 +10,7 @@ final class ParticipantPasswordPolicy implements ValidationRule
 {
     public const MIN_LENGTH = 8;
 
-    public function __construct(private readonly string $emailName)
-    {
-    }
+    public function __construct(private readonly string $emailName) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

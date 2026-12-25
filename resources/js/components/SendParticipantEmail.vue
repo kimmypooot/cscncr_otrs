@@ -29,17 +29,40 @@ const props = defineProps<{
 const emit = defineEmits<{ sent: [] }>();
 
 const KINDS = [
-    { kind: 'acknowledgment', button: 'Send Ack Letter', title: 'Send Acknowledgment Letter', icon: Mail },
-    { kind: 'zoom', button: 'Email Zoom Link', title: 'Send Zoom Link', icon: Video },
-    { kind: 'advisory', button: 'Send Training Advisory', title: 'Send Training Advisory', icon: Megaphone },
+    {
+        kind: 'acknowledgment',
+        button: 'Send Ack Letter',
+        title: 'Send Acknowledgment Letter',
+        icon: Mail,
+    },
+    {
+        kind: 'zoom',
+        button: 'Email Zoom Link',
+        title: 'Send Zoom Link',
+        icon: Video,
+    },
+    {
+        kind: 'advisory',
+        button: 'Send Training Advisory',
+        title: 'Send Training Advisory',
+        icon: Megaphone,
+    },
 ] as const;
 
 const kind = ref<Kind>('acknowledgment');
 const open = ref(false);
 const current = computed(() => KINDS.find((k) => k.kind === kind.value)!);
-const eligible = computed(() => props.selected.filter((p) => props.recipients[kind.value].includes(p.status)));
+const eligible = computed(() =>
+    props.selected.filter((p) =>
+        props.recipients[kind.value].includes(p.status),
+    ),
+);
 
-const form = useForm<{ zoom_link: string; advisory: File | null; background: File | null }>({
+const form = useForm<{
+    zoom_link: string;
+    advisory: File | null;
+    background: File | null;
+}>({
     zoom_link: '',
     advisory: null,
     background: null,
@@ -52,21 +75,23 @@ function choose(next: Kind) {
     open.value = true;
 }
 
-const fileOf = (event: Event) => (event.target as HTMLInputElement).files?.[0] ?? null;
+const fileOf = (event: Event) =>
+    (event.target as HTMLInputElement).files?.[0] ?? null;
 const error = (key: string) => (form.errors as Record<string, string>)[key];
 
 function send() {
-    form.transform((data) => ({ ...data, type: kind.value, ids: eligible.value.map((p) => p.id) })).post(
-        notify(props.trainingId).url,
-        {
-            preserveScroll: true,
-            forceFormData: true,
-            onSuccess: () => {
-                open.value = false;
-                emit('sent');
-            },
+    form.transform((data) => ({
+        ...data,
+        type: kind.value,
+        ids: eligible.value.map((p) => p.id),
+    })).post(notify(props.trainingId).url, {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => {
+            open.value = false;
+            emit('sent');
         },
-    );
+    });
 }
 </script>
 
@@ -84,7 +109,11 @@ function send() {
             {{ item.button }}
         </Button>
         <p class="text-sm text-muted-foreground" aria-live="polite">
-            {{ selected.length ? selected.length + ' selected' : 'Select participants to email them' }}
+            {{
+                selected.length
+                    ? selected.length + ' selected'
+                    : 'Select participants to email them'
+            }}
         </p>
     </div>
 
@@ -95,46 +124,89 @@ function send() {
                 <DialogTitle>{{ current.title }}</DialogTitle>
                 <DialogDescription>
                     <template v-if="eligible.length">
-                        This will email {{ eligible.length }} participant(s) straight away.
+                        This will email {{ eligible.length }} participant(s)
+                        straight away.
                     </template>
                     <template v-if="eligible.length < selected.length">
-                        {{ selected.length - eligible.length }} of those selected will not be emailed: this goes only to
+                        {{ selected.length - eligible.length }} of those
+                        selected will not be emailed: this goes only to
                         {{ recipients[kind].join(' and ') }} participants.
                     </template>
                 </DialogDescription>
             </DialogHeader>
 
             <form class="flex flex-col gap-4" @submit.prevent="send">
-                <ul v-if="eligible.length" class="max-h-40 overflow-y-auto rounded-md border px-3 py-2 text-sm" tabindex="0" aria-label="Recipients">
+                <ul
+                    v-if="eligible.length"
+                    class="max-h-40 overflow-y-auto rounded-md border px-3 py-2 text-sm"
+                    tabindex="0"
+                    aria-label="Recipients"
+                >
                     <li v-for="p in eligible" :key="p.id">{{ p.name }}</li>
                 </ul>
 
                 <template v-if="kind === 'zoom'">
                     <div class="grid gap-2">
                         <Label for="zoom_link">Enter Zoom Link</Label>
-                        <Input id="zoom_link" v-model="form.zoom_link" type="url" required placeholder="Paste the Zoom link here..." />
+                        <Input
+                            id="zoom_link"
+                            v-model="form.zoom_link"
+                            type="url"
+                            required
+                            placeholder="Paste the Zoom link here..."
+                        />
                         <InputError :message="error('zoom_link')" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="advisory">Upload Training Advisory PDF file (optional, max 5MB)</Label>
-                        <Input id="advisory" type="file" accept=".pdf" @change="form.advisory = fileOf($event)" />
+                        <Label for="advisory"
+                            >Upload Training Advisory PDF file (optional, max
+                            5MB)</Label
+                        >
+                        <Input
+                            id="advisory"
+                            type="file"
+                            accept=".pdf"
+                            @change="form.advisory = fileOf($event)"
+                        />
                         <InputError :message="error('advisory')" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="background">Upload Zoom Background (optional, JPG or PNG, max 5MB)</Label>
-                        <Input id="background" type="file" accept=".jpg,.jpeg,.png" @change="form.background = fileOf($event)" />
+                        <Label for="background"
+                            >Upload Zoom Background (optional, JPG or PNG, max
+                            5MB)</Label
+                        >
+                        <Input
+                            id="background"
+                            type="file"
+                            accept=".jpg,.jpeg,.png"
+                            @change="form.background = fileOf($event)"
+                        />
                         <InputError :message="error('background')" />
                     </div>
                 </template>
 
                 <InputError :message="error('ids') ?? error('type')" />
-                <p v-if="form.processing" class="text-sm text-muted-foreground" role="status">
-                    Sending emails. This can take a minute or two; please keep this page open.
+                <p
+                    v-if="form.processing"
+                    class="text-sm text-muted-foreground"
+                    role="status"
+                >
+                    Sending emails. This can take a minute or two; please keep
+                    this page open.
                 </p>
 
                 <DialogFooter>
-                    <Button type="button" variant="outline" :disabled="form.processing" @click="open = false">Cancel</Button>
-                    <Button type="submit" :disabled="form.processing || eligible.length === 0">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="form.processing"
+                        @click="open = false"
+                        >Cancel</Button
+                    >
+                    <Button
+                        type="submit"
+                        :disabled="form.processing || eligible.length === 0"
+                    >
                         <Spinner v-if="form.processing" />
                         Send
                     </Button>

@@ -80,5 +80,4 @@ trait CreatesStaffUsers
             'role'     => 'user',
         ], $overrides));
     }
-
 }

@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\Models\StaffUser;
 use App\Support\Office;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A registration for a training programme.
@@ -27,6 +27,59 @@ use Illuminate\Database\Eloquent\Model;
  * exactly one place, RegistrationService, which names every column explicitly.
  * Mass assignment from request input into a 52-column PII table is not
  * something that should be one forgotten validation rule away.
+ *
+ * @property int $id
+ * @property string $fname
+ * @property string $mname
+ * @property string $lname
+ * @property string $email
+ * @property string|null $gender
+ * @property string $pwd
+ * @property int $age
+ * @property string $civilstatus
+ * @property string $mobileno
+ * @property string $salary_grade
+ * @property string $positiontitle
+ * @property string $position_level
+ * @property string $employment_status
+ * @property string $agency_unit
+ * @property string $agency_name
+ * @property string $sector
+ * @property string $location
+ * @property string $food_restrictions
+ * @property string $agency_address
+ * @property string $home_address
+ * @property string $radioPersonal
+ * @property string $radioCharge
+ * @property string $radioCert
+ * @property string $civil_servant
+ * @property string $training
+ * @property CarbonImmutable|null $training_start_date
+ * @property CarbonImmutable|null $training_end_date
+ * @property string $date_training
+ * @property string $status_training
+ * @property string $status
+ * @property string $prime_hrm_discount
+ * @property string $orno
+ * @property string $ordate
+ * @property string|null $or_date
+ * @property string $collecting_officer
+ * @property string $remarks
+ * @property string $proof_file
+ * @property string $day1_status
+ * @property string $day2_status
+ * @property string $day3_status
+ * @property string $day4_status
+ * @property string $day5_status
+ * @property string $day1_file
+ * @property string $day2_file
+ * @property string $day3_file
+ * @property string $day4_file
+ * @property string $day5_file
+ * @property string $cert_file
+ * @property string $timereg
+ * @property string|null $ip_address
+ * @property string|null $user_agent
  */
 class Participant extends Model
 {
@@ -66,6 +119,7 @@ class Participant extends Model
     public const TRAINING_NOT_COMPLETED = 'Not Completed';
 
     public const TRAINING_COMPLETED = 'Completed';
+
     public const TRAINING_FOR_COMPLIANCE = 'For Compliance';
 
     /** @var list<string> */
@@ -104,6 +158,9 @@ class Participant extends Model
      * because latin1_swedish_ci happens to be case-insensitive. Normalising
      * here means the rule holds regardless of collation — including on SQLite,
      * where a plain equality test would silently drop those rows.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeVisibleTo(Builder $query, ?StaffUser $user): Builder
     {
@@ -120,7 +177,12 @@ class Participant extends Model
         return $query->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($user->type)]);
     }
 
-    /** Everything registered under one (already lowercased) email address. */
+    /**
+     * Everything registered under one (already lowercased) email address.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeRegisteredWith(Builder $query, string $email): Builder
     {
         return $query->whereRaw('LOWER(TRIM(email)) = ?', [$email]);
@@ -152,6 +214,9 @@ class Participant extends Model
      * Dates that match no run at all (the training was rescheduled after they
      * registered) stay included, because hiding a registration is worse than
      * showing it under each run.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeForTraining(Builder $query, Training $training): Builder
     {
@@ -183,7 +248,12 @@ class Participant extends Model
         return $query;
     }
 
-    /** Free-text search across the fields staff actually search by. */
+    /**
+     * Free-text search across the fields staff actually search by.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         $term = trim((string) $term);
@@ -199,6 +269,10 @@ class Participant extends Model
         });
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeWithPaymentStatus(Builder $query, ?string $status): Builder
     {
         return in_array($status, self::PAYMENT_STATUSES, true)
@@ -206,7 +280,12 @@ class Participant extends Model
             : $query;
     }
 
-    /** Surname first — how every list in this application is ordered. */
+    /**
+     * Surname first — how every list in this application is ordered.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeInRosterOrder(Builder $query): Builder
     {
         return $query->orderBy('lname')->orderBy('fname');
@@ -240,6 +319,9 @@ class Participant extends Model
      *
      * Kept as an opt-in scope rather than a global select so list queries that
      * never show the flag do not pay for the subquery.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeWithExclusiveFlag(Builder $query): Builder
     {

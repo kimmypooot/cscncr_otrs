@@ -40,9 +40,16 @@ const TITLES: Record<Action, string> = {
 const action = ref<Action>('status');
 const open = ref(false);
 const scope = ref<'selected' | 'all'>('selected');
-const form = useForm({ status_training: '', training_id: '', start_date: '', end_date: '' });
+const form = useForm({
+    status_training: '',
+    training_id: '',
+    start_date: '',
+    end_date: '',
+});
 
-const count = computed(() => (scope.value === 'all' ? props.total : props.selectedIds.length));
+const count = computed(() =>
+    scope.value === 'all' ? props.total : props.selectedIds.length,
+);
 const error = (key: string) => (form.errors as Record<string, string>)[key];
 
 watch(
@@ -54,7 +61,8 @@ watch(
 
 function choose(next: Action) {
     action.value = next;
-    scope.value = props.selectedIds.length || next === 'transfer' ? 'selected' : 'all';
+    scope.value =
+        props.selectedIds.length || next === 'transfer' ? 'selected' : 'all';
     form.reset();
     form.clearErrors();
     open.value = true;
@@ -69,10 +77,15 @@ function submit() {
 
     form.transform((data) =>
         action.value === 'transfer'
-            ? { participant_ids: props.selectedIds, training_id: data.training_id }
+            ? {
+                  participant_ids: props.selectedIds,
+                  training_id: data.training_id,
+              }
             : {
                   ...data,
-                  ...(scope.value === 'all' ? { all: true, ...props.filters } : { ids: props.selectedIds }),
+                  ...(scope.value === 'all'
+                      ? { all: true, ...props.filters }
+                      : { ids: props.selectedIds }),
               },
     ).post(url, {
         preserveScroll: true,
@@ -86,15 +99,30 @@ function submit() {
 
 <template>
     <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" :disabled="total === 0" @click="choose('status')">
+        <Button
+            variant="outline"
+            size="sm"
+            :disabled="total === 0"
+            @click="choose('status')"
+        >
             <CircleCheck class="size-4" />
             Update Training Status
         </Button>
-        <Button variant="outline" size="sm" :disabled="selectedIds.length === 0" @click="choose('transfer')">
+        <Button
+            variant="outline"
+            size="sm"
+            :disabled="selectedIds.length === 0"
+            @click="choose('transfer')"
+        >
             <ArrowRightLeft class="size-4" />
             Transfer Training
         </Button>
-        <Button variant="outline" size="sm" :disabled="total === 0" @click="choose('reschedule')">
+        <Button
+            variant="outline"
+            size="sm"
+            :disabled="total === 0"
+            @click="choose('reschedule')"
+        >
             <CalendarClock class="size-4" />
             Reschedule Date
         </Button>
@@ -105,13 +133,18 @@ function submit() {
             <DialogHeader>
                 <DialogTitle>{{ TITLES[action] }}</DialogTitle>
                 <DialogDescription>
-                    <template v-if="action === 'status'">Only participants marked Completed can be issued a certificate.</template>
+                    <template v-if="action === 'status'"
+                        >Only participants marked Completed can be issued a
+                        certificate.</template
+                    >
                     <template v-else-if="action === 'transfer'">
-                        Each person's slot moves with them. {{ selectedIds.length }} participant(s) selected.
+                        Each person's slot moves with them.
+                        {{ selectedIds.length }} participant(s) selected.
                     </template>
                     <template v-else>
-                        This changes the dates on these registrations only, not the training itself. To move people to
-                        another schedule of this course, use Transfer Training.
+                        This changes the dates on these registrations only, not
+                        the training itself. To move people to another schedule
+                        of this course, use Transfer Training.
                     </template>
                 </DialogDescription>
             </DialogHeader>
@@ -120,11 +153,19 @@ function submit() {
                 <div v-if="action !== 'transfer'" class="grid gap-2">
                     <Label for="scope">Apply to</Label>
                     <NativeSelect id="scope" v-model="scope">
-                        <option value="selected" :disabled="selectedIds.length === 0">
+                        <option
+                            value="selected"
+                            :disabled="selectedIds.length === 0"
+                        >
                             Selected participants ({{ selectedIds.length }})
                         </option>
                         <option value="all">
-                            Everyone in this list{{ filters.status || filters.q ? ', as filtered' : '' }} ({{ total.toLocaleString() }})
+                            Everyone in this list{{
+                                filters.status || filters.q
+                                    ? ', as filtered'
+                                    : ''
+                            }}
+                            ({{ total.toLocaleString() }})
                         </option>
                     </NativeSelect>
                     <InputError :message="error('ids')" />
@@ -132,42 +173,107 @@ function submit() {
 
                 <div v-if="action === 'status'" class="grid gap-2">
                     <Label for="status_training">Select the new status</Label>
-                    <NativeSelect id="status_training" v-model="form.status_training" required>
+                    <NativeSelect
+                        id="status_training"
+                        v-model="form.status_training"
+                        required
+                    >
                         <option value="" disabled>Select status...</option>
-                        <option v-for="status in trainingStatuses" :key="status" :value="status">{{ status }}</option>
+                        <option
+                            v-for="status in trainingStatuses"
+                            :key="status"
+                            :value="status"
+                        >
+                            {{ status }}
+                        </option>
                     </NativeSelect>
                     <InputError :message="error('status_training')" />
                 </div>
 
                 <div v-else-if="action === 'transfer'" class="grid gap-2">
-                    <Label for="training_id">Select New Training to Transfer</Label>
-                    <NativeSelect id="training_id" v-model="form.training_id" class="max-w-full" required>
+                    <Label for="training_id"
+                        >Select New Training to Transfer</Label
+                    >
+                    <NativeSelect
+                        id="training_id"
+                        v-model="form.training_id"
+                        class="max-w-full"
+                        required
+                    >
                         <option value="" disabled>Select training...</option>
-                        <option v-for="t in targets" :key="t.id" :value="String(t.id)" :disabled="t.slots !== null && t.slots <= 0">
-                            {{ t.label }} ({{ t.slots === null ? 'no limit' : t.slots > 0 ? t.slots + ' slots' : 'Full' }})
+                        <option
+                            v-for="t in targets"
+                            :key="t.id"
+                            :value="String(t.id)"
+                            :disabled="t.slots !== null && t.slots <= 0"
+                        >
+                            {{ t.label }} ({{
+                                t.slots === null
+                                    ? 'no limit'
+                                    : t.slots > 0
+                                      ? t.slots + ' slots'
+                                      : 'Full'
+                            }})
                         </option>
                     </NativeSelect>
-                    <InputError :message="error('training_id') ?? error('newTrainingId') ?? error('participant_ids')" />
+                    <InputError
+                        :message="
+                            error('training_id') ??
+                            error('newTrainingId') ??
+                            error('participant_ids')
+                        "
+                    />
                 </div>
 
                 <div v-else class="grid items-start gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
                         <Label for="start_date">Start Date</Label>
-                        <Input id="start_date" v-model="form.start_date" type="date" required />
+                        <Input
+                            id="start_date"
+                            v-model="form.start_date"
+                            type="date"
+                            required
+                        />
                         <InputError :message="error('start_date')" />
                     </div>
                     <div class="grid gap-2">
                         <Label for="end_date">End Date</Label>
-                        <Input id="end_date" v-model="form.end_date" type="date" :min="form.start_date" required />
+                        <Input
+                            id="end_date"
+                            v-model="form.end_date"
+                            type="date"
+                            :min="form.start_date"
+                            required
+                        />
                         <InputError :message="error('end_date')" />
                     </div>
                 </div>
 
                 <DialogFooter>
-                    <Button type="button" variant="outline" @click="open = false">Cancel</Button>
-                    <Button type="submit" :disabled="form.processing || count === 0">
-                        {{ { status: 'Update', transfer: 'Transfer', reschedule: 'Reschedule' }[action] }}
-                        {{ (action === 'transfer' ? selectedIds.length : count).toLocaleString() }} participant(s)
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="open = false"
+                        >Cancel</Button
+                    >
+                    <Button
+                        type="submit"
+                        :disabled="form.processing || count === 0"
+                    >
+                        {{
+                            {
+                                status: 'Update',
+                                transfer: 'Transfer',
+                                reschedule: 'Reschedule',
+                            }[action]
+                        }}
+                        {{
+                            (action === 'transfer'
+                                ? selectedIds.length
+                                : count
+                            ).toLocaleString()
+                        }}
+                        participant(s)
                     </Button>
                 </DialogFooter>
             </form>

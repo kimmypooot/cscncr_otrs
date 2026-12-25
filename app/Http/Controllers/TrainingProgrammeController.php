@@ -30,9 +30,7 @@ use Inertia\Response;
  */
 class TrainingProgrammeController extends Controller
 {
-    public function __construct(private readonly TrainingService $trainings)
-    {
-    }
+    public function __construct(private readonly TrainingService $trainings) {}
 
     /**
      * The whole catalogue, filtered client-side.
@@ -258,10 +256,11 @@ class TrainingProgrammeController extends Controller
             return [];
         }
 
-        return DB::table('otrs_list_trainings')
+        return array_values(DB::table('otrs_list_trainings')
             ->orderBy('name')
             ->distinct()
             ->pluck('name')
-            ->all();
+            ->map(strval(...))
+            ->all());
     }
 }

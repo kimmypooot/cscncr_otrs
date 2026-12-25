@@ -154,7 +154,7 @@ class CertificateTest extends TestCase
         $this->assertFalse(extension_loaded('gd'), 'This host is expected to have no GD.');
         $this->assertFalse(extension_loaded('imagick'), 'This host is expected to have no Imagick.');
 
-        $pdf = new CertificatePdf();
+        $pdf = new CertificatePdf;
         $pdf->SetAutoPageBreak(true, 20);
         $pdf->addCertificate('SANTOS, Juan D', 'Records Management Course', '24', 'Technical', 'March 02-04, 2026');
 
@@ -176,7 +176,7 @@ class CertificateTest extends TestCase
         $png = $this->root . '/alpha.png';
         File::put($png, $this->rgbaPngBytes());
 
-        $pdf = new CertificatePdf();
+        $pdf = new CertificatePdf;
         $pdf->AddPage();
         $pdf->Image($png, 10, 10, 20);
 
@@ -197,7 +197,7 @@ class CertificateTest extends TestCase
         // stream, so they are left out of the needle.
         File::ensureDirectoryExists($this->root);
 
-        $pdf = new CertificatePdf();
+        $pdf = new CertificatePdf;
         $pdf->SetCompression(false);
         $pdf->SetAutoPageBreak(true, 20);
         $pdf->addCertificate('SANTOS, Juan D', 'Records Management Course', '24', 'Technical', 'March 02-04, 2026');

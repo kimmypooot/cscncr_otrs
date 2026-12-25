@@ -19,9 +19,14 @@ withDefaults(defineProps<Props>(), {
 
 <template>
     <AppShell variant="sidebar">
-        <ParticipantSidebar v-if="usePage().component.startsWith('participant/')" />
+        <ParticipantSidebar
+            v-if="usePage().component.startsWith('participant/')"
+        />
         <AppSidebar v-else />
-        <AppContent variant="sidebar" class="min-w-0 overflow-x-clip bg-muted dark:bg-background">
+        <AppContent
+            variant="sidebar"
+            class="min-w-0 overflow-x-clip bg-muted dark:bg-background"
+        >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>

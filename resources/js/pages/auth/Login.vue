@@ -46,7 +46,10 @@ defineProps<{
 <template>
     <Head title="Admin Sign In" />
 
-    <div v-if="status" class="mb-4 text-center text-sm font-medium text-green-600">
+    <div
+        v-if="status"
+        class="mb-4 text-center text-sm font-medium text-green-600"
+    >
         {{ status }}
     </div>
 
@@ -60,7 +63,10 @@ defineProps<{
             <div class="grid gap-2">
                 <Label for="username">Username</Label>
                 <div class="relative">
-                    <User class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <User
+                        class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                    />
                     <Input
                         id="username"
                         type="text"
@@ -81,7 +87,10 @@ defineProps<{
             <div class="grid gap-2">
                 <Label for="password">Password</Label>
                 <div class="relative">
-                    <Lock class="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Lock
+                        class="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                    />
                     <PasswordInput
                         id="password"
                         name="password"
@@ -112,7 +121,10 @@ defineProps<{
             <TextLink :href="forgotPassword()">Forgot your password?</TextLink>
         </p>
         <p class="text-center text-sm text-muted-foreground">
-            Training participant? <TextLink :href="participantLogin()">Go to the Participant Login</TextLink>
+            Training participant?
+            <TextLink :href="participantLogin()"
+                >Go to the Participant Login</TextLink
+            >
         </p>
     </Form>
 </template>

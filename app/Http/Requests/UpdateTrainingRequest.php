@@ -15,6 +15,4 @@ namespace App\Http\Requests;
  * programme's NAME, copied at registration time — so renaming a programme
  * detaches every registration already made under the old name.
  */
-class UpdateTrainingRequest extends TrainingRequest
-{
-}
+class UpdateTrainingRequest extends TrainingRequest {}

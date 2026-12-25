@@ -22,14 +22,26 @@ const isHome = computed(() => page.component === 'public/Landing');
 
 const menu = computed(() => [
     { label: 'Home', href: home().url, current: isHome.value },
-    { label: 'About Us', href: isHome.value ? '#about' : home().url + '#about' },
+    {
+        label: 'About Us',
+        href: isHome.value ? '#about' : home().url + '#about',
+    },
     {
         label: 'Trainings',
         href: isHome.value ? '#trainings' : trainingsIndex().url,
         current: page.component === 'public/Trainings',
     },
-    { label: page.props.auth.participant ? 'My Dashboard' : 'Participant Login', href: myTrainings().url },
-    { label: 'Verify a Document', href: verifyAbout().url, current: page.component.startsWith('verify/') },
+    {
+        label: page.props.auth.participant
+            ? 'My Dashboard'
+            : 'Participant Login',
+        href: myTrainings().url,
+    },
+    {
+        label: 'Verify a Document',
+        href: verifyAbout().url,
+        current: page.component.startsWith('verify/'),
+    },
 ]);
 
 const open = ref(false);
@@ -42,7 +54,10 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
 const visitors = ref<number | null>(null);
 
 onMounted(() => {
-    fetch('/visitor_counter.php', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    fetch('/visitor_counter.php', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    })
         .then((response) => response.json())
         .then((data) => (visitors.value = data.success ? data.total : null))
         .catch(() => {});
@@ -55,7 +70,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll));
 const toTop = () =>
     window.scrollTo({
         top: 0,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
     });
 
 const linkClass = (current?: boolean) => [
@@ -84,17 +101,42 @@ const linkClass = (current?: boolean) => [
                 :class="scrolled ? 'h-16' : 'h-20'"
             >
                 <Link :href="home()">
-                    <img :src="legacyAsset('img/csc-navlogo.png')" alt="Civil Service Commission National Capital Region" width="230" height="40" class="h-10 w-auto" />
+                    <img
+                        :src="legacyAsset('img/csc-navlogo.png')"
+                        alt="Civil Service Commission National Capital Region"
+                        width="230"
+                        height="40"
+                        class="h-10 w-auto"
+                    />
                 </Link>
 
-                <nav class="hidden items-center gap-7 lg:flex" aria-label="Main">
+                <nav
+                    class="hidden items-center gap-7 lg:flex"
+                    aria-label="Main"
+                >
                     <template v-for="item in menu" :key="item.label">
-                        <a v-if="item.href.startsWith('#')" :href="item.href" :class="linkClass()">{{ item.label }}</a>
-                        <Link v-else :href="item.href" :class="linkClass(item.current)" :aria-current="item.current ? 'page' : undefined">
+                        <a
+                            v-if="item.href.startsWith('#')"
+                            :href="item.href"
+                            :class="linkClass()"
+                            >{{ item.label }}</a
+                        >
+                        <Link
+                            v-else
+                            :href="item.href"
+                            :class="linkClass(item.current)"
+                            :aria-current="item.current ? 'page' : undefined"
+                        >
                             {{ item.label }}
                         </Link>
                     </template>
-                    <a href="https://www.facebook.com/cscnationalcapitalregion" target="_blank" rel="noopener noreferrer" :class="linkClass()">FB Page</a>
+                    <a
+                        href="https://www.facebook.com/cscnationalcapitalregion"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        :class="linkClass()"
+                        >FB Page</a
+                    >
                 </nav>
 
                 <button
@@ -109,7 +151,12 @@ const linkClass = (current?: boolean) => [
                 </button>
             </div>
 
-            <nav v-if="open" id="mobile-menu" class="mx-4 mb-4 flex flex-col rounded-lg bg-white py-2 shadow-lg lg:hidden" aria-label="Main">
+            <nav
+                v-if="open"
+                id="mobile-menu"
+                class="mx-4 mb-4 flex flex-col rounded-lg bg-white py-2 shadow-lg lg:hidden"
+                aria-label="Main"
+            >
                 <template v-for="item in menu" :key="item.label">
                     <component
                         :is="item.href.startsWith('#') ? 'a' : Link"
@@ -136,21 +183,60 @@ const linkClass = (current?: boolean) => [
         </main>
 
         <footer class="bg-navy text-[0.875rem] text-white">
-            <div class="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-9 text-center">
-                <ul class="flex flex-wrap justify-center gap-x-7 gap-y-2 text-white/85">
-                    <li><Link :href="trainingsIndex()" class="hover:text-mint">CSC NCR Offered Trainings</Link></li>
-                    <li><Link :href="myTrainings()" class="hover:text-mint">{{ page.props.auth.participant ? 'My Dashboard' : 'Participant Login' }}</Link></li>
-                    <li><a href="/proof_payment" class="hover:text-mint">Upload Proof of Payment</a></li>
-                    <li><Link :href="verifyAbout()" class="hover:text-mint">Verify a Document</Link></li>
-                    <li><button type="button" class="hover:text-mint" @click="privacy?.open()">Data Privacy Notice</button></li>
-                    <li><Link :href="login()" class="hover:text-mint">Staff Login</Link></li>
+            <div
+                class="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-9 text-center"
+            >
+                <ul
+                    class="flex flex-wrap justify-center gap-x-7 gap-y-2 text-white/85"
+                >
+                    <li>
+                        <Link :href="trainingsIndex()" class="hover:text-mint"
+                            >CSC NCR Offered Trainings</Link
+                        >
+                    </li>
+                    <li>
+                        <Link :href="myTrainings()" class="hover:text-mint">{{
+                            page.props.auth.participant
+                                ? 'My Dashboard'
+                                : 'Participant Login'
+                        }}</Link>
+                    </li>
+                    <li>
+                        <a href="/proof_payment" class="hover:text-mint"
+                            >Upload Proof of Payment</a
+                        >
+                    </li>
+                    <li>
+                        <Link :href="verifyAbout()" class="hover:text-mint"
+                            >Verify a Document</Link
+                        >
+                    </li>
+                    <li>
+                        <button
+                            type="button"
+                            class="hover:text-mint"
+                            @click="privacy?.open()"
+                        >
+                            Data Privacy Notice
+                        </button>
+                    </li>
+                    <li>
+                        <Link :href="login()" class="hover:text-mint"
+                            >Staff Login</Link
+                        >
+                    </li>
                 </ul>
                 <div class="border-t border-white/15 pt-5">
                     <p class="font-semibold">
-                        Copyright &copy; {{ new Date().getFullYear() }} &bull; Civil Service Commission National Capital Region
+                        Copyright &copy; {{ new Date().getFullYear() }} &bull;
+                        Civil Service Commission National Capital Region
                     </p>
-                    <p class="mt-1 text-white/75">Developed by CSC NCR - Information Technology Group</p>
-                    <p v-if="visitors !== null" class="mt-1 text-white/75">Visitors: {{ visitors.toLocaleString('en-PH') }}</p>
+                    <p class="mt-1 text-white/75">
+                        Developed by CSC NCR - Information Technology Group
+                    </p>
+                    <p v-if="visitors !== null" class="mt-1 text-white/75">
+                        Visitors: {{ visitors.toLocaleString('en-PH') }}
+                    </p>
                 </div>
             </div>
         </footer>
@@ -166,6 +252,9 @@ const linkClass = (current?: boolean) => [
         </button>
 
         <!-- Not on the document verification page, which collects nothing. -->
-        <PrivacyNotice ref="privacy" :auto="page.component.startsWith('public/')" />
+        <PrivacyNotice
+            ref="privacy"
+            :auto="page.component.startsWith('public/')"
+        />
     </div>
 </template>
