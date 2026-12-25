@@ -100,4 +100,20 @@ return [
         'logo' => resource_path('images/cscncr-logo.png'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Certificates
+    |--------------------------------------------------------------------------
+    |
+    | The artwork is a JPEG kept on the server, outside this repository, which is
+    | public: a blank certificate anyone could download would make forging easy.
+    | Nothing is issued until the artwork and the office address are set.
+    */
+    'certificates' => [
+        'number_prefix'  => 'CSCNCR',
+        'office_name'    => 'Civil Service Commission National Capital Region',
+        'office_address' => env('CERTIFICATE_OFFICE_ADDRESS', ''),
+        'background'     => env('CERTIFICATE_BACKGROUND', ''),
+    ],
+
 ];
