@@ -58,4 +58,11 @@ jobs:
 
       - name: PHP tests
         if: ${{ !cancelled() }}
-        run: php artisan test
+        # Failures are repeated as an annotation, readable without opening the log.
+        run: |
+          set -o pipefail
+          php artisan test --colors=never 2>&1 | tee test.log || {
+            summary=$(grep -aA 6 'FAILED' test.log | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Failed tests::$summary"
+            exit 1
+          }
