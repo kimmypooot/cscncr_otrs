@@ -2,6 +2,8 @@
 
 namespace Tests\Concerns;
 
+use App\Models\Participant;
+use App\Models\Training;
 use App\Services\SecureStorage;
 use App\Support\CertificateSignatory;
 use Illuminate\Database\Schema\Blueprint;
@@ -75,6 +77,54 @@ trait PreparesCertificates
             . $chunk('IHDR', pack('NNCCCCC', 1, 1, $depth, 6, 0, 0, $interlace))
             . $chunk('IDAT', (string) gzcompress("\x00" . str_repeat("\xff\x00\x00\x80", intdiv($depth, 8))))
             . $chunk('IEND', '');
+    }
+
+    protected function training(array $overrides = []): Training
+    {
+        return Training::forceCreate(array_merge([
+            'name'        => 'Records Management Course',
+            'start_date'  => '2026-03-02',
+            'end_date'    => '2026-03-04',
+            'deadline'    => '2026-02-20',
+            'location'    => 'Zoom',
+            'fee'         => '3,200',
+            'mode'        => 'Online',
+            'status_trng' => Training::CYCLE_COMPLETED,
+            'level'       => 'Technical',
+            'slots'       => 5,
+            'status'      => 'Inactive',
+        ], $overrides));
+    }
+
+    protected function participant(array $overrides = []): Participant
+    {
+        $row = array_fill_keys([
+            'fname', 'mname', 'lname', 'email', 'pwd', 'civilstatus', 'mobileno',
+            'salary_grade', 'positiontitle', 'position_level', 'employment_status',
+            'agency_unit', 'agency_name', 'sector', 'location', 'food_restrictions',
+            'agency_address', 'home_address', 'radioPersonal', 'radioCharge',
+            'radioCert', 'civil_servant', 'training', 'date_training',
+            'status_training', 'status', 'orno', 'ordate', 'collecting_officer',
+            'remarks', 'proof_file', 'day1_status', 'day2_status', 'day3_status',
+            'day4_status', 'day5_status', 'day1_file', 'day2_file', 'day3_file',
+            'day4_file', 'day5_file', 'cert_file', 'timereg',
+        ], '');
+
+        return Participant::forceCreate(array_merge($row, [
+            'fname'               => 'Juan',
+            'mname'               => 'D',
+            'lname'               => 'Santos',
+            'email'               => 'juan@example.ph',
+            'age'                 => 34,
+            'agency_name'         => 'Department of Health',
+            'training'            => 'Records Management Course',
+            'date_training'       => 'March 02-04, 2026',
+            'training_start_date' => '2026-03-02',
+            'training_end_date'   => '2026-03-04',
+            'location'            => 'DOH',
+            'status'              => Participant::STATUS_PAID,
+            'status_training'     => Participant::TRAINING_COMPLETED,
+        ], $overrides));
     }
 
     /** A 1x1 white JPEG. */

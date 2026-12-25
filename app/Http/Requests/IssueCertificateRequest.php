@@ -2,23 +2,17 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\CertificateType;
+use App\Rules\PrintableOnCertificate;
 use App\Services\CertificateService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * The two things a certificate needs that the participant's row does not hold.
+ * What a certificate needs that the registration does not hold.
  *
- * Everything else printed on a certificate — the person's name, the programme,
- * its dates — is read from the participant record, never from the request. The
- * legacy form posted the programme name and the date as free text alongside an
- * uploaded CSV of names, which meant the certificate said whatever the person
- * generating it typed. Narrowing the request to these two fields is the point:
- * a request body cannot change whose certificate this is or what it is for.
- *
- * Note what is NOT here. The legacy form also required a `venue`, validated it,
- * and then never printed it — it appears nowhere in the generated PDF. It is
- * not collected here rather than being collected and discarded.
+ * The person's name, the training and its dates are read from the record, never
+ * from the request, so a request cannot change whose certificate this is.
  */
 class IssueCertificateRequest extends FormRequest
 {
@@ -26,12 +20,11 @@ class IssueCertificateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Credited hours. Bounded on both sides: 0 would print
-            // "(Credit of [0] ... Training Hours)" on a real certificate, and
-            // no CSC programme runs past a couple of hundred hours.
-            'hours' => ['required', 'integer', 'min:1', 'max:999'],
-
-            'hour_type' => ['required', Rule::in(CertificateService::HOUR_TYPES)],
+            'type'      => ['required', Rule::enum(CertificateType::class)],
+            'venue'     => ['required', 'string', 'max:254', new PrintableOnCertificate],
+            // An Appearance prints no hours.
+            'hours'     => ['nullable', 'required_unless:type,appearance', 'integer', 'min:1', 'max:999'],
+            'hour_type' => ['nullable', 'required_unless:type,appearance', Rule::in(CertificateService::HOUR_TYPES)],
         ];
     }
 
@@ -39,17 +32,18 @@ class IssueCertificateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'hour_type.in' => 'That is not a training level.',
+            'hours.required_unless'     => 'Enter the training hours.',
+            'hour_type.required_unless' => 'Choose the level.',
+            'hour_type.in'              => 'That is not a training level.',
         ];
     }
 
-    public function hours(): int
+    /** @return array{CertificateType, string, int|null, string|null} In the order CertificateService takes them. */
+    public function details(): array
     {
-        return (int) $this->validated()['hours'];
-    }
+        $validated = $this->validated();
+        $hours = $validated['hours'] ?? null;
 
-    public function hourType(): string
-    {
-        return (string) $this->validated()['hour_type'];
+        return [CertificateType::from($validated['type']), trim($validated['venue']), $hours === null ? null : (int) $hours, $validated['hour_type'] ?? null];
     }
 }

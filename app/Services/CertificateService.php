@@ -2,228 +2,394 @@
 
 namespace App\Services;
 
+use App\Enums\CertificateType;
+use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Support\CertificatePdf;
+use App\Support\CertificateSignatory;
+use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
  * Issuing training certificates.
  *
- * Port of the legacy admin/hrd/generate_certificates.php, with the PDF layout
- * reproduced byte-for-byte (see App\Support\CertificatePdf) and three things
- * deliberately changed:
+ * Only HRD issues, because the Regional Director signs. A field office views and
+ * downloads those of its own participants. Both are checked here on every
+ * record, since a scoped list does not stop somebody posting another id.
  *
- *  1. CERTIFICATES COME FROM PARTICIPANT ROWS, NOT A CSV. The legacy endpoint
- *     accepted an uploaded spreadsheet of names and trusted it. Nothing checked
- *     that a name on it belonged to anyone who had registered, let alone
- *     attended — the office's own roster was never consulted. Here the only
- *     source of a name is a `participants` row whose `status_training` is
- *     'Completed' (565 of 22,866 today), and issueFor() refuses outright
- *     otherwise. Issuing a certificate to someone who did not attend is the
- *     failure that matters in this module; it is checked in the service rather
- *     than in a FormRequest so that no future caller can route around it.
+ * Each certificate is drawn once and its file stored. regenerate() is the only
+ * way it changes, and its number and QR code stay the same.
  *
- *  2. EACH CERTIFICATE IS RECORDED. The legacy output was one multi-page PDF
- *     per batch, saved under a random filename and referenced from nowhere, so
- *     "does this person have a certificate?" had no answer. Each run now writes
- *     one single-page PDF and stores its path on `participants.cert_file`, in
- *     the same legacy-relative shape every other file column uses.
- *
- *  3. NOTHING IS PRUNED. The legacy endpoint deleted any certificate PDF older
- *     than seven days on every run, which was safe only because no row pointed
- *     at one. Now that `cert_file` does, that cleanup would turn into silent
- *     data loss, so it is not carried over.
- *
- * Authorisation is per-record and delegated to ParticipantService::
- * assertCanManage() — the same check payments and deletions use. A field office
- * may issue and download for its own office only; HRD may do any. It is NOT
- * enough that the list the caller saw was scoped: a scoped list does not stop
- * someone posting another office's participant id.
+ * `participants.cert_file` still names the newest certificate that proves
+ * completion, for the code that reads it. A file it named before is never
+ * deleted; its path is in the audit log.
  */
 class CertificateService
 {
-    public function __construct(private readonly ParticipantService $participants) {}
-
     /**
-     * The vocabulary for the "(Credit of [N] <type> Training Hours)" line.
-     *
-     * The legacy form took this as free text, which is why the column it was
-     * never stored in cannot be audited. These are the three levels the
-     * `trainings.level` column already uses, so a certificate's wording matches
-     * the programme it was issued for.
+     * The levels printed in "(Credit of ... Training Hours)".
      *
      * @var list<string>
      */
     public const HOUR_TYPES = Training::LEVELS;
 
-    /** Matches the legacy batch cap: one page per certificate, 500 pages a run. */
     public const MAX_PER_BATCH = 500;
 
-    /**
-     * Issue one participant's certificate, returning the stored path.
-     *
-     * Regeneration is intentional and overwrites in place: the hours or the
-     * level are the kind of thing that gets corrected after the fact, and a
-     * second file under a second name would leave two certificates in
-     * circulation for one person.
-     */
+    public function __construct(private readonly ParticipantService $participants) {}
+
+    // ------------------------------------------------------------- who and when
+
+    /** Why nothing can be issued for a training held this way, or null. */
+    public function notReady(string $mode): ?string
+    {
+        $signatory = CertificateSignatory::current();
+
+        return match (true) {
+            ! is_file((string) config('otrs.certificates.background'))        => 'The certificate artwork is not on the server yet, so nothing can be issued.',
+            blank(config('otrs.certificates.office_address'))                 => 'The office address for certificates is not set yet, so nothing can be issued.',
+            $signatory['name'] === null                                       => 'Save the Regional Director\'s name under Certificate Signatory first.',
+            $mode === 'Online' && $signatory['signature'] === null            => 'Certificates for online trainings carry the Regional Director\'s signature. Save it under Certificate Signatory first.',
+            default                                                           => null,
+        };
+    }
+
+    /** A promissory note is not payment. An Appearance, or a training with no fee, has nothing to wait for. */
+    public function heldForPayment(Participant $participant, ?Training $training, CertificateType $type): bool
+    {
+        return $type->provesCompletion() && ! $participant->hasPaid() && ! $this->isFree($training);
+    }
+
+    private function isFree(?Training $training): bool
+    {
+        return $training?->feeLabel() === 'Free';
+    }
+
+    private function assertIssuer(StaffUser $actor): void
+    {
+        abort_unless($actor->isHrdAdmin(), 403);
+    }
+
+    /** @throws ValidationException */
+    private function refuse(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+
+    /** What must be true of the training, whoever is on it. */
+    private function assertTrainingReady(CertificateType $type, string $mode): void
+    {
+        if (! $type->allowedFor($mode)) {
+            $this->refuse('type', $type->label() . ' is for face to face trainings only.');
+        }
+
+        if (($reason = $this->notReady($mode)) !== null) {
+            $this->refuse('type', $reason);
+        }
+    }
+
+    // ------------------------------------------------------------------ issuing
+
+    /** Issue one certificate. Someone who already holds this format keeps the one they have. */
     public function issueFor(
         Participant $participant,
-        int $hours,
-        string $hourType,
+        CertificateType $type,
+        string $venue,
+        ?int $hours,
+        ?string $hourType,
         StaffUser $actor,
-    ): string {
-        $this->participants->assertCanManage($actor, $participant);
+    ): IssuedCertificate {
+        $this->assertIssuer($actor);
+
+        $name = $participant->fullName();
 
         if (! $participant->hasCompletedTraining()) {
-            // Not a 403: the caller is entitled to this record, the record is
-            // simply not eligible. Surfacing it as a validation error keeps the
-            // distinction visible in the response instead of reading as a
-            // permissions problem.
-            throw ValidationException::withMessages([
-                'participant' => $participant->fullName()
-                    . ' is not recorded as having completed this training.',
-            ]);
+            $this->refuse('participant', $name . ' is not recorded as having completed this training.');
         }
 
-        if (! in_array($hourType, self::HOUR_TYPES, true)) {
-            throw ValidationException::withMessages([
-                'hour_type' => 'That is not a training level.',
-            ]);
+        if (in_array($participant->status, [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED], true)) {
+            $this->refuse('participant', $name . '\'s registration is marked ' . $participant->status . '.');
         }
 
-        $storedPath = $this->storedPathFor($participant);
-        $target = SecureStorage::writeTargetForCertificate($storedPath);
+        $training = $this->participants->trainingOf($participant);
 
-        $pdf = new CertificatePdf;
-        $pdf->SetAutoPageBreak(true, 20);
-        $pdf->addCertificate(
-            // rosterName(), not fullName(): the legacy generator uppercased
-            // whatever the CSV held, and the CSV was a roster export — surname
-            // first, in capitals. fullName() preserves the stored mixed case,
-            // which is not what the office's certificates read like.
-            $participant->rosterName(),
-            (string) $participant->training,
-            (string) $hours,
-            $hourType,
-            $this->certificateDateText($participant),
-        );
-        $pdf->Output($target, 'F');
-
-        if (! is_file($target)) {
-            throw new RuntimeException('The certificate PDF was not written: ' . $storedPath);
+        if ($training === null) {
+            $this->refuse('participant', $name . '\'s training could not be matched. Check their training dates.');
         }
 
-        $before = ['cert_file' => $participant->cert_file];
+        $this->assertTrainingReady($type, (string) $training->mode);
 
-        $participant->forceFill(['cert_file' => $storedPath])->save();
+        if ($this->heldForPayment($participant, $training, $type)) {
+            $this->refuse('participant', $name . ' is marked ' . ($participant->status ?: 'unpaid') . '. The certificate is held until they are marked Paid.');
+        }
 
-        AuditLog::record(
-            'CERTIFICATE_GENERATED',
-            'participant',
-            $participant->id,
-            before: $before,
-            after: [
-                'cert_file'  => $storedPath,
-                'hours'      => $hours,
-                'hour_type'  => $hourType,
-            ],
-            detail: $participant->rosterName() . ' — ' . ($participant->training ?: 'unknown training')
-                . ' (' . $hours . ' ' . $hourType . ' hours)',
-        );
+        return $this->numbered(function () use ($participant, $training, $type, $venue, $hours, $hourType, $actor): IssuedCertificate {
+            $existing = $participant->certificates()->where('type', $type)->first();
 
-        return $storedPath;
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $certificate = $this->create([
+                'type'           => $type,
+                'participant_id' => $participant->id,
+                'mode'           => $training->mode,
+                'venue'          => $venue,
+                'hours'          => $hours,
+                'hour_type'      => $hours === null ? null : $hourType,
+                ...$this->details($participant, $training),
+            ], $actor);
+
+            $before = ['cert_file' => $participant->cert_file];
+
+            if ($type->provesCompletion()) {
+                $participant->forceFill(['cert_file' => $certificate->file_path])->save();
+            }
+
+            AuditLog::record(
+                'CERTIFICATE_GENERATED',
+                'participant',
+                $participant->id,
+                before: $before,
+                after: ['certificate' => $certificate->id, 'type' => $type->value, 'cert_file' => $participant->cert_file, 'hours' => $hours, 'hour_type' => $hourType],
+                detail: trim($type->label() . ' ' . $certificate->number) . ' — ' . $participant->fullName() . ' — ' . $certificate->training_name,
+            );
+
+            return $certificate;
+        });
     }
 
     /**
-     * Issue for every completed participant of one programme that this account
-     * may act on and who has no certificate yet.
+     * Issue one format to everyone on a training who may have it and does not.
      *
-     * Leaving out those who have one is what lets a second run carry on past
-     * MAX_PER_BATCH. Correcting an issued certificate is issueFor().
+     * For a Completion, someone whose certificate was issued before the formats
+     * existed counts as having one. That is a `cert_file` with no certificate on
+     * record: a `cert_file` alone could also be a Certification.
      *
-     * Scoped by visibleTo() AND re-checked per record inside issueFor(), which
-     * is not belt-and-braces: visibleTo() decides what the caller can see,
-     * assertCanManage() decides what the caller can change, and only the second
-     * one is a guarantee about a row the caller named.
-     *
-     * @return array{issued:int,skipped:int,remaining:int}
+     * @return array{issued:int,skipped:int,held:int,remaining:int}
      */
     public function issueForTraining(
         Training $training,
-        int $hours,
-        string $hourType,
+        CertificateType $type,
+        string $venue,
+        ?int $hours,
+        ?string $hourType,
         StaffUser $actor,
         int $limit = self::MAX_PER_BATCH,
     ): array {
-        $eligibleQuery = Participant::query()
+        $this->assertIssuer($actor);
+        $this->assertTrainingReady($type, (string) $training->mode);
+
+        $waiting = Participant::query()
             ->forTraining($training)
-            ->visibleTo($actor)
             ->where('status_training', Participant::TRAINING_COMPLETED)
-            ->where(fn ($query) => $query->whereNull('cert_file')->orWhere('cert_file', ''));
+            ->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])
+            ->whereDoesntHave('certificates', fn (Builder $query) => $query->where('type', $type))
+            ->when($type === CertificateType::Completion, fn (Builder $query) => $query->where(fn (Builder $q) => $q
+                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhereHas('certificates')));
 
-        // MAX_PER_BATCH is the legacy cap and still a sensible one — each
-        // certificate is a full PDF render against a shared-hosting PHP process.
-        // What the legacy endpoint did NOT do is say so: it rejected an
-        // oversized CSV outright. Here the batch runs and reports what it did
-        // not reach, so a large programme is a second click rather than a
-        // silently short stack of certificates.
-        $total = (clone $eligibleQuery)->count();
+        $needsPayment = $type->provesCompletion() && ! $this->isFree($training);
+        $eligible = (clone $waiting)->when($needsPayment, fn (Builder $query) => $query->whereIn('status', Participant::SETTLED_STATUSES));
+        $total = (clone $eligible)->count();
+        $held = $waiting->count() - $total;
 
-        $eligible = $eligibleQuery
-            ->inRosterOrder()
-            ->limit($limit)
-            ->get();
+        // A closed tab must not stop half way with nothing recorded.
+        ignore_user_abort(true);
+        set_time_limit(300);
 
-        $issued = 0;
-        $skipped = 0;
+        $issued = $skipped = 0;
 
-        foreach ($eligible as $participant) {
-            // A row that slipped out of eligibility between the query and here
-            // is skipped rather than failing the whole batch — the office is
-            // issuing a stack of certificates, and one stale row should not
-            // cost it the other 499.
-            if (! $this->participants->canManage($actor, $participant)
-                || ! $participant->hasCompletedTraining()) {
+        foreach ($eligible->inRosterOrder()->limit($limit)->get() as $participant) {
+            try {
+                $this->issueFor($participant, $type, $venue, $hours, $hourType, $actor);
+                $issued++;
+            } catch (ValidationException) {
+                // One stale or unmatched registration should not cost the others theirs.
                 $skipped++;
-
-                continue;
             }
-
-            $this->issueFor($participant, $hours, $hourType, $actor);
-            $issued++;
         }
 
-        $remaining = max(0, $total - $issued - $skipped);
+        $result = ['issued' => $issued, 'skipped' => $skipped, 'held' => $held, 'remaining' => $total - $issued - $skipped];
 
-        AuditLog::record(
-            'CERTIFICATES_ISSUED',
-            'training',
-            $training->id,
-            after: [
-                'issued'    => $issued,
-                'skipped'   => $skipped,
-                'remaining' => $remaining,
-                'hours'     => $hours,
-                'hour_type' => $hourType,
-            ],
-            detail: $issued . ' certificate(s) issued for ' . $training->name,
-        );
+        if ($issued + $skipped > 0) {
+            AuditLog::record(
+                'CERTIFICATES_ISSUED',
+                'training',
+                $training->id,
+                after: [...$result, 'type' => $type->value, 'hours' => $hours, 'hour_type' => $hourType],
+                detail: $issued . ' × ' . $type->label() . ' issued for ' . $training->name,
+            );
+        }
 
-        return ['issued' => $issued, 'skipped' => $skipped, 'remaining' => $remaining];
+        return $result;
     }
 
     /**
-     * The real path of a participant's certificate, or null.
+     * Redraw a certificate from the registration as it is now. The number and QR
+     * code stay, so printed copies still verify.
      *
-     * The ONLY way the bytes are reached. The path is re-derived from the
-     * participant's own row and resolved through SecureStorage, whose realpath
-     * containment check is the last line of defence against a stored value that
-     * has been tampered with. No caller ever supplies a path or a filename.
+     * @param  array<string, mixed>  $corrections  columns of the certificate to change
      */
+    public function regenerate(IssuedCertificate $certificate, StaffUser $actor, array $corrections = []): void
+    {
+        $this->assertIssuer($actor);
+
+        if (($reason = $this->notReady($certificate->mode)) !== null) {
+            $this->refuse('type', $reason);
+        }
+
+        $participant = $certificate->participant;
+        $before = $certificate->only(['recipient_name', 'recipient_position', 'recipient_agency', 'training_name', 'date_text', 'venue', 'hours', 'hour_type']);
+
+        $certificate->forceFill([
+            ...($participant === null ? [] : $this->details($participant, $this->participants->trainingOf($participant))),
+            ...$corrections,
+            'regenerated_at' => now(),
+        ]);
+        $this->write($certificate);
+        $certificate->save();
+
+        AuditLog::record(
+            'CERTIFICATE_REGENERATED',
+            'certificate',
+            $certificate->id,
+            before: $before,
+            after: $certificate->only(array_keys($before)),
+            detail: trim($certificate->type->label() . ' ' . $certificate->number) . ' — ' . $certificate->recipient_name,
+        );
+    }
+
+    /**
+     * What is printed about the person and the run.
+     *
+     * @return array<string, mixed>
+     */
+    private function details(Participant $participant, ?Training $training): array
+    {
+        $starts = $participant->training_start_date ?? $training?->start_date;
+        $ends = $participant->training_end_date ?? $training->end_date ?? $starts;
+
+        return [
+            'recipient_name'     => $this->printedName($participant),
+            'recipient_position' => trim((string) $participant->positiontitle) ?: null,
+            'recipient_agency'   => trim((string) $participant->agency_name) ?: null,
+            'training_name'      => (string) $participant->training,
+            'starts_on'          => $starts?->toDateString(),
+            'ends_on'            => $ends?->toDateString(),
+            'date_text'          => $starts !== null && $ends !== null
+                ? self::dateRange($starts, $ends)
+                : (trim((string) $participant->date_training) ?: now('Asia/Manila')->format('j F Y')),
+        ];
+    }
+
+    /** "JUAN D. SANTOS". A middle name of "N/A" or "-" is no middle name. */
+    private function printedName(Participant $participant): string
+    {
+        $middle = trim((string) $participant->mname);
+        $initial = preg_match('/^\pL/u', $middle) && ! in_array(mb_strtoupper($middle), ['N/A', 'NA', 'NONE'], true)
+            ? mb_substr($middle, 0, 1) . '.'
+            : '';
+
+        return mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', "{$participant->fname} {$initial} {$participant->lname}")));
+    }
+
+    /** "3 August 2026", "3–5 August 2026", "30 July – 2 August 2026" or, across a year, both in full. */
+    public static function dateRange(CarbonInterface $starts, CarbonInterface $ends): string
+    {
+        return match (true) {
+            $starts->isSameDay($ends)                        => $starts->format('j F Y'),
+            $starts->format('Y-m') === $ends->format('Y-m') => $starts->format('j') . '–' . $ends->format('j F Y'),
+            $starts->year === $ends->year                    => $starts->format('j F') . ' – ' . $ends->format('j F Y'),
+            default                                          => $starts->format('j F Y') . ' – ' . $ends->format('j F Y'),
+        };
+    }
+
+    // ------------------------------------------------------- numbers and files
+
+    /**
+     * Hand out numbers one at a time: two people issuing together would
+     * otherwise read the same last number. The row, its number and its file
+     * come together or not at all.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $issue
+     * @return T
+     */
+    private function numbered(Closure $issue): mixed
+    {
+        return Cache::lock('certificate-numbers', 300)->block(30, fn () => DB::transaction($issue));
+    }
+
+    /**
+     * Only inside numbered().
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function create(array $attributes, StaffUser $actor): IssuedCertificate
+    {
+        $certificate = new IssuedCertificate([
+            ...$attributes,
+            'token'     => bin2hex(random_bytes(32)),
+            'issued_by' => mb_substr((string) $actor->username, 0, 128),
+            'issued_at' => now(),
+        ]);
+
+        if ($certificate->type->provesCompletion()) {
+            $certificate->number = $this->nextNumber((int) ($certificate->starts_on ?? now('Asia/Manila'))->format('Y'));
+        }
+
+        // Saved first for its id, which names the file.
+        $certificate->save();
+        $certificate->file_path = 'admin/hrd/certificates/issued/' . $certificate->id . '.pdf';
+        $this->write($certificate);
+        $certificate->save();
+
+        return $certificate;
+    }
+
+    private function nextNumber(int $year): string
+    {
+        $prefix = config('otrs.certificates.number_prefix') . '-' . $year . '-';
+        // By length first, so 100000 comes after 99999.
+        $last = IssuedCertificate::query()
+            ->where('number', 'like', $prefix . '%')
+            ->orderByRaw('LENGTH(number) DESC')
+            ->orderByDesc('number')
+            ->value('number');
+
+        return $prefix . sprintf('%05d', (int) substr((string) $last, strlen($prefix)) + 1);
+    }
+
+    /** Draws the file beside its place and moves it in, so a failure never leaves half a certificate. */
+    private function write(IssuedCertificate $certificate): void
+    {
+        $bytes = CertificatePdf::render($certificate, CertificateSignatory::current());
+        $target = SecureStorage::writeTargetForCertificate((string) $certificate->file_path);
+        $draft = $target . '.' . bin2hex(random_bytes(4)) . '.tmp';
+
+        if (file_put_contents($draft, $bytes) !== strlen($bytes) || ! rename($draft, $target)) {
+            @unlink($draft);
+
+            throw new RuntimeException('The certificate PDF was not written: ' . $certificate->file_path);
+        }
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    /** HRD may open any. A field office may open those of people who are its participants now. */
+    public function assertCanView(IssuedCertificate $certificate, StaffUser $actor): void
+    {
+        abort_unless($actor->isHrdAdmin() || ($certificate->participant !== null && $this->participants->canManage($actor, $certificate->participant)), 403);
+    }
+
+    /** The certificate in `cert_file`, for those issued before the formats existed. */
     public function resolveFor(Participant $participant, StaffUser $actor): ?string
     {
         $this->participants->assertCanManage($actor, $participant);
@@ -231,48 +397,23 @@ class CertificateService
         return SecureStorage::resolveCertificatePath($participant->cert_file);
     }
 
-    /** Whether a participant's certificate is actually on disk right now. */
-    public function exists(Participant $participant): bool
+    /** Issued before the formats existed, with its file still on disk. */
+    public function hasEarlier(Participant $participant): bool
     {
-        return SecureStorage::resolveCertificatePath($participant->cert_file) !== null;
+        return $participant->certificates->isEmpty() && SecureStorage::resolveCertificatePath($participant->cert_file) !== null;
     }
 
-    public function recordDownload(Participant $participant, string $realPath): void
+    public function recordDownload(?Participant $participant, string $realPath): void
     {
         AuditLog::record(
             'CERTIFICATE_DOWNLOADED',
             'participant',
-            $participant->id,
-            detail: $participant->rosterName() . ' — ' . basename($realPath),
+            $participant?->id,
+            detail: ($participant?->rosterName() ?? 'No registration') . ' — ' . basename($realPath),
         );
     }
 
-    // ------------------------------------------------------------- pathing
-
-    /**
-     * Where this participant's certificate is stored.
-     *
-     * Keeps the legacy relative shape — "admin/hrd/certificates/<programme>/
-     * <dates>/<name>-<id>.pdf" — because that is the shape every file column in
-     * `participants` holds and the shape SecureStorage strips and re-roots. The
-     * bytes themselves live outside the web root; this string is an identifier,
-     * not a URL, and must never be turned into one.
-     *
-     * Directory layout mirrors the outputs tree that submit_proof_payment.php
-     * builds (programme / date range / person) so the two are navigable the
-     * same way on disk.
-     *
-     * The participant id is appended to the filename because names are not
-     * unique — two people with the same name on one programme would otherwise
-     * share a file, and the second issue would silently overwrite the first.
-     */
-    private function storedPathFor(Participant $participant): string
-    {
-        return 'admin/hrd/certificates/'
-            . self::safeSegment((string) $participant->training) . '/'
-            . self::safeSegment($this->dateFolderFor($participant)) . '/'
-            . self::safeSegment($participant->rosterName()) . '-' . $participant->id . '.pdf';
-    }
+    // ------------------------------------------------------------------ pathing
 
     /** "2026-03-02_to_2026-03-04", or just the start date — the legacy rule. */
     public static function dateFolderFor(Participant $participant): string
@@ -288,36 +429,10 @@ class CertificateService
     }
 
     /**
-     * The dates as the certificate prints them.
+     * One safe path segment, for the folders of uploaded proofs of payment.
      *
-     * `date_training` is the denormalised human string the legacy app wrote at
-     * registration ("March 02-04, 2026") and is what the office's existing
-     * certificates read. Falling back to the ISO dates is better than printing
-     * nothing for the rows where it is empty.
-     */
-    private function certificateDateText(Participant $participant): string
-    {
-        $stored = trim((string) $participant->date_training);
-
-        return $stored !== '' ? $stored : $this->dateFolderFor($participant);
-    }
-
-    /**
-     * One safe path segment.
-     *
-     * Adapted from the legacy cleanFileName() in submit_proof_payment.php, with
-     * two deliberate differences, since certificates have no existing stored
-     * paths to stay byte-compatible with:
-     *
-     *  - Backslash is replaced too. The legacy regex looks like it covers it
-     *    but does not: in a single-quoted '/[\\/:*?"<>|]/' the \\ is a literal
-     *    backslash that escapes the following slash, so backslash itself never
-     *    made the character class.
-     *  - Runs of dots are collapsed and leading dots stripped, so no part of a
-     *    programme name can survive as "..". SecureStorage's realpath
-     *    containment check would catch an escape on the way back out, but
-     *    writeTargetForCertificate() does not check on the way in — and a file
-     *    written outside the base is already the incident.
+     * Adapted from the legacy cleanFileName(), which missed the backslash and
+     * let a programme name keep "..".
      */
     public static function safeSegment(string $value): string
     {

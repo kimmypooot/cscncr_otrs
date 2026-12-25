@@ -6,6 +6,7 @@ use App\Enums\CertificateType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * One certificate and everything printed on it.
@@ -74,5 +75,17 @@ class IssuedCertificate extends Model
     public function verifyUrl(): string
     {
         return rtrim((string) config('otrs.legacy_base_url'), '/') . '/verify/' . $this->token;
+    }
+
+    /** @return array{id: int, label: string, number: string|null} */
+    public function summary(): array
+    {
+        return ['id' => $this->id, 'label' => $this->type->label(), 'number' => $this->number];
+    }
+
+    /** Plain letters, for any computer. The number, or else the id, keeps two people of one name apart. */
+    public function fileName(): string
+    {
+        return trim((string) preg_replace('/[^A-Za-z0-9 .,-]+/', '', Str::ascii(($this->number ?? 'Appearance-' . $this->id) . ' ' . $this->recipient_name))) . '.pdf';
     }
 }
