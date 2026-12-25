@@ -109,7 +109,9 @@ watch(
             <CardContent>
                 <form
                     class="grid gap-5 md:grid-cols-2"
-                    @submit.prevent="form.post(store().url)"
+                    @submit.prevent="
+                        form.post(store().url, { preserveScroll: 'errors' })
+                    "
                 >
                     <div class="grid gap-2 md:col-span-2">
                         <Label for="training_name">Training</Label>

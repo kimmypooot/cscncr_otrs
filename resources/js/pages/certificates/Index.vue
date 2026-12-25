@@ -291,6 +291,7 @@ defineOptions({
                                             selectedIds.length ===
                                                 pageIds.length
                                         "
+                                        class="border-white/70"
                                         aria-label="Select every certificate on this page"
                                         @update:model-value="
                                             (v) =>

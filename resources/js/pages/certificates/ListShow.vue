@@ -89,6 +89,7 @@ function tick(id: number, on: boolean | 'indeterminate') {
                             <TableHead class="w-10">
                                 <Checkbox
                                     :model-value="allSelected"
+                                    class="border-white/70"
                                     aria-label="Select every certificate"
                                     @update:model-value="
                                         (v) =>
