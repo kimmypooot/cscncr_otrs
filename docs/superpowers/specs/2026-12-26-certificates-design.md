@@ -22,7 +22,7 @@ Answered on 2026-12-26:
 2. **The Regional Director is the only signatory**, on all five formats.
 3. **Certificates are held until the participant is marked Paid.** A promissory note
    does not count. The Certificate of Appearance is not held, because it only says
-   they attended. *My call:* a training with no fee has nothing to hold for.
+   they attended. _My call:_ a training with no fee has nothing to hold for.
 
 Still needed from NCR before any real certificate is issued: the background artwork,
 approval of the wording, the office address, and the Regional Director's name and
@@ -48,13 +48,13 @@ Venue or platform [Zoom____________]       [Issue to everyone without one]
 
 Field offices see this list for their own participants, with Download ZIP only.
 
-| Format | Number and QR code | Held until paid | Training mode |
-|---|---|---|---|
-| Certificate of Completion | Yes | Yes | Any |
-| Certification | Yes | Yes | Any |
-| Certificate of Appearance | No | No | Any |
-| Completion + Appearance, one landscape sheet | Yes, on the Completion half | Yes | Face to Face |
-| Certification + Appearance, one landscape sheet | Yes, on the Certification half | Yes | Face to Face |
+| Format                                          | Number and QR code             | Held until paid | Training mode |
+| ----------------------------------------------- | ------------------------------ | --------------- | ------------- |
+| Certificate of Completion                       | Yes                            | Yes             | Any           |
+| Certification                                   | Yes                            | Yes             | Any           |
+| Certificate of Appearance                       | No                             | No              | Any           |
+| Completion + Appearance, one landscape sheet    | Yes, on the Completion half    | Yes             | Face to Face  |
+| Certification + Appearance, one landscape sheet | Yes, on the Certification half | Yes             | Face to Face  |
 
 - Only participants marked Completed are listed or accepted, as today.
 - One certificate per participant per format. Issuing again changes nothing;
@@ -133,7 +133,7 @@ in the earlier format.
 signature and QR code. The QR code is drawn as filled squares from the encoder in
 `QrCodeService`, so it needs no image. FPDF does not justify text that mixes bold
 and regular words, which the two letter formats need, so that is a small new
-routine. Fonts are converted once on a developer machine and committed. *My call:*
+routine. Fonts are converted once on a developer machine and committed. _My call:_
 use Carlito, a free font with the same letter widths as Calibri, and Roboto. The
 Mirante font csc-tims uses for names is left out until its licence is confirmed.
 
@@ -162,7 +162,7 @@ newest certificate that proves completion, because older code reads it.
 Regenerating an earlier-format certificate issues a new numbered Completion.
 
 **Numbers.** `CSCNCR-2026-00001`, counted per training year and handed out under
-a lock so two people issuing together cannot get the same one. *My call:* the
+a lock so two people issuing together cannot get the same one. _My call:_ the
 prefix, which keeps NCR numbers distinct from Region VIII's.
 
 **Verification.** Certificate tokens have the same shape as document tokens and

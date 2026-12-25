@@ -34,19 +34,19 @@
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `app/Enums/CertificateType.php` | The five formats and their rules |
-| `app/Models/IssuedCertificate.php`, `CertificateBatch.php` | New tables |
-| `app/Support/CertificateSignatory.php` | Reads and saves the signatory |
-| `app/Support/CertificatePdf.php` | Rewritten: draws the five formats |
-| `app/Services/CertificateService.php` | Issue, regenerate, email, ZIP |
-| `app/Http/Controllers/CertificateController.php` | Training page, download, batch actions |
-| `app/Http/Controllers/CertificateListController.php` | Pasted lists |
-| `app/Http/Controllers/CertificateSignatoryController.php` | Signatory page |
-| `app/Mail/CertificateIssued.php`, `resources/views/mail/certificate-issued.blade.php` | Email with the PDF |
-| `resources/js/pages/certificates/{Index,Lists,Signatory}.vue`, `verify/Certificate.vue` | Screens |
-| `resources/fonts/fpdf/` | Converted Carlito and Roboto, with their licences |
+| File                                                                                    | Purpose                                           |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `app/Enums/CertificateType.php`                                                         | The five formats and their rules                  |
+| `app/Models/IssuedCertificate.php`, `CertificateBatch.php`                              | New tables                                        |
+| `app/Support/CertificateSignatory.php`                                                  | Reads and saves the signatory                     |
+| `app/Support/CertificatePdf.php`                                                        | Rewritten: draws the five formats                 |
+| `app/Services/CertificateService.php`                                                   | Issue, regenerate, email, ZIP                     |
+| `app/Http/Controllers/CertificateController.php`                                        | Training page, download, batch actions            |
+| `app/Http/Controllers/CertificateListController.php`                                    | Pasted lists                                      |
+| `app/Http/Controllers/CertificateSignatoryController.php`                               | Signatory page                                    |
+| `app/Mail/CertificateIssued.php`, `resources/views/mail/certificate-issued.blade.php`   | Email with the PDF                                |
+| `resources/js/pages/certificates/{Index,Lists,Signatory}.vue`, `verify/Certificate.vue` | Screens                                           |
+| `resources/fonts/fpdf/`                                                                 | Converted Carlito and Roboto, with their licences |
 
 ---
 
@@ -55,6 +55,7 @@
 **Files:** Create `app/Enums/CertificateType.php`, the two models, `database/migrations/2026_12_26_000001_create_certificate_tables.php`, `tests/Feature/CertificateTypeTest.php`. Modify `config/otrs.php`, `.env.example`.
 
 **Interfaces, produces:**
+
 - `enum CertificateType: string` with `Completion='completion'`, `Certification='certification'`, `Appearance='appearance'`, `Merged='merged'`, `MergedCertification='merged_certification'`; methods `label(): string`, `provesCompletion(): bool`, `sheets(): array`, `allowedFor(string $mode): bool`
 - `IssuedCertificate` columns: `id, type, participant_id?, certificate_batch_id?, recipient_name, recipient_position?, recipient_agency?, number? unique, token unique(64), training_name, date_text, starts_on?, ends_on?, mode, venue, hours?, hour_type?, file_path?, issued_by, issued_at, regenerated_at?, emailed_at?`, timestamps, unique `(participant_id, type)`; methods `participant()`, `batch()`, `verifyUrl(): string`
 - `CertificateBatch` columns: `id, type, training_name, starts_on, ends_on, mode, venue, hours?, hour_type?, issued_by`, timestamps
@@ -94,6 +95,7 @@ public function test_a_participant_has_one_certificate_per_format(): void
 **Files:** Create `CertificateSignatory`, `CertificateSignatoryController`, `certificates/Signatory.vue`, `tests/Feature/CertificateSignatoryTest.php`. Modify `routes/certificates.php`, `AppSidebar.vue` (Manage group, HRD only, "Certificate Signatory").
 
 **Interfaces, produces:**
+
 - `CertificateSignatory::current(): array{name:?string,title:?string,signature:?string}`, where `signature` is a resolved absolute path
 - `CertificateSignatory::save(string $name, string $title, ?UploadedFile $signature, StaffUser $actor): void`
 - Routes behind `auth` and `hrd`: `GET/POST certificate-signatory` (`certificate-signatory.edit`, `.update`) and `GET certificate-signatory/image` (`.image`, `Cache-Control: private, no-store`)
@@ -109,6 +111,7 @@ Rows go in `system_settings` under `certificate_signatory_name`, `_title` and `_
 **Files:** Rewrite `app/Support/CertificatePdf.php`. Create `resources/fonts/fpdf/*`, `tests/Unit/CertificatePdfTest.php`. Modify `third_party/NOTICE.md`, `QrCodeService.php`. Remove the old wording test and the `addCertificate()` calls from `CertificateTest.php`.
 
 **Interfaces:**
+
 - Consumes: `IssuedCertificate`, `CertificateSignatory::current()`
 - Produces: `CertificatePdf::render(IssuedCertificate $c, array $signatory, bool $compress = true): string` (PDF bytes); `CertificatePdf::canPrint(string $text): bool`; `QrCodeService::matrix(string $url): array` (level H, no logo)
 
@@ -116,27 +119,27 @@ Fonts: convert Carlito Regular and Bold and Roboto Regular and Bold, all under t
 
 Layout. Positions are the top of each line in px on a 794 x 1123 sheet (mm = px x 25.4 / 96). They are starting values; correct them by eye in Step 4. The background covers the sheet.
 
-| Completion | top | font |
-|---|---|---|
-| `This` | 223 | Carlito 19px |
-| `CERTIFICATE OF COMPLETION` | 257 | Roboto Bold 32px, `#ec1c2d` |
-| `is given to` | 310 | Carlito 19px |
-| Name, uppercase, in a 643px box | 355 | Carlito Bold 35px, shrinks to 24, `#2a338f` |
-| Rule, x 189 to 605 | 408 | 1px `#2a338f` |
-| `for having successfully completed the` | 416 | Carlito 19px |
-| Training title, in a 780px box, wraps | 442 | Carlito Bold 32px, shrinks to 27, `#2a338f` |
-| `(Credit of Twenty-four [24] Technical Training Hours)` | 490 | Carlito 19px |
-| Online: `conducted online by the` / office name + ` on` / dates + `.` | 524, 550, 577 | Carlito 19px |
-| Otherwise: `held on <dates> at the` / `<venue>.` | 524, 554 | Carlito 19px |
-| `Given this 4th day of March 2026.` | 622 online, 599 otherwise | Carlito 19px |
-| Signature name, then title 34px below | given + 110, kept within 762 to 858 | Carlito Bold 19px, Carlito 17px |
+| Completion                                                            | top                                 | font                                        |
+| --------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------- |
+| `This`                                                                | 223                                 | Carlito 19px                                |
+| `CERTIFICATE OF COMPLETION`                                           | 257                                 | Roboto Bold 32px, `#ec1c2d`                 |
+| `is given to`                                                         | 310                                 | Carlito 19px                                |
+| Name, uppercase, in a 643px box                                       | 355                                 | Carlito Bold 35px, shrinks to 24, `#2a338f` |
+| Rule, x 189 to 605                                                    | 408                                 | 1px `#2a338f`                               |
+| `for having successfully completed the`                               | 416                                 | Carlito 19px                                |
+| Training title, in a 780px box, wraps                                 | 442                                 | Carlito Bold 32px, shrinks to 27, `#2a338f` |
+| `(Credit of Twenty-four [24] Technical Training Hours)`               | 490                                 | Carlito 19px                                |
+| Online: `conducted online by the` / office name + ` on` / dates + `.` | 524, 550, 577                       | Carlito 19px                                |
+| Otherwise: `held on <dates> at the` / `<venue>.`                      | 524, 554                            | Carlito 19px                                |
+| `Given this 4th day of March 2026.`                                   | 622 online, 599 otherwise           | Carlito 19px                                |
+| Signature name, then title 34px below                                 | given + 110, kept within 762 to 858 | Carlito Bold 19px, Carlito 17px             |
 
 Each extra title line moves everything below it down by one line height. The e-signature fits a 204 x 80px box, centred just above the name.
 
-| Letter formats | Certification | Appearance |
-|---|---|---|
-| Title | `Certification`, top 265, Roboto Bold 35px | `Certificate of Appearance`, top 257, 37px |
-| Body box | top 363, left 106, width 582, Roboto 13pt, shrinks to 11 | top 360, left 98, width 597, Carlito 15pt, shrinks to 13 |
+| Letter formats | Certification                                            | Appearance                                               |
+| -------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| Title          | `Certification`, top 265, Roboto Bold 35px               | `Certificate of Appearance`, top 257, 37px               |
+| Body box       | top 363, left 106, width 582, Roboto 13pt, shrinks to 11 | top 360, left 98, width 597, Carlito 15pt, shrinks to 13 |
 
 - **Certification body:** `This is to certify that **<NAME>**, <position> of the <agency>, attended the **<training>** <held> on <dates> with <hours in words> (<hours>) <level> Training Hours.` / `Issued this <nth> day of <Month Year> for whatever purpose it may serve.` Leave out position or agency when blank.
 - **Appearance body:** `This is to certify that **<NAME>** attended the **<training>** on <dates>, <held>.` / `This further certifies that this Certificate of Appearance shall not substitute for the Certificate of Training which shall only be issued upon full payment of the registration fee and completion of the required training hours.` / `Issued this <nth> day of <Month Year> at the <place> for whatever purpose it may serve.`
@@ -157,6 +160,7 @@ Each extra title line moves everything below it down by one line height. The e-s
 **Files:** Modify `CertificateService.php`, `tests/Feature/CertificateTest.php`.
 
 **Interfaces, produces:**
+
 - `issueFor(Participant $p, CertificateType $type, string $venue, ?int $hours, ?string $hourType, StaffUser $actor): IssuedCertificate`
 - `issueForTraining(Training $t, CertificateType $type, string $venue, ?int $hours, ?string $hourType, StaffUser $actor): array{issued:int,skipped:int,held:int,remaining:int}`
 - `heldForPayment(Participant $p, ?Training $t, CertificateType $type): bool`
@@ -172,17 +176,17 @@ Numbering, the insert, drawing and saving `file_path` happen in one transaction 
 "Issue to everyone without one" skips people who hold that format. For Completion it also skips people with a `cert_file` and **no** `issued_certificates` row, which is what "earlier format" means. Do not test `cert_file` alone, because a Certification fills it too.
 
 - [ ] **Step 1: Failing tests**
-  - `test_a_field_office_cannot_issue` (403; replaces the tests that let it)
-  - `test_unpaid_participants_are_held`: Pending and Promissory Note are refused for the four proving formats, and Appearance is issued
-  - `test_a_free_training_is_not_held` (fee `''`, `'0'`)
-  - `test_issuing_twice_returns_the_same_certificate` (one row, one number)
-  - `test_numbers_run_in_order_per_training_year` (`CSCNCR-2026-00001`, `-00002`, then `CSCNCR-2027-00001`)
-  - `test_no_training_dates_still_issues`
-  - `test_online_without_a_signature_issues_nothing` (no row, no file), and the same for missing artwork
-  - `test_an_earlier_certificate_file_is_unchanged` (same hash after issuing Completion)
-  - `test_someone_with_only_a_certification_still_gets_a_completion_in_bulk`
-  - `test_a_failed_drawing_leaves_no_row_or_number`
-  - `test_regenerating_keeps_number_and_token_and_uses_the_corrected_name`
+    - `test_a_field_office_cannot_issue` (403; replaces the tests that let it)
+    - `test_unpaid_participants_are_held`: Pending and Promissory Note are refused for the four proving formats, and Appearance is issued
+    - `test_a_free_training_is_not_held` (fee `''`, `'0'`)
+    - `test_issuing_twice_returns_the_same_certificate` (one row, one number)
+    - `test_numbers_run_in_order_per_training_year` (`CSCNCR-2026-00001`, `-00002`, then `CSCNCR-2027-00001`)
+    - `test_no_training_dates_still_issues`
+    - `test_online_without_a_signature_issues_nothing` (no row, no file), and the same for missing artwork
+    - `test_an_earlier_certificate_file_is_unchanged` (same hash after issuing Completion)
+    - `test_someone_with_only_a_certification_still_gets_a_completion_in_bulk`
+    - `test_a_failed_drawing_leaves_no_row_or_number`
+    - `test_regenerating_keeps_number_and_token_and_uses_the_corrected_name`
 - [ ] **Step 2:** Run: FAIL. Implement. Audit `CERTIFICATE_GENERATED`, `CERTIFICATES_ISSUED` and `CERTIFICATE_REGENERATED`. Run the whole file: PASS.
 - [ ] **Step 3:** Commit "Issue the five formats, held until paid".
 
@@ -191,6 +195,7 @@ Numbering, the insert, drawing and saving `file_path` happen in one transaction 
 **Files:** Modify `CertificateController.php`, `IssueCertificateRequest.php`, `routes/certificates.php`, `certificates/Index.vue`, `CertificateTest.php`.
 
 **Interfaces, produces:**
+
 - `certificates.generate` and `certificates.store` move behind `hrd` and accept `type, venue, hours, hour_type`
 - New `GET certificates/{certificate}/file` (`certificates.file`): HRD opens any; a field office only through `assertCanManage()` on the live participant; no participant means HRD only
 - `certificates.download` stays for earlier-format files
@@ -205,6 +210,7 @@ Numbering, the insert, drawing and saving `file_path` happen in one transaction 
 **Files:** Create `CertificateIssued.php` and its view. Modify the service, controller, routes, `Index.vue`, `CertificateTest.php`.
 
 **Interfaces, produces:**
+
 - `zip(Collection $certificates): string` (temporary file path); `email(Collection $certificates, StaffUser $actor): array{sent:int,failed:list<string>}`
 - `POST certificates/zip` (`auth`), `POST certificates/email` and `POST certificates/regenerate` (`hrd`), each taking `ids[]`
 
