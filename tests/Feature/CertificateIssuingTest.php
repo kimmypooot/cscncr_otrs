@@ -101,6 +101,26 @@ class CertificateIssuingTest extends TestCase
         $this->assertStringNotContainsString($certificate->token, json_encode($entry));
     }
 
+    public function test_the_audit_log_is_written_after_the_certificate_is_saved(): void
+    {
+        $this->training();
+        $outside = DB::transactionLevel();
+        $levels = [];
+        DB::listen(function ($query) use (&$levels): void {
+            if (str_contains($query->sql, 'insert into "audit_log"')) {
+                $levels[] = DB::transactionLevel();
+            }
+        });
+
+        $this->issue($this->participant());
+        app(CertificateService::class)->issueList([
+            'type' => CertificateType::Appearance, 'training_name' => 'Course', 'starts_on' => '2026-04-06', 'ends_on' => '2026-04-06',
+            'mode' => 'Online', 'venue' => 'Zoom', 'hours' => null, 'hour_type' => null,
+        ], [['Ana Cruz']], $this->hrd);
+
+        $this->assertSame([$outside, $outside], $levels);
+    }
+
     public function test_only_hrd_issues(): void
     {
         $this->training();

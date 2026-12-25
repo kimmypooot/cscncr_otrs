@@ -143,7 +143,9 @@ class CertificateService
             $this->refuse('participant', $name . ' is marked ' . ($participant->status ?: 'unpaid') . '. The certificate is held until they are marked Paid.');
         }
 
-        return $this->numbered(function () use ($participant, $training, $type, $venue, $hours, $hourType, $actor): IssuedCertificate {
+        $before = ['cert_file' => $participant->cert_file];
+
+        $certificate = $this->numbered(function () use ($participant, $training, $type, $venue, $hours, $hourType, $actor): IssuedCertificate {
             $existing = $participant->certificates()->where('type', $type)->first();
 
             if ($existing !== null) {
@@ -160,12 +162,15 @@ class CertificateService
                 ...$this->details($participant, $training),
             ], $actor);
 
-            $before = ['cert_file' => $participant->cert_file];
-
             if ($type->provesCompletion()) {
                 $participant->forceFill(['cert_file' => $certificate->file_path])->save();
             }
 
+            return $certificate;
+        });
+
+        // After the save: the audit log has its own connection, so it would outlive a certificate that was undone.
+        if ($certificate->wasRecentlyCreated) {
             AuditLog::record(
                 'CERTIFICATE_GENERATED',
                 'participant',
@@ -174,9 +179,9 @@ class CertificateService
                 after: ['certificate' => $certificate->id, 'type' => $type->value, 'cert_file' => $participant->cert_file, 'hours' => $hours, 'hour_type' => $hourType],
                 detail: trim($type->label() . ' ' . $certificate->number) . ' — ' . $participant->fullName() . ' — ' . $certificate->training_name,
             );
+        }
 
-            return $certificate;
-        });
+        return $certificate;
     }
 
     /**
@@ -306,7 +311,7 @@ class CertificateService
         $written = [];
 
         try {
-            return $this->numbered(function () use ($details, $people, $actor, &$written): CertificateBatch {
+            $batch = $this->numbered(function () use ($details, $people, $actor, &$written): CertificateBatch {
                 $batch = CertificateBatch::query()->create([...$details, 'issued_by' => mb_substr($actor->username, 0, 128)]);
 
                 foreach ($people as $person) {
@@ -320,14 +325,6 @@ class CertificateService
                     ], $actor)->file_path;
                 }
 
-                AuditLog::record(
-                    'CERTIFICATE_LIST_ISSUED',
-                    'certificate_batch',
-                    $batch->id,
-                    after: ['type' => $batch->type->value, 'names' => array_column($people, 0)],
-                    detail: count($people) . ' × ' . $batch->type->label() . ' issued from a list for ' . $batch->training_name,
-                );
-
                 return $batch;
             });
         } catch (Throwable $e) {
@@ -338,6 +335,16 @@ class CertificateService
 
             throw $e;
         }
+
+        AuditLog::record(
+            'CERTIFICATE_LIST_ISSUED',
+            'certificate_batch',
+            $batch->id,
+            after: ['type' => $batch->type->value, 'names' => array_column($people, 0)],
+            detail: count($people) . ' × ' . $batch->type->label() . ' issued from a list for ' . $batch->training_name,
+        );
+
+        return $batch;
     }
 
     // --------------------------------------------------------- several at once
