@@ -34,5 +34,28 @@ jobs:
       - name: Setup Application
         run: composer setup
 
-      - name: Run CI Checks
-        run: composer ci:check
+      # The same checks as `composer ci:check`, one step each so a failure names itself.
+      # Each runs even when an earlier one failed.
+      - name: Front-end format
+        if: ${{ !cancelled() }}
+        run: npx vp fmt --check
+
+      - name: Front-end lint
+        if: ${{ !cancelled() }}
+        run: npx vp lint --format=github
+
+      - name: Front-end types
+        if: ${{ !cancelled() }}
+        run: npm run types:check
+
+      - name: PHP style
+        if: ${{ !cancelled() }}
+        run: composer lint:check
+
+      - name: PHP code analysis
+        if: ${{ !cancelled() }}
+        run: vendor/bin/phpstan analyse --error-format=github --memory-limit=1G
+
+      - name: PHP tests
+        if: ${{ !cancelled() }}
+        run: php artisan test
