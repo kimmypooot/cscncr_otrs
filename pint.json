@@ -1,6 +1,6 @@
 {
     "preset": "laravel",
-    "exclude": ["third_party"],
+    "exclude": ["third_party", "resources/fonts"],
     "rules": {
         "binary_operator_spaces": false,
         "concat_space": { "spacing": "one" }

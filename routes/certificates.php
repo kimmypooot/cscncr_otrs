@@ -13,6 +13,7 @@
 */
 
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CertificateSignatoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function (): void {
@@ -48,4 +49,11 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('participants/{participant}/certificate', [CertificateController::class, 'download'])
         ->whereNumber('participant')
         ->name('certificates.download');
+});
+
+/* Only HRD issues certificates, because the Regional Director signs them. */
+Route::middleware(['auth', 'hrd'])->group(function (): void {
+    Route::get('certificate-signatory', [CertificateSignatoryController::class, 'edit'])->name('certificate-signatory.edit');
+    Route::post('certificate-signatory', [CertificateSignatoryController::class, 'update'])->name('certificate-signatory.update');
+    Route::get('certificate-signatory/image', [CertificateSignatoryController::class, 'image'])->name('certificate-signatory.image');
 });

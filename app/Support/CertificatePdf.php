@@ -44,6 +44,13 @@ require_once dirname(__DIR__, 2) . '/third_party/fpdf/fpdf.php';
  */
 class CertificatePdf extends \FPDF
 {
+    /** Whether the certificate fonts, which hold Western European letters only, have every character. */
+    public static function canPrint(string $text): bool
+    {
+        return mb_check_encoding($text, 'UTF-8')
+            && mb_convert_encoding(mb_convert_encoding($text, 'Windows-1252', 'UTF-8'), 'UTF-8', 'Windows-1252') === $text;
+    }
+
     /**
      * Reprinted at the top of every page by FPDF itself.
      *
