@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\CertificateType;
+use App\Mail\CertificateIssued;
+use App\Models\CertificateBatch;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\StaffUser;
@@ -11,11 +13,17 @@ use App\Support\CertificatePdf;
 use App\Support\CertificateSignatory;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
+use ZipArchive;
 
 /**
  * Issuing training certificates.
@@ -41,6 +49,12 @@ class CertificateService
     public const HOUR_TYPES = Training::LEVELS;
 
     public const MAX_PER_BATCH = 500;
+
+    /** Where the formats are kept. A `cert_file` anywhere else was issued before they existed. */
+    private const FOLDER = 'admin/hrd/certificates/issued/';
+
+    /** Consecutive failures that mean the mailbox is refusing, not one bad address. */
+    private const GIVE_UP_AFTER = 3;
 
     public function __construct(private readonly ParticipantService $participants) {}
 
@@ -169,8 +183,7 @@ class CertificateService
      * Issue one format to everyone on a training who may have it and does not.
      *
      * For a Completion, someone whose certificate was issued before the formats
-     * existed counts as having one. That is a `cert_file` with no certificate on
-     * record: a `cert_file` alone could also be a Certification.
+     * existed counts as having one.
      *
      * @return array{issued:int,skipped:int,held:int,remaining:int}
      */
@@ -192,7 +205,7 @@ class CertificateService
             ->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])
             ->whereDoesntHave('certificates', fn (Builder $query) => $query->where('type', $type))
             ->when($type === CertificateType::Completion, fn (Builder $query) => $query->where(fn (Builder $q) => $q
-                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhereHas('certificates')));
+                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhere('cert_file', 'like', self::FOLDER . '%')));
 
         $needsPayment = $type->provesCompletion() && ! $this->isFree($training);
         $eligible = (clone $waiting)->when($needsPayment, fn (Builder $query) => $query->whereIn('status', Participant::SETTLED_STATUSES));
@@ -238,11 +251,7 @@ class CertificateService
      */
     public function regenerate(IssuedCertificate $certificate, StaffUser $actor, array $corrections = []): void
     {
-        $this->assertIssuer($actor);
-
-        if (($reason = $this->notReady($certificate->mode)) !== null) {
-            $this->refuse('type', $reason);
-        }
+        $this->assertCanRegenerate($certificate, $actor);
 
         $participant = $certificate->participant;
         $before = $certificate->only(['recipient_name', 'recipient_position', 'recipient_agency', 'training_name', 'date_text', 'venue', 'hours', 'hour_type']);
@@ -263,6 +272,168 @@ class CertificateService
             after: $certificate->only(array_keys($before)),
             detail: trim($certificate->type->label() . ' ' . $certificate->number) . ' — ' . $certificate->recipient_name,
         );
+    }
+
+    public function assertCanRegenerate(IssuedCertificate $certificate, StaffUser $actor): void
+    {
+        $this->assertIssuer($actor);
+
+        if (($reason = $this->notReady($certificate->mode)) !== null) {
+            $this->refuse('ids', $reason);
+        }
+
+        if ($certificate->participant?->hasCompletedTraining() === false) {
+            $this->refuse('ids', $certificate->recipient_name . ' is no longer recorded as having completed this training.');
+        }
+    }
+
+    /**
+     * Issue one format to people who are not registered in OTRS. All or none.
+     *
+     * The payment hold does not apply: OTRS has no payment record for them.
+     *
+     * @param  array<string, mixed>  $details  the columns of the batch
+     * @param  list<list<string>>  $people  name, then position and agency if given
+     */
+    public function issueList(array $details, array $people, StaffUser $actor): CertificateBatch
+    {
+        $this->assertIssuer($actor);
+        $this->assertTrainingReady($details['type'], $details['mode']);
+
+        ignore_user_abort(true);
+        set_time_limit(300);
+
+        $written = [];
+
+        try {
+            return $this->numbered(function () use ($details, $people, $actor, &$written): CertificateBatch {
+                $batch = CertificateBatch::query()->create([...$details, 'issued_by' => mb_substr($actor->username, 0, 128)]);
+
+                foreach ($people as $person) {
+                    $written[] = $this->create([
+                        ...$details,
+                        'certificate_batch_id' => $batch->id,
+                        'recipient_name'       => mb_strtoupper($person[0]),
+                        'recipient_position'   => ($person[1] ?? '') ?: null,
+                        'recipient_agency'     => ($person[2] ?? '') ?: null,
+                        'date_text'            => self::dateRange($batch->starts_on, $batch->ends_on),
+                    ], $actor)->file_path;
+                }
+
+                AuditLog::record(
+                    'CERTIFICATE_LIST_ISSUED',
+                    'certificate_batch',
+                    $batch->id,
+                    after: ['type' => $batch->type->value, 'names' => array_column($people, 0)],
+                    detail: count($people) . ' × ' . $batch->type->label() . ' issued from a list for ' . $batch->training_name,
+                );
+
+                return $batch;
+            });
+        } catch (Throwable $e) {
+            // The rows are undone; their files would otherwise be left with nothing pointing at them.
+            foreach ($written as $path) {
+                @unlink(SecureStorage::writeTargetForCertificate((string) $path));
+            }
+
+            throw $e;
+        }
+    }
+
+    // --------------------------------------------------------- several at once
+
+    /**
+     * @param  Collection<int, IssuedCertificate>  $certificates
+     * @return string The path of a temporary file, for the caller to delete.
+     */
+    public function zip(Collection $certificates): string
+    {
+        $files = $certificates->map(fn (IssuedCertificate $certificate): array => [$this->fileOf($certificate), $certificate->fileName()]);
+        $path = (string) tempnam(sys_get_temp_dir(), 'certificates');
+        $zip = new ZipArchive;
+        $made = $zip->open($path, ZipArchive::OVERWRITE) === true;
+
+        foreach ($files as [$file, $name]) {
+            $made = $made && $zip->addFile($file, $name);
+        }
+
+        if (! $made || ! $zip->close()) {
+            @unlink($path);
+
+            throw new RuntimeException('The ZIP file was not written.');
+        }
+
+        AuditLog::record(
+            'CERTIFICATES_DOWNLOADED',
+            'certificate',
+            after: ['certificates' => $certificates->modelKeys()],
+            detail: $certificates->count() . ' certificate(s) downloaded as a ZIP file',
+        );
+
+        return $path;
+    }
+
+    /**
+     * @param  Collection<int, IssuedCertificate>  $certificates
+     * @return array{sent: int, failed: list<string>}
+     */
+    public function email(Collection $certificates, StaffUser $actor): array
+    {
+        $this->assertIssuer($actor);
+
+        foreach ($certificates as $certificate) {
+            if ($certificate->participant === null) {
+                $this->refuse('ids', $certificate->certificate_batch_id === null
+                    ? $certificate->recipient_name . '\'s registration was deleted, so there is no email address.'
+                    : 'Certificates issued from a list have no email address.');
+            }
+
+            $this->fileOf($certificate);
+        }
+
+        // A closed tab must not stop half way with nothing recorded.
+        ignore_user_abort(true);
+        set_time_limit(300);
+
+        $sent = $failed = [];
+        $streak = 0;
+
+        foreach ($certificates as $certificate) {
+            if ($streak >= self::GIVE_UP_AFTER) {
+                $failed[$certificate->id] = $certificate->recipient_name;
+
+                continue;
+            }
+
+            try {
+                Mail::to($certificate->participant?->email)->send(new CertificateIssued($certificate));
+                $sent[] = $certificate->id;
+                $streak = 0;
+            } catch (Throwable $e) {
+                Log::error('[certificates] not emailed', ['certificate' => $certificate->id, 'error' => $e->getMessage()]);
+                $failed[$certificate->id] = $certificate->recipient_name;
+                $streak++;
+
+                continue;
+            }
+
+            $certificate->forceFill(['emailed_at' => now()])->save();
+        }
+
+        AuditLog::record(
+            'CERTIFICATES_EMAILED',
+            'certificate',
+            after: ['sent' => $sent, 'failed' => array_keys($failed)],
+            detail: sprintf('%d certificate(s) emailed, %d failed', count($sent), count($failed)),
+        );
+
+        return ['sent' => count($sent), 'failed' => array_values($failed)];
+    }
+
+    private function fileOf(IssuedCertificate $certificate): string
+    {
+        return SecureStorage::resolveCertificatePath($certificate->file_path)
+            ?? $this->refuse('ids', 'The file for ' . $certificate->recipient_name . ' is missing. Regenerate it first.');
     }
 
     /**
@@ -324,7 +495,11 @@ class CertificateService
      */
     private function numbered(Closure $issue): mixed
     {
-        return Cache::lock('certificate-numbers', 300)->block(30, fn () => DB::transaction($issue));
+        try {
+            return Cache::lock('certificate-numbers', 300)->block(30, fn () => DB::transaction($issue));
+        } catch (LockTimeoutException) {
+            $this->refuse('type', 'Somebody else is issuing certificates right now. Please try again in a minute.');
+        }
     }
 
     /**
@@ -347,7 +522,7 @@ class CertificateService
 
         // Saved first for its id, which names the file.
         $certificate->save();
-        $certificate->file_path = 'admin/hrd/certificates/issued/' . $certificate->id . '.pdf';
+        $certificate->file_path = self::FOLDER . $certificate->id . '.pdf';
         $this->write($certificate);
         $certificate->save();
 
@@ -400,7 +575,8 @@ class CertificateService
     /** Issued before the formats existed, with its file still on disk. */
     public function hasEarlier(Participant $participant): bool
     {
-        return $participant->certificates->isEmpty() && SecureStorage::resolveCertificatePath($participant->cert_file) !== null;
+        return ! str_starts_with((string) $participant->cert_file, self::FOLDER)
+            && SecureStorage::resolveCertificatePath($participant->cert_file) !== null;
     }
 
     public function recordDownload(?Participant $participant, string $realPath): void

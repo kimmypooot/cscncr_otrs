@@ -15,6 +15,9 @@ export interface Registration {
     hasProof: boolean;
     canUpload: boolean;
     hasCertificate: boolean;
+    certificates: { id: number; label: string; number: string | null }[];
+    /** One issued before the current formats, kept as a file only. */
+    earlierCertificate: boolean;
     /** Null unless the training is face to face. */
     attendance: { date: string; today: boolean; time: string | null }[] | null;
 }

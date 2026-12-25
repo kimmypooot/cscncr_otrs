@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $hour_type
  * @property string $issued_by
  * @property CarbonImmutable|null $created_at
+ * @property-read int|null $certificates_count
  */
 class CertificateBatch extends Model
 {

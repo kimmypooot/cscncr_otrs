@@ -19,6 +19,8 @@ require_once dirname(__DIR__, 2) . '/third_party/fpdf/fpdf.php';
  *
  * Positions are in px on a 794 x 1123 px sheet, traced from the certificates
  * csc-tims issues. FPDF needs neither GD nor Imagick, which this host lacks.
+ *
+ * @phpstan-consistent-constructor
  */
 class CertificatePdf extends \FPDF
 {

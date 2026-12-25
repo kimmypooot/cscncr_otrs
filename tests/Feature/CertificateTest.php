@@ -102,6 +102,7 @@ class CertificateTest extends TestCase
 
         $this->post(route('certificates.store', $first), self::FORM)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame(1, IssuedCertificate::query()->count());
+        $this->assertSame('cscncr.hrd', DB::table('audit_log')->where('action', 'CERTIFICATE_GENERATED')->value('actor'));
 
         $this->post(route('certificates.generate', $training), self::FORM)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame(2, IssuedCertificate::query()->count());

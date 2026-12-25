@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\HrdDocument;
+use App\Models\IssuedCertificate;
 use App\Services\DocumentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -10,7 +11,7 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * The public document authenticity page: /verify/{token}.
+ * The public authenticity page of documents and certificates: /verify/{token}.
  *
  * No authentication. Whoever is holding a printed Order or Memo scans its QR
  * and lands here, so everything about this controller is shaped by the fact
@@ -43,6 +44,24 @@ class VerificationController extends Controller
         $this->throttle($request);
 
         $document = $this->documents->findByToken($token);
+
+        // An Appearance has no number and prints no code, so it has no page here.
+        $certificate = $document === null
+            ? IssuedCertificate::query()->where('token', $token)->whereNotNull('number')->first()
+            : null;
+
+        if ($certificate !== null) {
+            $this->documents->logAudit(null, 'VERIFY_SUCCESS', null, 'Certificate ' . $certificate->number, request: $request);
+
+            return Inertia::render('verify/Certificate', ['certificate' => [
+                'name'      => $certificate->recipient_name,
+                'type'      => $certificate->type->label(),
+                'number'    => $certificate->number,
+                'training'  => $certificate->training_name,
+                'dates'     => $certificate->date_text,
+                'issued_on' => $certificate->issued_at->timezone('Asia/Manila')->format('j F Y'),
+            ]])->toResponse($request);
+        }
 
         // An unrecognised or malformed token still gets recorded, with no
         // document to attach it to. Those rows are the only signal that

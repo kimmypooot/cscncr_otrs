@@ -7,13 +7,18 @@ use App\Http\Requests\IssueCertificateRequest;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\Training;
+use App\Rules\PrintableOnCertificate;
 use App\Services\CertificateService;
 use App\Services\SecureStorage;
 use App\Support\Office;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -112,6 +117,76 @@ class CertificateController extends Controller
     public function download(Request $request, Participant $participant): StreamedResponse
     {
         return $this->pdf($this->certificates->resolveFor($participant, $request->user()), $participant);
+    }
+
+    public function zip(Request $request): BinaryFileResponse
+    {
+        return response()
+            ->download($this->certificates->zip($this->selected($request, 200)), 'certificates.zip', ['Cache-Control' => 'private, no-store'])
+            ->deleteFileAfterSend();
+    }
+
+    /** Sent while the page waits, because the server runs no queue: hence the low limit. */
+    public function email(Request $request): RedirectResponse
+    {
+        $result = $this->certificates->email($this->selected($request, 50), $request->user());
+
+        if ($result['sent'] > 0) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => $result['sent'] . ' certificate(s) emailed.']);
+        }
+
+        return $result['failed'] === [] ? back() : back()->withErrors(['ids' => 'Not emailed: ' . implode(', ', $result['failed']) . '.']);
+    }
+
+    /** Redraws from the registrations as they are now, with any detail filled in here. */
+    public function regenerate(Request $request): RedirectResponse
+    {
+        $certificates = $this->selected($request, 200);
+        $text = ['nullable', 'string', 'max:254', new PrintableOnCertificate];
+        $corrections = array_filter($request->validate([
+            'venue'              => $text,
+            'hours'              => ['nullable', 'integer', 'min:1', 'max:999'],
+            'hour_type'          => ['nullable', Rule::in(CertificateService::HOUR_TYPES)],
+            'recipient_name'     => $text,
+            'recipient_position' => $text,
+            'recipient_agency'   => $text,
+        ]), filled(...));
+
+        if (array_intersect_key($corrections, ['recipient_name' => 0, 'recipient_position' => 0, 'recipient_agency' => 0]) !== []
+            && ($certificates->count() > 1 || $certificates->first()?->participant !== null)) {
+            throw ValidationException::withMessages(['recipient_name' => $certificates->count() > 1
+                ? 'Correct one person at a time.'
+                : 'Correct this in the participant\'s registration, then regenerate.']);
+        }
+
+        if (isset($corrections['recipient_name'])) {
+            $corrections['recipient_name'] = mb_strtoupper($corrections['recipient_name']);
+        }
+
+        // All are checked before the first is changed.
+        $certificates->each(fn (IssuedCertificate $certificate) => $this->certificates->assertCanRegenerate($certificate, $request->user()));
+        ignore_user_abort(true);
+        set_time_limit(300);
+        $certificates->each(fn (IssuedCertificate $certificate) => $this->certificates->regenerate($certificate, $request->user(), $corrections));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $certificates->count() . ' certificate(s) regenerated.']);
+
+        return back();
+    }
+
+    /** @return Collection<int, IssuedCertificate> Every one checked: a single foreign id refuses them all. */
+    private function selected(Request $request, int $max): Collection
+    {
+        $ids = array_unique($request->validate(
+            ['ids' => ['required', 'array', 'max:' . $max], 'ids.*' => ['integer']],
+            ['ids.required' => 'Select at least one certificate.', 'ids.max' => 'Select up to ' . $max . ' certificates at a time.'],
+        )['ids']);
+        $certificates = IssuedCertificate::query()->with('participant')->whereKey($ids)->orderBy('recipient_name')->orderBy('id')->get();
+
+        abort_if($certificates->count() !== count($ids), 404);
+        $certificates->each(fn (IssuedCertificate $certificate) => $this->certificates->assertCanView($certificate, $request->user()));
+
+        return $certificates;
     }
 
     private function pdf(?string $realPath, ?Participant $participant, ?string $name = null): StreamedResponse

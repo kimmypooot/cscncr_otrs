@@ -80,7 +80,6 @@ class CertificateIssuingTest extends TestCase
         $this->training();
         $participant = $this->participant(['mname' => 'Dela Rosa', 'positiontitle' => 'Records Officer II']);
 
-        $this->actingAs($this->hrd);
         $certificate = $this->issue($participant)->fresh();
 
         $this->assertSame('JUAN D. SANTOS', $certificate->recipient_name);
@@ -98,7 +97,6 @@ class CertificateIssuingTest extends TestCase
         $this->assertSame($certificate->file_path, $participant->fresh()->cert_file);
 
         $entry = DB::table('audit_log')->where('action', 'CERTIFICATE_GENERATED')->first();
-        $this->assertSame('cscncr.hrd', $entry->actor);
         $this->assertStringContainsString('CSCNCR-2026-00001', $entry->detail);
         $this->assertStringNotContainsString($certificate->token, json_encode($entry));
     }
@@ -275,6 +273,29 @@ class CertificateIssuingTest extends TestCase
         $this->assertSame(['issued' => 1, 'skipped' => 0, 'held' => 1, 'remaining' => 0], $this->issueAll($training, limit: 2));
         $this->assertSame(['issued' => 0, 'skipped' => 0, 'held' => 1, 'remaining' => 0], $this->issueAll($training));
         $this->assertSame(2, DB::table('audit_log')->where('action', 'CERTIFICATES_ISSUED')->count());
+    }
+
+    public function test_an_appearance_does_not_hide_an_earlier_certificate(): void
+    {
+        $training = $this->training();
+        $stored = 'admin/hrd/certificates/Old Course/2024-01-01/A.pdf';
+        File::put(SecureStorage::writeTargetForCertificate($stored), '%PDF-1.4 legacy');
+        $participant = $this->participant(['cert_file' => $stored]);
+        $this->issue($participant, CertificateType::Appearance);
+
+        $this->assertTrue(app(CertificateService::class)->hasEarlier($participant->fresh()));
+        $this->assertSame(0, $this->issueAll($training)['issued']);
+    }
+
+    public function test_nothing_is_regenerated_for_someone_no_longer_marked_completed(): void
+    {
+        $this->training();
+        $participant = $this->participant();
+        $certificate = $this->issue($participant)->fresh();
+        $participant->forceFill(['status_training' => Participant::TRAINING_NOT_COMPLETED])->save();
+
+        $this->expectException(ValidationException::class);
+        app(CertificateService::class)->regenerate($certificate, $this->hrd);
     }
 
     public function test_someone_with_only_a_certification_still_gets_a_completion_in_bulk(): void

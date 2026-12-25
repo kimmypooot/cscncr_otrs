@@ -13,6 +13,7 @@
 */
 
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CertificateListController;
 use App\Http\Controllers\CertificateSignatoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,7 @@ Route::middleware(['auth'])->group(function (): void {
      */
     Route::get('trainings/{training}/certificates', [CertificateController::class, 'index'])->whereNumber('training')->name('certificates.index');
     Route::get('certificates/{certificate}/file', [CertificateController::class, 'file'])->whereNumber('certificate')->name('certificates.file');
+    Route::get('certificates/zip', [CertificateController::class, 'zip'])->name('certificates.zip');
     Route::get('participants/{participant}/certificate', [CertificateController::class, 'download'])->whereNumber('participant')->name('certificates.download');
 });
 
@@ -30,6 +32,12 @@ Route::middleware(['auth'])->group(function (): void {
 Route::middleware(['auth', 'hrd'])->group(function (): void {
     Route::post('trainings/{training}/certificates', [CertificateController::class, 'generate'])->whereNumber('training')->name('certificates.generate');
     Route::post('participants/{participant}/certificate', [CertificateController::class, 'store'])->whereNumber('participant')->name('certificates.store');
+    Route::post('certificates/email', [CertificateController::class, 'email'])->name('certificates.email');
+    Route::post('certificates/regenerate', [CertificateController::class, 'regenerate'])->name('certificates.regenerate');
+
+    Route::get('certificate-lists', [CertificateListController::class, 'index'])->name('certificate-lists.index');
+    Route::post('certificate-lists', [CertificateListController::class, 'store'])->name('certificate-lists.store');
+    Route::get('certificate-lists/{batch}', [CertificateListController::class, 'show'])->whereNumber('batch')->name('certificate-lists.show');
 
     Route::get('certificate-signatory', [CertificateSignatoryController::class, 'edit'])->name('certificate-signatory.edit');
     Route::post('certificate-signatory', [CertificateSignatoryController::class, 'update'])->name('certificate-signatory.update');
