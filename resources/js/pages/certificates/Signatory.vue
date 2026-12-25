@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import FileDrop from '@/components/FileDrop.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -30,12 +31,8 @@ const form = useForm({
     signature: null as File | null,
 });
 
-/** Changes after each save, so the browser fetches the new picture and clears the file field. */
+/** Changes after each save, so the browser fetches the new picture. */
 const version = ref(0);
-
-function pick(event: Event) {
-    form.signature = (event.target as HTMLInputElement).files?.[0] ?? null;
-}
 
 function save() {
     form.post(update().url, {
@@ -101,13 +98,11 @@ function save() {
                             alt="The signature saved now"
                             class="h-20 w-fit rounded-md border bg-white p-2"
                         />
-                        <Input
+                        <FileDrop
                             id="signature"
-                            :key="version"
-                            type="file"
-                            accept="image/png"
-                            aria-describedby="signature-hint"
-                            @change="pick"
+                            v-model="form.signature"
+                            accept=".png"
+                            describedby="signature-hint"
                         />
                         <p
                             id="signature-hint"

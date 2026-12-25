@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import FileDrop from '@/components/FileDrop.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { statusVariant } from '@/lib/status';
 import {
     file,
@@ -219,21 +219,21 @@ const errorClass = 'mt-1 block text-sm text-destructive';
                             novalidate
                             @submit.prevent="submit(r.id)"
                         >
-                            <label class="block">
-                                <span class="mb-1 block font-medium"
-                                    >Proof of Payment</span
+                            <div>
+                                <label
+                                    for="proof_file"
+                                    class="mb-1 block font-medium"
+                                    >Proof of Payment</label
                                 >
-                                <Input
-                                    type="file"
+                                <FileDrop
+                                    id="proof_file"
+                                    v-model="form.proof_file"
                                     accept=".pdf,.jpg,.jpeg,.png"
+                                    describedby="proof-hint"
                                     required
-                                    @change="
-                                        form.proof_file =
-                                            ($event.target as HTMLInputElement)
-                                                .files?.[0] ?? null
-                                    "
                                 />
                                 <span
+                                    id="proof-hint"
                                     class="mt-1 block text-xs leading-relaxed text-muted-foreground"
                                 >
                                     Must clearly show a confirmed or completed
@@ -248,7 +248,7 @@ const errorClass = 'mt-1 block text-sm text-destructive';
                                     role="alert"
                                     >{{ form.errors.proof_file }}</span
                                 >
-                            </label>
+                            </div>
                             <div>
                                 <p
                                     class="leading-relaxed text-muted-foreground"

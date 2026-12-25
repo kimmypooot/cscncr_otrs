@@ -205,14 +205,22 @@ class PublicSiteTest extends TestCase
             ->where('register.0.days_until_deadline', 5));
     }
 
-    public function test_the_register_is_ordered_by_closing_date(): void
+    public function test_the_soonest_training_comes_first_and_finished_ones_last(): void
     {
-        $this->makeTraining(['name' => 'Closes later', 'deadline' => now()->addWeeks(4)->toDateString()]);
-        $this->makeTraining(['name' => 'Closes sooner', 'deadline' => now()->addWeek()->toDateString()]);
+        $on = fn (int $days): array => ['start_date' => now('Asia/Manila')->addDays($days)->toDateString(), 'end_date' => now('Asia/Manila')->addDays($days + 1)->toDateString()];
+        $this->makeTraining(['name' => 'No date yet', 'start_date' => null, 'end_date' => null]);
+        $this->makeTraining(['name' => 'Finished', ...$on(-30)]);
+        $this->makeTraining(['name' => 'Later', 'deadline' => now()->addDay()->toDateString(), ...$on(40)]);
+        $this->makeTraining(['name' => 'Soon, closes later', 'deadline' => now()->addDays(9)->toDateString(), ...$on(10)]);
+        $this->makeTraining(['name' => 'Soon, closes first', 'deadline' => now()->addDays(5)->toDateString(), ...$on(10)]);
+        $this->makeTraining(['name' => 'Ends today', ...$on(-1)]);
 
-        $this->get('/')->assertInertia(fn ($page) => $page
-            ->where('register.0.name', 'Closes sooner')
-            ->where('register.1.name', 'Closes later'));
+        $order = ['Ends today', 'Soon, closes first', 'Soon, closes later', 'Later', 'No date yet', 'Finished'];
+
+        foreach (['/', '/trainings'] as $page) {
+            $this->get($page)->assertInertia(fn ($inertia) => $inertia->where('register', fn ($register) => collect($register)->pluck('name')->all() === $order));
+        }
+        $this->assertSame($order, Training::query()->published()->soonestFirst()->pluck('name')->all());
     }
 
     public function test_the_register_page_sends_the_filter_vocabulary(): void

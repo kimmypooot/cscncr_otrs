@@ -12,6 +12,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import EditParticipant from '@/components/EditParticipant.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ import {
     NativeSelect,
     NativeSelectOption,
 } from '@/components/ui/native-select';
-import { FileText, FileX, Trash2 } from '@lucide/vue';
+import { FileText, FileX, Trash2, Users } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { destroy as destroyProof } from '@/routes/participants/proof';
 import {
@@ -73,6 +74,7 @@ interface ParticipantDetail {
 
 const props = defineProps<{
     participant: ParticipantDetail;
+    duplicates: { emails: string[]; hidden: number };
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
     officers: string[];
@@ -206,6 +208,25 @@ defineOptions({
                 </Button>
             </div>
         </div>
+
+        <Alert v-if="duplicates.emails.length || duplicates.hidden">
+            <Users class="size-4" />
+            <AlertTitle>Possible duplicate account</AlertTitle>
+            <AlertDescription>
+                <p>
+                    Another account has the same first name, last name and
+                    birthdate. It may be the same person using a different email
+                    address, or two different people.
+                </p>
+                <p v-if="duplicates.emails.length" class="break-all">
+                    {{ duplicates.emails.join(', ') }}
+                </p>
+                <p v-if="duplicates.hidden">
+                    {{ duplicates.hidden }} account(s) are not handled by your
+                    office. Please contact HRD to check.
+                </p>
+            </AlertDescription>
+        </Alert>
 
         <div class="grid gap-5 lg:grid-cols-3">
             <Card class="lg:col-span-2">

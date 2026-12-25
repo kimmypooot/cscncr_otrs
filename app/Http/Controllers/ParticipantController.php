@@ -9,6 +9,8 @@ use App\Http\Requests\UpdateParticipantRequest;
 use App\Mail\ParticipantNotice;
 use App\Models\CollectingOfficer;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
+use App\Models\StaffUser;
 use App\Models\Training;
 use App\Services\AttendanceService;
 use App\Services\ParticipantService;
@@ -121,6 +123,7 @@ class ParticipantController extends Controller
                 'collecting_officer' => $participant->collecting_officer,
                 'timereg'           => $participant->timereg,
             ]),
+            'duplicates' => $this->presentDuplicates($participant, $request->user()),
             'files'    => $this->presentFiles($participant),
             'statuses' => Participant::PAYMENT_STATUSES,
             'attendance' => $this->presentAttendance($participant),
@@ -133,6 +136,20 @@ class ParticipantController extends Controller
                 ->orderBy('name')
                 ->pluck('name'),
         ]);
+    }
+
+    /**
+     * A field office is told of an account it does not handle, but not whose address it is.
+     *
+     * @return array{emails: list<string>, hidden: int}
+     */
+    private function presentDuplicates(Participant $participant, StaffUser $user): array
+    {
+        $all = ParticipantProfile::duplicatesOf($participant);
+        $emails = array_values(array_filter($all, fn (string $email): bool => $user->isHrdAdmin()
+            || Participant::query()->visibleTo($user)->registeredWith($email)->exists()));
+
+        return ['emails' => $emails, 'hidden' => count($all) - count($emails)];
     }
 
     public function update(UpdateParticipantRequest $request, Participant $participant): RedirectResponse

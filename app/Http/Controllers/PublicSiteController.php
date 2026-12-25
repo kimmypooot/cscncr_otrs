@@ -22,8 +22,7 @@ class PublicSiteController extends Controller
     {
         $open = Training::query()
             ->published()
-            ->orderBy('deadline')
-            ->orderBy('start_date')
+            ->soonestFirst()
             ->get()
             ->map(fn (Training $t) => $this->presentTraining($t));
 
@@ -43,8 +42,7 @@ class PublicSiteController extends Controller
     {
         $trainings = Training::query()
             ->published()
-            ->orderBy('deadline')
-            ->orderBy('start_date')
+            ->soonestFirst()
             ->get()
             ->map(fn (Training $t) => $this->presentTraining($t));
 
@@ -68,8 +66,7 @@ class PublicSiteController extends Controller
         return session('participant_email') === null ? to_route('trainings.index') : Inertia::render('participant/Offered', [
             'register' => Training::query()
                 ->published()
-                ->orderBy('deadline')
-                ->orderBy('start_date')
+                ->soonestFirst()
                 ->get()
                 ->map(fn (Training $t) => $this->presentTraining($t)),
         ]);

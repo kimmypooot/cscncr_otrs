@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FileDrop from '@/components/FileDrop.vue';
 import PageBanner from '@/components/public/PageBanner.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
@@ -73,14 +74,6 @@ const encodeForm = useForm({
     document_file: null as File | null,
 });
 
-const encodeFileName = ref<string | null>(null);
-
-const onEncodeFile = (event: Event) => {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    encodeForm.document_file = file;
-    encodeFileName.value = file?.name ?? null;
-};
-
 const submitEncode = () => {
     encodeForm.post(storeRoute().url, { preserveScroll: true });
 };
@@ -121,14 +114,6 @@ const matches = computed(() => props.lookup?.matches ?? []);
 const selectedMatch = computed(
     () => matches.value.find((match) => match.id === selectedId.value) ?? null,
 );
-
-const uploadFileName = ref<string | null>(null);
-
-const onUploadFile = (event: Event) => {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    fileForm.document_file = file;
-    uploadFileName.value = file?.name ?? null;
-};
 
 const findEntry = () => {
     lookupForm.post(lookupRoute().url, {
@@ -423,34 +408,27 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                             </select>
                         </label>
 
-                        <label class="mt-4 block">
-                            <span :class="labelClass">
-                                Signed copy
+                        <div class="mt-4">
+                            <label for="signed_copy" :class="labelClass"
+                                >Signed copy
                                 <span class="text-ink/45">
                                     (optional — PDF, JPG or PNG, max
                                     {{ maxFileMb }}MB)
-                                </span>
-                            </span>
-                            <input
-                                type="file"
-                                :class="fieldClass"
+                                </span> </label
+                            ><FileDrop
+                                id="signed_copy"
+                                v-model="encodeForm.document_file"
                                 accept=".pdf,.jpg,.jpeg,.png"
-                                @change="onEncodeFile"
+                                describedby="signed-copy-hint"
                             />
-                            <span
-                                v-if="encodeFileName"
-                                class="mt-1 block text-[0.8125rem] text-ink/65"
-                            >
-                                {{ encodeFileName }}
-                            </span>
-                            <span
-                                v-else
-                                class="mt-1 block text-[0.8125rem] text-ink/55"
+                            <p
+                                id="signed-copy-hint"
+                                class="mt-1 text-[0.8125rem] text-ink/55"
                             >
                                 Not signed yet? Leave this empty and attach it
                                 later under “Upload a signed copy”.
-                            </span>
-                        </label>
+                            </p>
+                        </div>
                     </fieldset>
 
                     <div
@@ -637,27 +615,21 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                 </label>
                             </div>
 
-                            <label class="mt-5 block">
-                                <span :class="labelClass">
-                                    Signed copy
+                            <div class="mt-5">
+                                <label
+                                    for="signed_copy_later"
+                                    :class="labelClass"
+                                    >Signed copy
                                     <span class="text-ink/45">
                                         (PDF, JPG or PNG, max {{ maxFileMb }}MB)
-                                    </span>
-                                </span>
-                                <input
-                                    type="file"
-                                    :class="fieldClass"
+                                    </span> </label
+                                ><FileDrop
+                                    id="signed_copy_later"
+                                    v-model="fileForm.document_file"
                                     accept=".pdf,.jpg,.jpeg,.png"
                                     required
-                                    @change="onUploadFile"
                                 />
-                                <span
-                                    v-if="uploadFileName"
-                                    class="mt-1 block text-[0.8125rem] text-ink/65"
-                                >
-                                    {{ uploadFileName }}
-                                </span>
-                            </label>
+                            </div>
 
                             <p
                                 v-for="(message, field) in fileForm.errors"

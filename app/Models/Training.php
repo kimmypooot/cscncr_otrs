@@ -177,6 +177,20 @@ class Training extends Model
     }
 
     /**
+     * What is coming up, soonest at the top; then undated ones; then those already over.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeSoonestFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw('CASE WHEN COALESCE(end_date, start_date) < ? THEN 2 WHEN start_date IS NULL THEN 1 ELSE 0 END', [now('Asia/Manila')->toDateString()])
+            ->orderBy('start_date')
+            ->orderBy('deadline');
+    }
+
+    /**
      * The complement, for the HRD management screen only.
      *
      * Deliberately NOT `whereNot('status', 'Active')`: `status` is a plain
