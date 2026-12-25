@@ -22,7 +22,10 @@ const fields = computed(() => [
     { label: 'Certificate number', value: props.certificate.number },
     { label: 'Training', value: props.certificate.training },
     { label: 'Training dates', value: props.certificate.dates },
-    { label: 'Date issued', value: props.certificate.issued_on },
+    {
+        label: 'Recorded in OTRS on (may be later than the date printed)',
+        value: props.certificate.issued_on,
+    },
 ]);
 </script>
 

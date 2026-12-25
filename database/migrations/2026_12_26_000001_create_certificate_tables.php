@@ -43,6 +43,8 @@ return new class extends Migration
             $table->unsignedSmallInteger('hours')->nullable();
             $table->string('hour_type', 64)->nullable();
             $table->string('file_path', 254)->nullable();
+            // What participants.cert_file named before this one, if issued before the formats existed.
+            $table->string('earlier_file', 254)->nullable();
             $table->string('issued_by', 128);
             $table->dateTime('issued_at');
             $table->dateTime('regenerated_at')->nullable();

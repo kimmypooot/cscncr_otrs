@@ -90,6 +90,21 @@ class ParticipantCertificateTest extends TestCase
         $this->get(route('my-trainings.file', [$participant->id, 'certificate']))->assertOk();
     }
 
+    public function test_an_earlier_certificate_opens_beside_a_new_certification(): void
+    {
+        $stored = 'admin/hrd/certificates/Old Course/2024-01-01/A.pdf';
+        File::put(SecureStorage::writeTargetForCertificate($stored), '%PDF-1.4 legacy');
+        $participant = $this->participant(['cert_file' => $stored]);
+        $this->issued($participant, CertificateType::Certification);
+        $this->signIn('juan@example.ph');
+
+        $response = $this->get(route('my-trainings.section', 'certificates'))
+            ->assertInertia(fn ($page) => $page->where('registrations.0.earlierCertificate', true));
+        $this->assertStringNotContainsString('Old Course', (string) $response->getContent());
+        $file = $this->get(route('my-trainings.file', [$participant->id, 'earlier-certificate']))->assertOk();
+        $this->assertSame('%PDF-1.4 legacy', $file->baseResponse->getFile()->getContent());
+    }
+
     public function test_nobody_else_can_open_it(): void
     {
         $certificate = $this->issued($this->participant());

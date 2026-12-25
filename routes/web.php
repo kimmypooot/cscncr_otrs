@@ -85,7 +85,7 @@ Route::middleware('maintenance')->group(function () {
         Route::get('certificates/{certificate}', [MyTrainingsController::class, 'certificate'])->whereNumber('certificate')->name('certificate');
         Route::get('{participant}/files/{file}', [MyTrainingsController::class, 'file'])
             ->whereNumber('participant')
-            ->whereIn('file', ['proof', 'certificate'])
+            ->whereIn('file', ['proof', 'certificate', 'earlier-certificate'])
             ->name('file');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')

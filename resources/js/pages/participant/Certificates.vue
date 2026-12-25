@@ -37,7 +37,7 @@ const rows = computed(() =>
                       ...r,
                       key: 'r' + r.id,
                       label: 'Certificate',
-                      url: file([r.id, 'certificate']).url,
+                      url: file([r.id, 'earlier-certificate']).url,
                   },
               ]
             : []),

@@ -467,9 +467,11 @@ class MyTrainingsController extends Controller
 
         $registration = $this->registrations($email)->findOrFail($participant);
 
-        $path = $file === 'proof'
-            ? SecureStorage::resolveOutputPath($registration->proof_file)
-            : SecureStorage::resolveCertificatePath($registration->cert_file);
+        $path = match ($file) {
+            'proof'               => SecureStorage::resolveOutputPath($registration->proof_file),
+            'earlier-certificate' => $this->certificates->earlierFile($registration),
+            default               => SecureStorage::resolveCertificatePath($registration->cert_file),
+        };
 
         return $this->privateFile($path);
     }

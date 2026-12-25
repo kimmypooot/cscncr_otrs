@@ -174,6 +174,16 @@ class CertificateBulkTest extends TestCase
         $this->assertSame(['Zoom', 'Technical'], [$a->fresh()->venue, $a->fresh()->hour_type]);
     }
 
+    public function test_a_registered_persons_training_is_not_corrected_here(): void
+    {
+        $certificate = $this->issued();
+
+        $this->actingAs($this->hrdAdmin())
+            ->post(route('certificates.regenerate'), ['ids' => [$certificate->id], 'training_name' => 'Another Course'])
+            ->assertSessionHasErrors('training_name');
+        $this->assertSame('Records Management Course', $certificate->fresh()->training_name);
+    }
+
     public function test_a_registered_persons_name_is_corrected_on_the_registration_not_here(): void
     {
         $certificate = $this->issued();

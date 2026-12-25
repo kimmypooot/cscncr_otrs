@@ -160,6 +160,25 @@ class CertificateListTest extends TestCase
         $this->get(route('certificates.zip', ['ids' => [$certificate->id]]))->assertForbidden();
     }
 
+    public function test_a_lists_training_details_are_corrected_for_everyone_on_it(): void
+    {
+        $this->paste("Juan Santos\nAna Cruz");
+        [$first, $second] = IssuedCertificate::query()->orderBy('id')->get()->all();
+        $change = ['training_name' => 'Ethics Course 2', 'starts_on' => '2026-04-13', 'ends_on' => '2026-04-14', 'mode' => 'Hybrid'];
+
+        $this->post(route('certificates.regenerate'), ['ids' => [$first->id], ...$change])->assertSessionHasErrors('training_name');
+        $this->post(route('certificates.regenerate'), ['ids' => [$first->id, $second->id], 'starts_on' => '2026-05-01'])->assertSessionHasErrors('ends_on');
+        $this->assertSame('Ethics Course', $first->fresh()->training_name);
+
+        $this->post(route('certificates.regenerate'), ['ids' => [$first->id, $second->id], ...$change])->assertSessionHasNoErrors();
+
+        foreach ([$first, $second] as $certificate) {
+            $this->assertSame(['Ethics Course 2', '13–14 April 2026', 'Hybrid', $certificate->number], array_values($certificate->fresh()->only(['training_name', 'date_text', 'mode', 'number'])));
+        }
+        $this->assertSame('Ethics Course 2', CertificateBatch::query()->sole()->training_name);
+        $this->assertSame('2026-04-14', CertificateBatch::query()->sole()->ends_on->toDateString());
+    }
+
     public function test_a_list_certificate_is_corrected_but_not_emailed(): void
     {
         Mail::fake();

@@ -307,6 +307,64 @@ class CertificateIssuingTest extends TestCase
         $this->assertSame(0, $this->issueAll($training)['issued']);
     }
 
+    public function test_an_earlier_certificate_survives_a_new_certification(): void
+    {
+        $training = $this->training();
+        $stored = 'admin/hrd/certificates/Old Course/2024-01-01/A.pdf';
+        File::put(SecureStorage::writeTargetForCertificate($stored), '%PDF-1.4 legacy');
+        $participant = $this->participant(['cert_file' => $stored]);
+        $this->issue($participant, CertificateType::Certification);
+        $this->issue($participant, CertificateType::Appearance);
+
+        $service = app(CertificateService::class);
+        $this->assertTrue($service->hasEarlier($participant->fresh()));
+        $this->assertSame('%PDF-1.4 legacy', File::get((string) $service->resolveFor($participant->fresh(), $this->hrd)));
+        $this->assertSame(0, $this->issueAll($training)['issued'], 'The earlier one still counts as a Completion.');
+    }
+
+    public function test_regenerating_follows_a_corrected_mode(): void
+    {
+        $training = $this->training();
+        $certificate = $this->issue($this->participant())->fresh();
+        $training->forceFill(['mode' => 'Face to Face', 'location' => 'Sample Hall'])->save();
+
+        app(CertificateService::class)->regenerate($certificate, $this->hrd);
+
+        $this->assertSame(['Face to Face', 'Sample Hall'], [$certificate->fresh()->mode, $certificate->fresh()->venue]);
+    }
+
+    public function test_regenerating_after_a_transfer_waits_for_payment_again(): void
+    {
+        $this->training(['fee' => '0']);
+        $this->training(['name' => 'Paid Course', 'start_date' => '2026-05-04', 'end_date' => '2026-05-05', 'mode' => 'Face to Face', 'location' => 'Sample Hall', 'fee' => '5,000']);
+        $participant = $this->participant(['status' => Participant::STATUS_PENDING]);
+        $certificate = $this->issue($participant)->fresh();
+        $participant->forceFill(['training' => 'Paid Course', 'training_start_date' => '2026-05-04', 'training_end_date' => '2026-05-05'])->save();
+
+        try {
+            app(CertificateService::class)->regenerate($certificate->fresh(), $this->hrd);
+            $this->fail('It was regenerated.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Paid', $e->errors()['ids'][0]);
+        }
+        $this->assertSame('Records Management Course', $certificate->fresh()->training_name);
+
+        $participant->forceFill(['status' => Participant::STATUS_PAID])->save();
+        app(CertificateService::class)->regenerate($certificate->fresh(), $this->hrd);
+        $this->assertSame(['Paid Course', 'Face to Face', 'Sample Hall'], array_values($certificate->fresh()->only(['training_name', 'mode', 'venue'])));
+    }
+
+    public function test_a_cancelled_registration_is_not_regenerated(): void
+    {
+        $this->training();
+        $participant = $this->participant();
+        $certificate = $this->issue($participant)->fresh();
+        $participant->forceFill(['status' => Participant::STATUS_CANCELLED])->save();
+
+        $this->expectException(ValidationException::class);
+        app(CertificateService::class)->regenerate($certificate, $this->hrd);
+    }
+
     public function test_nothing_is_regenerated_for_someone_no_longer_marked_completed(): void
     {
         $this->training();

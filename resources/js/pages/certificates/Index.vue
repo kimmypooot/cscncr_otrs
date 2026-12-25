@@ -120,12 +120,14 @@ function tick(id: number, on: boolean | 'indeterminate') {
 
 function issueAll() {
     form.post(certificatesGenerate(props.training.id).url, {
-        preserveScroll: true,
+        preserveScroll: (page) => !Object.keys(page.props.errors).length,
     });
 }
 
 function issueOne(participantId: number) {
-    form.post(certificateStore(participantId).url, { preserveScroll: true });
+    form.post(certificateStore(participantId).url, {
+        preserveScroll: (page) => !Object.keys(page.props.errors).length,
+    });
 }
 
 defineOptions({

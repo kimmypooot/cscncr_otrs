@@ -33,6 +33,7 @@ use Illuminate\Support\Str;
  * @property int|null $hours
  * @property string|null $hour_type
  * @property string|null $file_path
+ * @property string|null $earlier_file
  * @property string $issued_by
  * @property CarbonImmutable $issued_at
  * @property CarbonImmutable|null $regenerated_at
@@ -45,7 +46,7 @@ class IssuedCertificate extends Model
     protected $guarded = [];
 
     /** The token opens the public page, so it is never sent to a screen. */
-    protected $hidden = ['token', 'file_path'];
+    protected $hidden = ['token', 'file_path', 'earlier_file'];
 
     protected function casts(): array
     {

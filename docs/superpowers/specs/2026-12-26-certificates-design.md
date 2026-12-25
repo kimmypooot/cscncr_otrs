@@ -89,6 +89,10 @@ Tick certificates, then:
 - **Regenerate**, up to 200: redraws from the current record. The number and QR code stay
   the same, so printed copies still verify.
 
+Regenerating asks for the same things as issuing: still completed, still paid,
+training still matched. For a pasted list, HRD can also correct the names, and
+the training, dates and mode for everyone on it at once.
+
 Every action re-checks each record. Another office's certificate is refused even
 if its id is posted by hand.
 
@@ -106,7 +110,8 @@ HRD saves the Regional Director's name, title and PNG signature.
 ### Checking a certificate (public)
 
 The QR code opens the verify address that documents already use. The page shows
-the holder's name, format, number, training, dates and issue date. It shows no
+the holder's name, format, number, training, dates and the day it was
+recorded in OTRS, which can be later than the date printed. It shows no
 email, office or payment details. An Appearance has no QR code and no page.
 
 ### Participants

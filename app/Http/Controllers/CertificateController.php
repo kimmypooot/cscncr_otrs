@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CertificateType;
 use App\Http\Requests\IssueCertificateRequest;
+use App\Models\CertificateBatch;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\Training;
@@ -150,6 +151,10 @@ class CertificateController extends Controller
             'recipient_name'     => $text,
             'recipient_position' => $text,
             'recipient_agency'   => $text,
+            'training_name'      => $text,
+            'starts_on'          => ['nullable', 'date_format:Y-m-d'],
+            'ends_on'            => ['nullable', 'date_format:Y-m-d'],
+            'mode'               => ['nullable', Rule::in(Training::ENTRY_MODES)],
         ]), filled(...));
 
         if (array_intersect_key($corrections, ['recipient_name' => 0, 'recipient_position' => 0, 'recipient_agency' => 0]) !== []
@@ -163,15 +168,49 @@ class CertificateController extends Controller
             $corrections['recipient_name'] = mb_strtoupper($corrections['recipient_name']);
         }
 
+        $batch = $this->listToCorrect($certificates, $corrections);
+
         // All are checked before the first is changed.
-        $certificates->each(fn (IssuedCertificate $certificate) => $this->certificates->assertCanRegenerate($certificate, $request->user()));
+        $certificates->each(fn (IssuedCertificate $certificate) => $this->certificates->assertCanRegenerate($certificate, $request->user(), $corrections['mode'] ?? null));
         ignore_user_abort(true);
         set_time_limit(300);
         $certificates->each(fn (IssuedCertificate $certificate) => $this->certificates->regenerate($certificate, $request->user(), $corrections));
+        $batch?->update(array_diff_key($corrections, ['recipient_name' => 0, 'recipient_position' => 0, 'recipient_agency' => 0]));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $certificates->count() . ' certificate(s) regenerated.']);
 
         return back();
+    }
+
+    /**
+     * The training of a pasted list is corrected for everyone on it, so its
+     * certificates never disagree. A registered participant's comes from OTRS.
+     *
+     * @param  Collection<int, IssuedCertificate>  $certificates
+     * @param  array<string, mixed>  $corrections
+     * @return CertificateBatch|null The list to correct as well, if any.
+     */
+    private function listToCorrect(Collection $certificates, array $corrections): ?CertificateBatch
+    {
+        if (array_intersect_key($corrections, ['training_name' => 0, 'starts_on' => 0, 'ends_on' => 0, 'mode' => 0]) === []) {
+            return null;
+        }
+
+        $batch = $certificates->first()?->batch;
+
+        if ($batch === null || $certificates->contains('certificate_batch_id', '!==', $batch->id)) {
+            throw ValidationException::withMessages(['training_name' => 'Correct this in the training itself, then regenerate.']);
+        }
+
+        if ($batch->certificates()->count() !== $certificates->count()) {
+            throw ValidationException::withMessages(['training_name' => 'Select everyone on the list to correct its training, dates or mode.']);
+        }
+
+        if (($corrections['ends_on'] ?? $batch->ends_on->toDateString()) < ($corrections['starts_on'] ?? $batch->starts_on->toDateString())) {
+            throw ValidationException::withMessages(['ends_on' => 'The last day cannot be before the first day.']);
+        }
+
+        return $batch;
     }
 
     /** @return Collection<int, IssuedCertificate> Every one checked: a single foreign id refuses them all. */

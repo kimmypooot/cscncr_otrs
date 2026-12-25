@@ -97,15 +97,40 @@ class CertificateService
     }
 
     /** What must be true of the training, whoever is on it. */
-    private function assertTrainingReady(CertificateType $type, string $mode): void
+    private function assertTrainingReady(CertificateType $type, string $mode, string $field = 'type'): void
     {
         if (! $type->allowedFor($mode)) {
-            $this->refuse('type', $type->label() . ' is for face to face trainings only.');
+            $this->refuse($field, $type->label() . ' is for face to face trainings only.');
         }
 
         if (($reason = $this->notReady($mode)) !== null) {
-            $this->refuse('type', $reason);
+            $this->refuse($field, $reason);
         }
+    }
+
+    /** What must be true of the participant now, to issue and to draw again alike. */
+    private function eligibleTraining(Participant $participant, CertificateType $type, string $field = 'participant', string $typeField = 'type'): Training
+    {
+        $name = $participant->fullName();
+
+        if (! $participant->hasCompletedTraining()) {
+            $this->refuse($field, $name . ' is not recorded as having completed this training.');
+        }
+
+        if (in_array($participant->status, [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED], true)) {
+            $this->refuse($field, $name . '\'s registration is marked ' . $participant->status . '.');
+        }
+
+        $training = $this->participants->trainingOf($participant)
+            ?? $this->refuse($field, $name . '\'s training could not be matched. Check their training dates.');
+
+        $this->assertTrainingReady($type, (string) $training->mode, $typeField);
+
+        if ($this->heldForPayment($participant, $training, $type)) {
+            $this->refuse($field, $name . ' is marked ' . ($participant->status ?: 'unpaid') . '. The certificate is held until they are marked Paid.');
+        }
+
+        return $training;
     }
 
     // ------------------------------------------------------------------ issuing
@@ -121,28 +146,7 @@ class CertificateService
     ): IssuedCertificate {
         $this->assertIssuer($actor);
 
-        $name = $participant->fullName();
-
-        if (! $participant->hasCompletedTraining()) {
-            $this->refuse('participant', $name . ' is not recorded as having completed this training.');
-        }
-
-        if (in_array($participant->status, [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED], true)) {
-            $this->refuse('participant', $name . '\'s registration is marked ' . $participant->status . '.');
-        }
-
-        $training = $this->participants->trainingOf($participant);
-
-        if ($training === null) {
-            $this->refuse('participant', $name . '\'s training could not be matched. Check their training dates.');
-        }
-
-        $this->assertTrainingReady($type, (string) $training->mode);
-
-        if ($this->heldForPayment($participant, $training, $type)) {
-            $this->refuse('participant', $name . ' is marked ' . ($participant->status ?: 'unpaid') . '. The certificate is held until they are marked Paid.');
-        }
-
+        $training = $this->eligibleTraining($participant, $type);
         $before = ['cert_file' => $participant->cert_file];
 
         $certificate = $this->numbered(function () use ($participant, $training, $type, $venue, $hours, $hourType, $actor): IssuedCertificate {
@@ -159,6 +163,7 @@ class CertificateService
                 'venue'          => $venue,
                 'hours'          => $hours,
                 'hour_type'      => $hours === null ? null : $hourType,
+                'earlier_file'   => $type->provesCompletion() && $this->isEarlier($participant->cert_file) ? $participant->cert_file : null,
                 ...$this->details($participant, $training),
             ], $actor);
 
@@ -210,7 +215,8 @@ class CertificateService
             ->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])
             ->whereDoesntHave('certificates', fn (Builder $query) => $query->where('type', $type))
             ->when($type === CertificateType::Completion, fn (Builder $query) => $query->where(fn (Builder $q) => $q
-                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhere('cert_file', 'like', self::FOLDER . '%')));
+                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhere('cert_file', 'like', self::FOLDER . '%'))
+                ->whereDoesntHave('certificates', fn (Builder $q) => $q->whereNotNull('earlier_file')));
 
         $needsPayment = $type->provesCompletion() && ! $this->isFree($training);
         $eligible = (clone $waiting)->when($needsPayment, fn (Builder $query) => $query->whereIn('status', Participant::SETTLED_STATUSES));
@@ -256,16 +262,27 @@ class CertificateService
      */
     public function regenerate(IssuedCertificate $certificate, StaffUser $actor, array $corrections = []): void
     {
-        $this->assertCanRegenerate($certificate, $actor);
+        $training = $this->assertCanRegenerate($certificate, $actor, $corrections['mode'] ?? null);
 
         $participant = $certificate->participant;
-        $before = $certificate->only(['recipient_name', 'recipient_position', 'recipient_agency', 'training_name', 'date_text', 'venue', 'hours', 'hour_type']);
+        $before = $certificate->only(['recipient_name', 'recipient_position', 'recipient_agency', 'training_name', 'date_text', 'mode', 'venue', 'hours', 'hour_type']);
 
         $certificate->forceFill([
-            ...($participant === null ? [] : $this->details($participant, $this->participants->trainingOf($participant))),
+            ...($participant === null || $training === null ? [] : [...$this->details($participant, $training), 'mode' => $training->mode]),
             ...$corrections,
             'regenerated_at' => now(),
         ]);
+
+        if ($participant === null && $certificate->isDirty(['starts_on', 'ends_on']) && $certificate->starts_on !== null && $certificate->ends_on !== null) {
+            $certificate->date_text = self::dateRange($certificate->starts_on, $certificate->ends_on);
+        }
+
+        // A venue typed for another run or mode does not belong to this one.
+        if ($training !== null && ! isset($corrections['venue']) && filled($training->location)
+            && $certificate->isDirty(['training_name', 'starts_on', 'ends_on', 'mode'])) {
+            $certificate->venue = (string) $training->location;
+        }
+
         $this->write($certificate);
         $certificate->save();
 
@@ -279,17 +296,18 @@ class CertificateService
         );
     }
 
-    public function assertCanRegenerate(IssuedCertificate $certificate, StaffUser $actor): void
+    /** @return Training|null The participant's training now, or null when there is no registration to read. */
+    public function assertCanRegenerate(IssuedCertificate $certificate, StaffUser $actor, ?string $mode = null): ?Training
     {
         $this->assertIssuer($actor);
 
-        if (($reason = $this->notReady($certificate->mode)) !== null) {
-            $this->refuse('ids', $reason);
+        if ($certificate->participant !== null) {
+            return $this->eligibleTraining($certificate->participant, $certificate->type, 'ids', 'ids');
         }
 
-        if ($certificate->participant?->hasCompletedTraining() === false) {
-            $this->refuse('ids', $certificate->recipient_name . ' is no longer recorded as having completed this training.');
-        }
+        $this->assertTrainingReady($certificate->type, $mode ?? $certificate->mode, 'ids');
+
+        return null;
     }
 
     /**
@@ -571,19 +589,29 @@ class CertificateService
         abort_unless($actor->isHrdAdmin() || ($certificate->participant !== null && $this->participants->canManage($actor, $certificate->participant)), 403);
     }
 
-    /** The certificate in `cert_file`, for those issued before the formats existed. */
     public function resolveFor(Participant $participant, StaffUser $actor): ?string
     {
         $this->participants->assertCanManage($actor, $participant);
 
-        return SecureStorage::resolveCertificatePath($participant->cert_file);
+        return $this->earlierFile($participant);
     }
 
-    /** Issued before the formats existed, with its file still on disk. */
     public function hasEarlier(Participant $participant): bool
     {
-        return ! str_starts_with((string) $participant->cert_file, self::FOLDER)
-            && SecureStorage::resolveCertificatePath($participant->cert_file) !== null;
+        return $this->earlierFile($participant) !== null;
+    }
+
+    /** The certificate issued before the formats existed, even after a newer one took its place in `cert_file`. */
+    public function earlierFile(Participant $participant): ?string
+    {
+        return SecureStorage::resolveCertificatePath($this->isEarlier($participant->cert_file)
+            ? $participant->cert_file
+            : $participant->certificates->firstWhere('earlier_file', '!==', null)?->earlier_file);
+    }
+
+    private function isEarlier(?string $certFile): bool
+    {
+        return filled($certFile) && ! str_starts_with($certFile, self::FOLDER);
     }
 
     public function recordDownload(?Participant $participant, string $realPath): void

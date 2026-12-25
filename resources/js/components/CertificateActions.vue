@@ -24,6 +24,9 @@ const props = defineProps<{
     hourTypes: string[];
     /** A pasted list: no email addresses, and names are corrected here. */
     fromList?: boolean;
+    /** Everyone on the pasted list is ticked, so its training can be corrected. */
+    wholeList?: boolean;
+    modes?: string[];
 }>();
 
 const emit = defineEmits<{ done: [] }>();
@@ -37,6 +40,10 @@ const form = useForm({
     recipient_name: '',
     recipient_position: '',
     recipient_agency: '',
+    training_name: '',
+    starts_on: '',
+    ends_on: '',
+    mode: '',
 });
 const error = computed(
     () => (form.errors as Record<string, string>).ids ?? null,
@@ -111,7 +118,7 @@ function submit() {
     </div>
 
     <Dialog v-model:open="open">
-        <DialogContent>
+        <DialogContent class="max-h-[90vh] overflow-y-auto">
             <form class="flex flex-col gap-4" @submit.prevent="submit">
                 <DialogHeader>
                     <DialogTitle>
@@ -150,6 +157,54 @@ function submit() {
                             <InputError :message="form.errors[field.key]" />
                         </div>
                     </template>
+                    <template v-if="wholeList">
+                        <div class="grid gap-2">
+                            <Label for="new-training">Training</Label>
+                            <Input
+                                id="new-training"
+                                v-model="form.training_name"
+                                maxlength="254"
+                            />
+                            <InputError :message="form.errors.training_name" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="grid content-start gap-2">
+                                <Label for="new-start">First day</Label>
+                                <Input
+                                    id="new-start"
+                                    v-model="form.starts_on"
+                                    type="date"
+                                />
+                                <InputError :message="form.errors.starts_on" />
+                            </div>
+                            <div class="grid content-start gap-2">
+                                <Label for="new-end">Last day</Label>
+                                <Input
+                                    id="new-end"
+                                    v-model="form.ends_on"
+                                    type="date"
+                                />
+                                <InputError :message="form.errors.ends_on" />
+                            </div>
+                        </div>
+                        <div class="grid gap-2">
+                            <Label for="new-mode">Mode</Label>
+                            <NativeSelect id="new-mode" v-model="form.mode">
+                                <option value="">No change</option>
+                                <option v-for="m in modes" :key="m" :value="m">
+                                    {{ m }}
+                                </option>
+                            </NativeSelect>
+                            <InputError :message="form.errors.mode" />
+                        </div>
+                    </template>
+                    <p
+                        v-else-if="fromList"
+                        class="text-sm text-muted-foreground"
+                    >
+                        To correct the training, dates or mode, select everyone
+                        on the list.
+                    </p>
                     <div class="grid gap-2">
                         <Label for="new-venue">Venue or platform</Label>
                         <Input

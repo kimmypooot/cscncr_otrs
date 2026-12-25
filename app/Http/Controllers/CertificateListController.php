@@ -54,6 +54,7 @@ class CertificateListController extends Controller
     {
         return Inertia::render('certificates/ListShow', [
             'batch'        => $this->summary($batch),
+            'modes'        => Training::ENTRY_MODES,
             'hourTypes'    => CertificateService::HOUR_TYPES,
             'certificates' => $batch->certificates()->orderBy('id')->get()->map(fn (IssuedCertificate $certificate): array => [
                 ...$certificate->summary(),

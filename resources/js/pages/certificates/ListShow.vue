@@ -27,6 +27,7 @@ const props = defineProps<{
         issuedOn: string | null;
     };
     hourTypes: string[];
+    modes: string[];
     certificates: {
         id: number;
         label: string;
@@ -76,6 +77,8 @@ function tick(id: number, on: boolean | 'indeterminate') {
             :selected-ids="selectedIds"
             can-issue
             from-list
+            :whole-list="allSelected"
+            :modes="modes"
             :hour-types="hourTypes"
             @done="selectedIds = []"
         />

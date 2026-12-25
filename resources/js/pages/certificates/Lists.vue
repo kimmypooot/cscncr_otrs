@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import DataPagination from '@/components/DataPagination.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -64,6 +72,20 @@ const form = useForm({
     people: '',
 });
 
+/** Shown before issuing: a certificate cannot be withdrawn, and a pasted header row would become one. */
+const confirming = ref(false);
+const names = computed(() =>
+    form.people
+        .split(/\r\n|\r|\n/)
+        .filter((line) => line.trim())
+        .map((line) => line.split(/[\t|]/)[0].trim()),
+);
+
+function issue() {
+    confirming.value = false;
+    form.post(store().url, { preserveScroll: 'errors' });
+}
+
 const offered = computed(() =>
     props.types.filter((type) => type.modes.includes(form.mode)),
 );
@@ -109,9 +131,7 @@ watch(
             <CardContent>
                 <form
                     class="grid gap-5 md:grid-cols-2"
-                    @submit.prevent="
-                        form.post(store().url, { preserveScroll: 'errors' })
-                    "
+                    @submit.prevent="confirming = true"
                 >
                     <div class="grid gap-2 md:col-span-2">
                         <Label for="training_name">Training</Label>
@@ -282,5 +302,38 @@ watch(
         </Card>
 
         <DataPagination :meta="batches" unit="list" />
+
+        <Dialog v-model:open="confirming">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle
+                        >Issue {{ names.length }} certificate(s)?</DialogTitle
+                    >
+                    <DialogDescription>
+                        Please check these details. Certificates can be
+                        corrected later, but not withdrawn.
+                    </DialogDescription>
+                </DialogHeader>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                    <dt class="text-muted-foreground">Training</dt>
+                    <dd>{{ form.training_name }}</dd>
+                    <dt class="text-muted-foreground">Dates</dt>
+                    <dd>{{ form.starts_on }} to {{ form.ends_on }}</dd>
+                    <dt class="text-muted-foreground">Mode and venue</dt>
+                    <dd>{{ form.mode }}, {{ form.venue }}</dd>
+                    <dt class="text-muted-foreground">First names</dt>
+                    <dd>
+                        {{ names.slice(0, 3).join('; ')
+                        }}{{ names.length > 3 ? '; …' : '' }}
+                    </dd>
+                </dl>
+                <DialogFooter>
+                    <Button variant="outline" @click="confirming = false"
+                        >Go Back</Button
+                    >
+                    <Button @click="issue">Issue Certificates</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>
