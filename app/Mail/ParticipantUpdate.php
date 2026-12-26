@@ -2,12 +2,12 @@
 
 namespace App\Mail;
 
+use App\Models\EmailLog;
 use App\Models\Participant;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /** Tells a participant what the office decided about their payment or their request to withdraw. */
@@ -36,7 +36,7 @@ class ParticipantUpdate extends Mailable
 
         defer(function () use ($participant, $news, $note): void {
             try {
-                Mail::to($participant->email)->send(new self($participant, $news, $note));
+                EmailLog::send($participant->email, new self($participant, $news, $note), $participant);
             } catch (Throwable $e) {
                 Log::error('[participant-update] email not sent', [
                     'participant_id' => $participant->id,

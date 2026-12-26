@@ -4,21 +4,26 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     Award,
     CalendarDays,
+    ChartColumn,
     Database,
     FileText,
     GraduationCap,
     History,
     KeyRound,
     House,
+    Mail,
+    MailCheck,
     PenLine,
     PhilippinePeso,
     Users,
+    UserStar,
     Wallet,
     Wrench,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import StaffSearch from '@/components/StaffSearch.vue';
 import SunRays from '@/components/SunRays.vue';
 import {
     Sidebar,
@@ -39,9 +44,13 @@ import { index as backupsIndex } from '@/routes/backups';
 import { index as collectionsIndex } from '@/routes/collections';
 import { index as certificateListsIndex } from '@/routes/certificate-lists';
 import { edit as signatoryEdit } from '@/routes/certificate-signatory';
+import { index as emailLogIndex } from '@/routes/email-log';
+import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
+import { index as reportsIndex } from '@/routes/reports';
+import { index as supervisoryIndex } from '@/routes/supervisory';
 import type { NavItem } from '@/types';
 
 type GatedNavItem = NavItem & { group: string; hrdOnly?: boolean };
@@ -53,7 +62,9 @@ const WITHIN: [prefix: string, title: string][] = [
     ['participants/Index', 'Manage Trainings'],
     ['participants/Create', 'Manage Trainings'],
     ['certificates/Index', 'Manage Trainings'],
+    ['outputs/Index', 'Manage Trainings'],
     ['participants/', 'All Participants'],
+    ['email-templates/', 'Email templates'],
     ['certificates/List', 'From a list'],
 ];
 
@@ -86,6 +97,13 @@ const allNavItems: GatedNavItem[] = [
         icon: Users,
     },
     {
+        title: 'Supervisory courses',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: supervisoryIndex(),
+        icon: UserStar,
+    },
+    {
         title: 'From a list',
         group: 'Certificates',
         hrdOnly: true,
@@ -100,6 +118,19 @@ const allNavItems: GatedNavItem[] = [
         icon: PenLine,
     },
     {
+        title: 'Email log',
+        group: 'Emails',
+        href: emailLogIndex(),
+        icon: MailCheck,
+    },
+    {
+        title: 'Email templates',
+        group: 'Emails',
+        hrdOnly: true,
+        href: emailTemplatesIndex(),
+        icon: Mail,
+    },
+    {
         title: 'Documents',
         group: 'Records and reports',
         hrdOnly: true,
@@ -107,6 +138,13 @@ const allNavItems: GatedNavItem[] = [
         // subdirectory, so a literal path resolves against the domain root.
         href: documentsIndex(),
         icon: FileText,
+    },
+    {
+        title: 'Reports',
+        group: 'Records and reports',
+        hrdOnly: true,
+        href: reportsIndex(),
+        icon: ChartColumn,
     },
     {
         title: 'Collections',
@@ -169,7 +207,7 @@ const current = computed(() => {
 });
 
 const navGroups = computed(() =>
-    ['', 'Trainings', 'Certificates', 'Records and reports', 'System']
+    ['', 'Trainings', 'Certificates', 'Emails', 'Records and reports', 'System']
         .map((label) => ({
             label,
             items: allNavItems.filter(
@@ -202,6 +240,10 @@ const navGroups = computed(() =>
                     />
                 </SidebarMenuItem>
             </SidebarMenu>
+            <!-- Phones have it in the top bar. -->
+            <StaffSearch
+                class="mx-1 mt-1 group-data-[collapsible=icon]:hidden max-md:hidden"
+            />
         </SidebarHeader>
 
         <SidebarContent>

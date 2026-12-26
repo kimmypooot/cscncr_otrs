@@ -6,6 +6,7 @@ use App\Models\Participant;
 use App\Models\Training;
 use App\Services\AuditLog;
 use App\Services\ParticipantService;
+use App\Services\UndoService;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -21,21 +22,30 @@ class ParticipantBulkController extends Controller
 {
     public function __construct(private readonly ParticipantService $participants) {}
 
-    public function trainingStatus(Request $request, Training $training): RedirectResponse
+    public function trainingStatus(Request $request, Training $training, UndoService $undo): RedirectResponse
     {
         $data = $request->validate([
             ...$this->selectionRules(),
             'status_training' => ['required', Rule::in(Participant::TRAINING_STATUSES)],
         ]);
 
+        $selection = $this->selection($request, $training);
+        $before = (clone $selection)->pluck('status_training', 'id')
+            ->map(fn (string $old): array => ['status_training' => $old])->all();
+
         $count = $this->participants->setTrainingStatuses(
-            $this->selection($request, $training),
+            $selection,
             $data['status_training'],
             $training,
             $request->user(),
         );
 
-        return $this->done($count . ' participant(s) updated to ' . $data['status_training'] . '.');
+        return $this->done($count . ' participant(s) updated to ' . $data['status_training'] . '.', $undo->offer(
+            $request->user(),
+            $count . ' marked ' . $data['status_training'] . ' — ' . $training->name,
+            $before,
+            ['status_training' => $data['status_training']],
+        ));
     }
 
     public function reschedule(Request $request, Training $training): RedirectResponse
@@ -123,7 +133,7 @@ class ParticipantBulkController extends Controller
      * Text the public typed must not run as a formula in Excel, and numbers
      * starting with 0 (mobile, OR No.) must keep it.
      */
-    private static function cell(mixed $value): string
+    public static function cell(mixed $value): string
     {
         $text = (string) $value;
 
@@ -166,9 +176,9 @@ class ParticipantBulkController extends Controller
             ->withPaymentStatus($request->string('status')->toString());
     }
 
-    private function done(string $message): RedirectResponse
+    private function done(string $message, ?string $undo = null): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message, 'undo' => $undo]);
 
         return back();
     }

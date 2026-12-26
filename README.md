@@ -346,6 +346,25 @@ reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
   issued in the earlier format stay where they are and still open.
 - Needs PHP's `zip` extension for Download ZIP.
 
+## Emails
+
+- **Every email goes through `EmailLog::send()`**, never `Mail::to()` directly, or it is missing
+  from the Email log. Design: `docs/superpowers/specs/2026-12-26-email-templates-design.md`.
+- **Two new tables**, `email_templates` and `email_logs`. Run the migration before the code goes
+  live: the participant list reads `email_templates`.
+- The original wording is in `resources/email-templates/`. A row in `email_templates` replaces it.
+- Fill-ins such as `{first_name}` are defined in `App\Support\EmailFillIns`.
+
+## Training outputs
+
+- HRD switches collecting on for each training, on its Outputs tab. Design:
+  `docs/superpowers/specs/2026-12-26-training-outputs-design.md`.
+- **Two new tables**, `output_trainings` and `training_outputs`. Run the migration before the code
+  goes live: every training page reads `output_trainings`.
+- `participants.dayN_file` says which file is current; a decision in `training_outputs` counts only
+  for that exact file and training. `dayN_status` is attendance, not the review.
+- Uploads are up to 10 MB: `upload_max_filesize` and `post_max_size` must allow it.
+
 ## Payments, withdrawals and the activity log
 
 Design and reasons: `docs/superpowers/specs/2026-12-26-small-additions-design.md`.
@@ -405,3 +424,33 @@ most `admin/` and `admin/hrd/` endpoints never call `Security::validateCsrf()`,
 because retrofitting it there needs a coordinated server-plus-client change per
 endpoint. Nothing needs retrofitting here — but equally, do not disable it for a
 "simpler" AJAX call.
+
+## Staff tools
+
+Design and reasons: `docs/superpowers/specs/2026-12-26-staff-tools-design.md`.
+
+- **Run the migration before the code goes live**: a participant's page reads `supervisory_documents`.
+- **After each update, on the server:** `php artisan otrs:check`. It says what to fix and exits with
+  an error, so a script can stop on it. It prints no secret.
+- **Reminders** are a button on Home. "Already reminded" is read from the audit log, so clearing
+  that table would let people be reminded twice.
+- **Undo** lasts 30 seconds and goes through `ParticipantService::recordPayment()` for payments.
+- **Reports** take their revenue from `CollectionsReportController`, so both always agree.
+- **Supervisory courses** are marked by name. Below Salary Grade 15 is refused, 15 to 17 attach
+  a document, 18 and up do not. Change that with `SUPERVISORY_MINIMUM_GRADE` and
+  `SUPERVISORY_ASSUMED_GRADE` in `.env`; empty both to switch it off. The old OTRS does not apply this rule.
+
+### Restoring a backup
+
+```sh
+php artisan otrs:restore                                # list the backups
+php artisan otrs:restore <name> --database=<empty one>  # practise; the live database is not touched
+php artisan otrs:restore <name>                         # replace the live database
+```
+
+The last one asks for the database's name to be typed, closes this site, and saves the database as
+it is now. The site stays closed until `php artisan up`: run `migrate` and `otrs:check` first.
+**Block the old OTRS at the web server yourself before you start.** The Maintenance page is not
+enough: its switch is in the database being replaced, so the old site reopens half way. A backup holds the database only, not
+uploaded files, certificates or QR images. Practising needs a second database that the same
+database user can open; where the host does not allow one, use `scripts/verify-restore.php`.

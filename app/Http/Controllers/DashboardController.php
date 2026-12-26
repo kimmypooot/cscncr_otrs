@@ -12,6 +12,7 @@ use App\Services\CertificateService;
 use App\Services\DatabaseBackupService;
 use App\Services\MaintenanceMode;
 use App\Services\ParticipantService;
+use App\Services\ReminderService;
 use App\Services\TrainingService;
 use App\Support\Office;
 use Carbon\CarbonImmutable;
@@ -41,6 +42,7 @@ class DashboardController extends Controller
     public function __construct(
         private readonly TrainingService $trainings,
         private readonly CertificateService $certificates,
+        private readonly ReminderService $reminders,
     ) {}
 
     public function index(Request $request, DatabaseBackupService $backups): Response
@@ -78,6 +80,7 @@ class DashboardController extends Controller
                 ->orderBy('start_date')
                 ->get()
                 ->map(fn (Training $t): array => ['id' => $t->id, 'label' => $t->name . ', ' . $t->dateRange()]),
+            'reminders'  => $this->reminders->due($user),
             'hrd'        => $isHrd ? $this->hrd($today, $backups) : null,
         ]);
     }

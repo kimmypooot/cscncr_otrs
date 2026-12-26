@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { Mail, Megaphone, Video } from '@lucide/vue';
+import { ChevronDown, Mail, Megaphone, Video } from '@lucide/vue';
 import FileDrop from '@/components/FileDrop.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -16,15 +16,19 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { notify } from '@/routes/participants';
-
-type Kind = 'acknowledgment' | 'zoom' | 'advisory';
+import type { StaffEmail } from '@/types/otrs';
 
 const props = defineProps<{
     trainingId: number;
     selected: { id: number; name: string; status: string }[];
-    /** Payment statuses each email may go to; the server enforces the same list. */
-    recipients: Record<Kind, string[]>;
+    emails: StaffEmail[];
 }>();
 
 const emit = defineEmits<{ sent: [] }>();
@@ -33,30 +37,30 @@ const KINDS = [
     {
         kind: 'acknowledgment',
         button: 'Send Ack Letter',
-        title: 'Send Acknowledgment Letter',
         icon: Mail,
     },
     {
         kind: 'zoom',
         button: 'Email Zoom Link',
-        title: 'Send Zoom Link',
         icon: Video,
     },
     {
         kind: 'advisory',
         button: 'Send Training Advisory',
-        title: 'Send Training Advisory',
         icon: Megaphone,
     },
 ] as const;
 
-const kind = ref<Kind>('acknowledgment');
+const added = computed(() =>
+    props.emails.filter((e) => !KINDS.some((k) => k.kind === e.key)),
+);
+
+const kind = ref('acknowledgment');
 const open = ref(false);
-const current = computed(() => KINDS.find((k) => k.kind === kind.value)!);
+const current = computed(() => props.emails.find((e) => e.key === kind.value));
+const recipients = computed(() => current.value?.recipients ?? []);
 const eligible = computed(() =>
-    props.selected.filter((p) =>
-        props.recipients[kind.value].includes(p.status),
-    ),
+    props.selected.filter((p) => recipients.value.includes(p.status)),
 );
 
 const form = useForm<{
@@ -69,7 +73,7 @@ const form = useForm<{
     background: null,
 });
 
-function choose(next: Kind) {
+function choose(next: string) {
     kind.value = next;
     form.reset();
     form.clearErrors();
@@ -107,6 +111,26 @@ function send() {
             <component :is="item.icon" class="size-4" />
             {{ item.button }}
         </Button>
+        <DropdownMenu v-if="added.length">
+            <DropdownMenuTrigger as-child>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="selected.length === 0"
+                >
+                    Other emails
+                    <ChevronDown class="size-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+                <DropdownMenuItem
+                    v-for="email in added"
+                    :key="email.key"
+                    @select="choose(email.key)"
+                    >{{ email.name }}</DropdownMenuItem
+                >
+            </DropdownMenuContent>
+        </DropdownMenu>
         <p class="text-sm text-muted-foreground" aria-live="polite">
             {{
                 selected.length
@@ -120,7 +144,7 @@ function send() {
     <Dialog :open="open" @update:open="(v) => !form.processing && (open = v)">
         <DialogContent class="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
-                <DialogTitle>{{ current.title }}</DialogTitle>
+                <DialogTitle>Send {{ current?.name }}</DialogTitle>
                 <DialogDescription>
                     <template v-if="eligible.length">
                         This will email {{ eligible.length }} participant(s)
@@ -129,7 +153,7 @@ function send() {
                     <template v-if="eligible.length < selected.length">
                         {{ selected.length - eligible.length }} of those
                         selected will not be emailed: this goes only to
-                        {{ recipients[kind].join(' and ') }} participants.
+                        {{ recipients.join(' and ') }} participants.
                     </template>
                 </DialogDescription>
             </DialogHeader>

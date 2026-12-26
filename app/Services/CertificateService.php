@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CertificateType;
 use App\Mail\CertificateIssued;
 use App\Models\CertificateBatch;
+use App\Models\EmailLog;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\StaffUser;
@@ -19,7 +20,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
@@ -440,7 +440,7 @@ class CertificateService
             }
 
             try {
-                Mail::to($certificate->participant?->email)->send(new CertificateIssued($certificate));
+                EmailLog::send((string) $certificate->participant?->email, new CertificateIssued($certificate), $certificate->participant);
                 $sent[] = $certificate->id;
                 $streak = 0;
             } catch (Throwable $e) {

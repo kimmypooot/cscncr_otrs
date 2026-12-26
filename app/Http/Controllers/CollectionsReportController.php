@@ -86,7 +86,7 @@ class CollectionsReportController extends Controller
     }
 
     /** @return Collection<int, covariant array<string, mixed>> */
-    private function rows(?int $month, ?int $year): Collection
+    public function rows(?int $month, ?int $year): Collection
     {
         $count = 'SUM(CASE WHEN p.status = ? THEN 1 ELSE 0 END)';
         $discounted = "SUM(CASE WHEN p.status = ? AND p.prime_hrm_discount = 'Yes' THEN 1 ELSE 0 END)";
@@ -138,7 +138,7 @@ class CollectionsReportController extends Controller
      * @param  Collection<int, covariant array<string, mixed>>  $rows
      * @return array{pending:int, pendingAmount:float, paid:int, paidAmount:float}
      */
-    private function totals(Collection $rows): array
+    public function totals(Collection $rows): array
     {
         return [
             'pending'       => (int) $rows->sum('pending'),
@@ -161,7 +161,7 @@ class CollectionsReportController extends Controller
     }
 
     /** @return list<int> Newest first, always including the current year. */
-    private function years(): array
+    public function years(): array
     {
         $first = DB::table('participants')->min('training_start_date');
         $last = DB::table('participants')->max('training_start_date');

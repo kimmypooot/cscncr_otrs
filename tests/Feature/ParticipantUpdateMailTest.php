@@ -53,6 +53,7 @@ class ParticipantUpdateMailTest extends TestCase
         $this->pay($p, 'Paid', '4822');
 
         Mail::assertSentCount(1);
+        $this->assertDatabaseHas('email_logs', ['participant_id' => $p->id, 'sent' => true]);
         Mail::assertSent(ParticipantUpdate::class, function (ParticipantUpdate $mail): bool {
             $mail->assertSeeInHtml('Your payment is confirmed')->assertSeeInHtml('4821')->assertSeeInHtml('Records Management Course');
 

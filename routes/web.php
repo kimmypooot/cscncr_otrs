@@ -14,9 +14,12 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ParticipantNoticeController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TrainingNameController;
 use App\Http\Controllers\TrainingProgrammeController;
 use App\Http\Controllers\TrainingPublicationController;
+use App\Http\Controllers\TrainingReminderController;
+use App\Http\Controllers\UndoController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Http\Request;
@@ -89,12 +92,17 @@ Route::middleware('maintenance')->group(function () {
         Route::get('certificates/{certificate}', [MyTrainingsController::class, 'certificate'])->whereNumber('certificate')->name('certificate');
         Route::get('{participant}/files/{file}', [MyTrainingsController::class, 'file'])
             ->whereNumber('participant')
-            ->whereIn('file', ['proof', 'certificate', 'earlier-certificate'])
+            ->whereIn('file', ['proof', 'certificate', 'earlier-certificate', 'day1', 'day2', 'day3', 'day4', 'day5'])
             ->name('file');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')
             ->middleware('throttle:100,5')
             ->name('proof');
+        Route::post('{participant}/outputs/{day}', [MyTrainingsController::class, 'uploadOutput'])
+            ->whereNumber('participant')
+            ->where('day', '[1-5]')
+            ->middleware('throttle:100,5')
+            ->name('output');
         Route::post('{participant}/withdraw', [MyTrainingsController::class, 'withdraw'])
             ->whereNumber('participant')
             ->middleware('throttle:100,5')
@@ -104,6 +112,12 @@ Route::middleware('maintenance')->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('search', SearchController::class)->name('search');
+    Route::post('undo', UndoController::class)->name('undo');
+    Route::post('trainings/{training}/remind', TrainingReminderController::class)
+        ->whereNumber('training')
+        ->middleware('throttle:10,1')
+        ->name('trainings.remind');
 
     /*
      * Document Management — HRD ONLY.

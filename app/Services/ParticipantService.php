@@ -110,6 +110,7 @@ class ParticipantService
         ?string $orDate,
         ?string $collectingOfficer,
         StaffUser $actor,
+        bool $notify = true,
     ): Participant {
         $this->assertCanManage($actor, $participant);
 
@@ -150,7 +151,7 @@ class ParticipantService
 
         $participant->refresh();
 
-        if ($status === Participant::STATUS_PAID && $before['status'] !== $status && ! $this->isOver($participant)) {
+        if ($notify && $status === Participant::STATUS_PAID && $before['status'] !== $status && ! $this->isOver($participant)) {
             ParticipantUpdate::sendLater($participant, ParticipantUpdate::PAID);
         }
 
@@ -354,6 +355,11 @@ class ParticipantService
         $training = $participant->training;
         $status = $participant->status;
         $files = $participant->uploadedFiles();
+        $document = app(SupervisoryService::class)->documentOf($participant);
+
+        if ($document !== null) {
+            $snapshot['supervisory_document'] = $files['Supervisory document'] = $document;
+        }
 
         $run = $this->trainingOf($participant);
 

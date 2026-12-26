@@ -12,12 +12,20 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CollectionsReportController;
 use App\Http\Controllers\HrdCalendarController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SiteMaintenanceController;
+use App\Http\Controllers\SupervisoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'hrd'])->group(function (): void {
     Route::get('collections', [CollectionsReportController::class, 'index'])->name('collections.index');
     Route::get('collections/export', [CollectionsReportController::class, 'export'])->name('collections.export');
+
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+
+    Route::get('supervisory-courses', [SupervisoryController::class, 'index'])->name('supervisory.index');
+    Route::put('supervisory-courses', [SupervisoryController::class, 'update'])->name('supervisory.update');
 
     Route::get('activity-log', ActivityLogController::class)->name('activity-log');
 

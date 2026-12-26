@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -356,7 +357,7 @@ class Training extends Model
     /**
      * The top of every staff page about this training.
      *
-     * @return array{id:int, name:string, start:?string, end:?string, mode:?string, location:?string, fee:string}
+     * @return array{id:int, name:string, start:?string, end:?string, mode:?string, location:?string, fee:string, outputs:bool}
      */
     public function heading(): array
     {
@@ -368,7 +369,14 @@ class Training extends Model
             'mode'     => $this->mode,
             'location' => $this->location,
             'fee'      => $this->feeLabel(),
+            'outputs'  => $this->collectsOutputs(),
         ];
+    }
+
+    /** Whether HRD asks for a file for each training day. */
+    public function collectsOutputs(): bool
+    {
+        return DB::table('output_trainings')->where('training_id', $this->id)->exists();
     }
 
     /** Fee as display text. Blank or "0" means no fee is charged. */

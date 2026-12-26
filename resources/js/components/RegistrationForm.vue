@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Pencil, TriangleAlert } from '@lucide/vue';
+import FileDrop from '@/components/FileDrop.vue';
 import { Button } from '@/components/ui/button';
 
 /** The registration form, used by the public page and by staff adding someone. */
@@ -31,6 +32,8 @@ const props = defineProps<{
     newAccount?: boolean;
     /** Show the saved details to check, with the full form behind a button. */
     summary?: boolean;
+    /** Salary grades from minimum up to, not including, assumed attach a document. */
+    supervisory?: { minimum: number; assumed: number } | null;
 }>();
 
 /** The option texts of the legacy form; the short codes are what is stored. */
@@ -98,6 +101,7 @@ const form = useForm({
     radioPersonal: '',
     radioCharge: '',
     radioCert: '',
+    supervisory_document: null as File | null,
     ...(props.initial as object),
     ...(props.lockedEmail ? { email: props.lockedEmail } : {}),
 });
@@ -141,6 +145,26 @@ const age = computed(() => {
     );
 });
 
+const grade = computed(() =>
+    /^\d+$/.test(String(form.salary_grade)) ? Number(form.salary_grade) : null,
+);
+const tooLow = computed(
+    () =>
+        !!props.supervisory &&
+        grade.value !== null &&
+        grade.value < props.supervisory.minimum,
+);
+const needsDocument = computed(
+    () =>
+        !!props.supervisory &&
+        grade.value !== null &&
+        !tooLow.value &&
+        grade.value < props.supervisory.assumed,
+);
+watch(needsDocument, (needed) => {
+    if (!needed) form.supervisory_document = null;
+});
+
 const editing = ref(!props.summary);
 const fields = useTemplateRef('fields');
 
@@ -167,7 +191,13 @@ function submit() {
         preserveScroll: true,
         // A mistake in a hidden field has to be seen to be corrected.
         onError: (errors) => {
-            if (Object.keys(errors).some((key) => !key.startsWith('radio'))) {
+            if (
+                Object.keys(errors).some(
+                    (key) =>
+                        !key.startsWith('radio') &&
+                        key !== 'supervisory_document',
+                )
+            ) {
                 editing.value = true;
             }
         },
@@ -574,6 +604,36 @@ const fieldClass =
                 </fieldset>
             </section>
         </div>
+
+        <p
+            v-if="tooLow"
+            class="rounded-lg bg-warning px-4 py-3 text-warning-foreground"
+            role="alert"
+        >
+            This course is for Salary Grade {{ supervisory!.minimum }} and
+            above. If your salary grade above is wrong, please correct it.
+        </p>
+        <section
+            v-if="needsDocument"
+            class="rounded-2xl border bg-card p-5 sm:p-6"
+        >
+            <h2 class="text-base font-semibold">Supporting document</h2>
+            <p id="supervisory-help" class="mt-1 mb-3 text-muted-foreground">
+                This course is for people who supervise staff. For your salary
+                grade, please attach a designation, memorandum or office order
+                showing that staff report to you. PDF, JPG or PNG, up to 3MB.
+            </p>
+            <label for="supervisory_document" class="mb-1 block font-medium"
+                >Your document</label
+            >
+            <FileDrop
+                id="supervisory_document"
+                v-model="form.supervisory_document"
+                accept=".pdf,.jpg,.jpeg,.png"
+                describedby="supervisory-help"
+                required
+            />
+        </section>
 
         <section
             v-if="!profile || newAccount"

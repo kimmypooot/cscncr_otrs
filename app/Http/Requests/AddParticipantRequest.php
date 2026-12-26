@@ -38,7 +38,7 @@ class AddParticipantRequest extends RegisterParticipantRequest
         $rules = parent::rules();
 
         // Staff enter the age: they often do not know the date of birth.
-        unset($rules['birthdate']);
+        unset($rules['birthdate'], $rules['supervisory_document']);
         $rules['age'] = ['required', 'integer', 'min:18', 'max:99'];
         $rules['training_id'] = ['required', 'integer', Rule::exists('trainings', 'id')];
 
@@ -47,6 +47,11 @@ class AddParticipantRequest extends RegisterParticipantRequest
         }
 
         return $rules;
+    }
+
+    protected function supervisoryRuleApplies(): bool
+    {
+        return false;
     }
 
     protected function gradeRequired(): bool

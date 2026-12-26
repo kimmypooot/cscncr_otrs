@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import DateMark from '@/components/DateMark.vue';
 import SunRays from '@/components/SunRays.vue';
 import { index as certificatesIndex } from '@/routes/certificates';
+import { index as outputsIndex } from '@/routes/outputs';
 import { index as participantsIndex } from '@/routes/participants';
 import { edit as programmeEdit } from '@/routes/programmes';
 import type { TrainingHeading } from '@/types/otrs';
@@ -25,11 +26,22 @@ const tabs = computed(() =>
             page: 'participants/Index',
         },
         {
+            title: 'Outputs',
+            href: outputsIndex(props.heading.id).url,
+            page: 'outputs/Index',
+        },
+        {
             title: 'Certificates',
             href: certificatesIndex(props.heading.id).url,
             page: 'certificates/Index',
         },
-    ].filter((tab) => tab.title !== 'Details' || page.props.auth?.isHrdAdmin),
+    ].filter(
+        (tab) =>
+            page.props.auth?.isHrdAdmin ||
+            (tab.title === 'Outputs'
+                ? props.heading.outputs
+                : tab.title !== 'Details'),
+    ),
 );
 </script>
 

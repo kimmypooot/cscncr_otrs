@@ -116,4 +116,19 @@ return [
         'background'     => env('CERTIFICATE_BACKGROUND', ''),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Supervisory courses
+    |--------------------------------------------------------------------------
+    |
+    | Below the first grade a registration is refused. From it up to, but not
+    | including, the second, a supporting document is asked for. Confirmed
+    | for NCR on 26 December 2026. Empty both in .env to switch the rule off.
+    |
+    */
+    'supervisory' => [
+        'minimum_grade' => env('SUPERVISORY_MINIMUM_GRADE', 15),
+        'assumed_grade' => env('SUPERVISORY_ASSUMED_GRADE', 18),
+    ],
+
 ];
