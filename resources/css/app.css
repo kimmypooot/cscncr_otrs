@@ -36,6 +36,15 @@
     --color-mint: #1acc8d;
     --color-ink: #15161c;
 
+    /* Flag yellow: the one main action on a blue area, and nothing else. */
+    --color-sun: #f6bd16;
+    --color-deep: #01034f;
+    /* A deadline that is close. */
+    --color-late: var(--late);
+    --color-ok: var(--ok);
+    --color-wait: var(--wait);
+    --color-promise: var(--promise);
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -92,73 +101,71 @@
 }
 
 /*
- * OTRS staff palette: the legacy admin/assets/css/dashboard-theme.css, which
- * loads over the stock template in admin/assets/css/style.css and is what staff
- * actually see. (An earlier version of this file copied style.css by mistake.)
- *
- *   #142c66 / #0b1c45  brand navy, light and dark ends of the sidebar
- *   #c2202b            brand red (dark), the active nav item. The legacy's
- *                      #e9333f is too light for white text of this size.
- *   #e9ecf7            table headers and soft highlights
- *   #f4f6fb            page background behind white cards
+ * One palette for the whole site, built on the CSC seal blue (#010483).
+ * --ok, --wait and --promise are the payment statuses as solid colours, for
+ * bars and dots; the success, warning and info pairs are for badges with text.
  */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: #171a2b;
-    --card: oklch(1 0 0);
-    --card-foreground: #171a2b;
-    --popover: oklch(1 0 0);
-    --popover-foreground: #171a2b;
-    --primary: #142c66;
+    --background: #f3f5fc;
+    --foreground: #14173a;
+    --card: #fff;
+    --card-foreground: #14173a;
+    --popover: #fff;
+    --popover-foreground: #14173a;
+    --primary: #010483;
     --primary-foreground: oklch(1 0 0);
-    --secondary: #f4f6fb;
-    --secondary-foreground: #142c66;
-    --muted: #f4f6fb;
-    --muted-foreground: #5b6b8c;
-    --accent: #e9ecf7;
-    --accent-foreground: #142c66;
+    --secondary: #e7ebf9;
+    --secondary-foreground: #010483;
+    --muted: #eaeefa;
+    --muted-foreground: #555b80;
+    --accent: #e4e9fb;
+    --accent-foreground: #010483;
     --destructive: #dc3545;
     --destructive-foreground: oklch(1 0 0);
-    --border: #e5e9f2;
-    --input: #d5deeb;
-    --ring: #142c66;
-    --chart-1: #3f66d6;
+    --border: #dce1f1;
+    --input: #c3cae3;
+    --ring: #4a55e0;
+    --chart-1: #010483;
     --chart-2: #178a58;
     --chart-3: #3f66d6;
     --chart-4: #d18700;
     --chart-5: #8a93a8;
     --radius: 0.625rem;
-    --success: #d9f5e6;
-    --success-foreground: #0b5a37;
-    --warning: #fdeec9;
-    --warning-foreground: #744a00;
-    --info: #dce7ff;
-    --info-foreground: #1d3f94;
-    --sidebar: #0b1c45;
-    --sidebar-foreground: #dfe5f5;
-    --sidebar-primary: #c2202b;
-    --sidebar-primary-foreground: oklch(1 0 0);
+    --success: #d5f2e2;
+    --success-foreground: #07522f;
+    --warning: #ffedb8;
+    --warning-foreground: #664300;
+    --info: #dfe5ff;
+    --info-foreground: #1b2a94;
+    --sidebar: #01034f;
+    --sidebar-foreground: #e4e7fb;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #010483;
     --sidebar-accent: rgb(255 255 255 / 0.1);
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgb(255 255 255 / 0.12);
     --sidebar-ring: #ffffff;
+    --late: #b4121b;
+    --ok: #12875a;
+    --wait: #e5a400;
+    --promise: #5a6cf0;
 }
 
 .dark {
-    --background: #0a1326;
-    --foreground: #e8eefc;
-    --card: #0f1b33;
-    --card-foreground: #e8eefc;
-    --popover: #0f1b33;
-    --popover-foreground: #e8eefc;
-    --primary: #8ea2ff;
-    --primary-foreground: #0a1326;
-    --secondary: #1a2a4a;
-    --secondary-foreground: #e8eefc;
-    --muted: #1a2a4a;
-    --muted-foreground: #9aabcd;
-    --accent: #22365c;
-    --accent-foreground: #e8eefc;
+    --background: #080b24;
+    --foreground: #e9ecff;
+    --card: #10143a;
+    --card-foreground: #e9ecff;
+    --popover: #151a48;
+    --popover-foreground: #e9ecff;
+    --primary: #aab4ff;
+    --primary-foreground: #080b24;
+    --secondary: #1e2459;
+    --secondary-foreground: #e9ecff;
+    --muted: #191e4b;
+    --muted-foreground: #a5add8;
+    --accent: #232a66;
+    --accent-foreground: #fff;
     --destructive: #f1707b;
     --destructive-foreground: #0a1326;
     --success: #12402c;
@@ -167,14 +174,16 @@
     --warning-foreground: #fbd57c;
     --info: #1e3568;
     --info-foreground: #b5c9ff;
-    --border: #24355a;
-    --input: #2b3d66;
-    --ring: #8ea2ff;
-    --chart-1: #5b80ee;
+    --border: #272e66;
+    --input: #353d7d;
+    --ring: #aab4ff;
+    --chart-1: #7f8dff;
     --chart-2: #1f9d66;
     --chart-3: #5b80ee;
     --chart-4: #c98200;
     --chart-5: #7f8cab;
+    --late: #ff8d93;
+    --ok: #2db67f;
 }
 
 @layer base {
@@ -185,10 +194,89 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    b,
+    strong {
+        font-weight: 600;
+    }
 }
 
-[data-sidebar='sidebar'] {
-    background-image: linear-gradient(180deg, #0b1c45, #142c66);
+@utility page-width {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 3vw, 3.5rem);
+}
+
+@layer utilities {
+    /* Headings. */
+    .wide {
+        letter-spacing: -0.018em;
+        line-height: 1.15;
+        text-wrap: balance;
+    }
+
+    /* Large dates. */
+    .narrow {
+        white-space: nowrap;
+        letter-spacing: -0.045em;
+        line-height: 0.92;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* The next training on the home page: a ticket with a notch at --cut. */
+    .ticket {
+        --hole: 11px;
+        mask:
+            radial-gradient(circle var(--hole) at var(--cut) 0, #0000 98%, #000)
+                top / 100% 51% no-repeat,
+            radial-gradient(
+                    circle var(--hole) at var(--cut) 100%,
+                    #0000 98%,
+                    #000
+                )
+                bottom / 100% 51% no-repeat;
+    }
+
+    .grow {
+        transform-origin: left;
+        animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .rise {
+        transform-origin: bottom;
+        animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .grow,
+        .rise {
+            animation: none;
+        }
+    }
+}
+
+@keyframes grow {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes rise {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+/* A tick box is easier to hit than it looks. */
+[data-slot='checkbox'] {
+    position: relative;
+}
+
+[data-slot='checkbox']::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
 }
 
 /* A card holding nothing but a table: let the header tint reach its edges. */

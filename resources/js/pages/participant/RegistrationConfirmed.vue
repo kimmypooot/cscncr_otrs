@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import BankDetails from '@/components/BankDetails.vue';
 import { index as dashboard, offered, section } from '@/routes/my-trainings';
 
 defineProps<{
@@ -50,24 +51,7 @@ defineOptions({
                         this training is free of charge.
                     </p>
 
-                    <dl
-                        class="mt-5 flex flex-col gap-1.5 text-[0.9375rem] text-ink/80"
-                    >
-                        <div class="flex gap-2">
-                            <dt class="text-ink/55">Account name</dt>
-                            <dd class="font-semibold">CSC NCR</dd>
-                        </div>
-                        <div class="flex gap-2">
-                            <dt class="text-ink/55">Account number</dt>
-                            <dd class="font-semibold tabular-nums">
-                                0662 1002 18
-                            </dd>
-                        </div>
-                        <div class="flex gap-2">
-                            <dt class="text-ink/55">Branch</dt>
-                            <dd>LBP Quezon Avenue Branch</dd>
-                        </div>
-                    </dl>
+                    <BankDetails class="mt-5" />
 
                     <p class="mt-5">
                         <Link

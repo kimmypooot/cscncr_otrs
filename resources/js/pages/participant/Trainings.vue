@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import BankDetails from '@/components/BankDetails.vue';
 import FileDrop from '@/components/FileDrop.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -139,10 +140,7 @@ const errorClass = 'mt-1 block text-sm text-destructive';
                             class="rounded-md bg-muted px-4 py-3"
                         >
                             <p class="font-semibold">Payment details</p>
-                            <p v-if="r.fee">Registration Fee: {{ r.fee }}</p>
-                            <p>Account name: CSC NCR</p>
-                            <p>Account number: 0662 1002 18</p>
-                            <p>Branch: LBP Quezon Avenue Branch</p>
+                            <BankDetails :fee="r.fee" class="mt-2" />
                             <p class="mt-1 text-xs text-muted-foreground">
                                 Disregard these details if the training is free
                                 of charge.

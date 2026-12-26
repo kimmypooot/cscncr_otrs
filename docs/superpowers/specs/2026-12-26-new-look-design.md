@@ -30,15 +30,15 @@ document wins.
 
 ## Where the real system differs from the mockup
 
-| Mockup | Build |
-|---|---|
-| Type a verification code | Left out. Codes are 64 characters and only scanned. The page says how to scan. |
+| Mockup                          | Build                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| Type a verification code        | Left out. Codes are 64 characters and only scanned. The page says how to scan.    |
 | "8 of 60 slots left" with a bar | "8 slots left". `trainings.slots` already holds what remains; no total is stored. |
-| Three payment statuses | All five: Paid, Pending, Promissory Note, Cancelled, Not Qualified. |
-| A page for recording attendance | Attendance still opens by scanning. The home page shortcut explains how. |
-| My settings as one page | Stays two pages, Password and Appearance. |
-| Receipt upload without consent | The existing consent tick box stays. |
-| Fewer buttons on some lists | Every function a page has today stays. |
+| Three payment statuses          | All five: Paid, Pending, Promissory Note, Cancelled, Not Qualified.               |
+| A page for recording attendance | Attendance still opens by scanning. The home page shortcut explains how.          |
+| My settings as one page         | Stays two pages, Password and Appearance.                                         |
+| Receipt upload without consent  | The existing consent tick box stays.                                              |
+| Fewer buttons on some lists     | Every function a page has today stays.                                            |
 
 ## Goals
 
@@ -60,16 +60,16 @@ consent texts are legal wording and are not changed.
 
 The server decides the state; the page only words it.
 
-| State | When | Sentence |
-|---|---|---|
-| `cancelled` | Status is Cancelled | This registration was cancelled. |
-| `not_qualified` | Status is Not Qualified | This registration was not accepted. Please contact HRD if you have questions. |
-| `completed` | Paid or free, and marked Completed | You completed this training. |
-| `ready` | Paid or free, and not over yet | Face to face: Your slot is confirmed. Go to {venue} and show your QR code. Online: You're registered. HRD will email your online link before the training. Otherwise: You're registered. HRD will email you how to join. |
-| `ended` | Paid or free, over, not marked Completed | This training has ended. HRD has not recorded your completion yet. |
-| `checking` | Not paid, receipt uploaded | We are checking your receipt. You don't need to do anything. |
-| `pay` | Not paid, no receipt, uploads open | Your slot is reserved. Pay and upload your receipt to confirm it. |
-| `contact` | Not paid, no receipt, uploads closed | Receipts are no longer accepted here for this training. Please contact HRD. |
+| State           | When                                     | Sentence                                                                                                                                                                                                                 |
+| --------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cancelled`     | Status is Cancelled                      | This registration was cancelled.                                                                                                                                                                                         |
+| `not_qualified` | Status is Not Qualified                  | This registration was not accepted. Please contact HRD if you have questions.                                                                                                                                            |
+| `completed`     | Paid or free, and marked Completed       | You completed this training.                                                                                                                                                                                             |
+| `ready`         | Paid or free, and not over yet           | Face to face: Your slot is confirmed. Go to {venue} and show your QR code. Online: You're registered. HRD will email your online link before the training. Otherwise: You're registered. HRD will email you how to join. |
+| `ended`         | Paid or free, over, not marked Completed | This training has ended. HRD has not recorded your completion yet.                                                                                                                                                       |
+| `checking`      | Not paid, receipt uploaded               | We are checking your receipt. You don't need to do anything.                                                                                                                                                             |
+| `pay`           | Not paid, no receipt, uploads open       | Your slot is reserved. Pay and upload your receipt to confirm it.                                                                                                                                                        |
+| `contact`       | Not paid, no receipt, uploads closed     | Receipts are no longer accepted here for this training. Please contact HRD.                                                                                                                                              |
 
 "Free" means what it means for certificates today: the fee reads "Free".
 A promissory note is not payment.
