@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { TriangleAlert } from '@lucide/vue';
+import { Pencil, TriangleAlert } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 
 /** The registration form, used by the public page and by staff adding someone. */
 const props = defineProps<{
@@ -28,6 +29,8 @@ const props = defineProps<{
     nameLocked?: boolean;
     /** The first save, which creates the account and asks for the privacy consent. */
     newAccount?: boolean;
+    /** Show the saved details to check, with the full form behind a button. */
+    summary?: boolean;
 }>();
 
 /** The option texts of the legacy form; the short codes are what is stored. */
@@ -138,18 +141,48 @@ const age = computed(() => {
     );
 });
 
+const editing = ref(!props.summary);
+const fields = useTemplateRef('fields');
+
+/** What a participant can check at a glance; the button opens the rest. */
+const saved = computed(() => [
+    ['Name', [form.fname, form.mname, form.lname].filter(Boolean).join(' ')],
+    ['Email', form.email],
+    ['Mobile number', form.mobileno],
+    ['Agency', form.agency_name],
+    ['Position', form.positiontitle],
+    ['CSC field office', OFFICE_LABELS[form.location] ?? form.location],
+]);
+
+async function edit() {
+    editing.value = true;
+    await nextTick();
+    fields.value
+        ?.querySelector<HTMLElement>('input:not([readonly]), select')
+        ?.focus();
+}
+
 function submit() {
-    form.post(props.action, { preserveScroll: true });
+    form.post(props.action, {
+        preserveScroll: true,
+        // A mistake in a hidden field has to be seen to be corrected.
+        onError: (errors) => {
+            if (Object.keys(errors).some((key) => !key.startsWith('radio'))) {
+                editing.value = true;
+            }
+        },
+    });
 }
 
 const fieldClass =
-    'w-full border border-rule bg-white px-3 py-2 text-[0.9375rem] text-ink focus:border-seal focus:ring-2 focus:ring-seal/20 focus:outline-none disabled:bg-wash disabled:text-ink/50 read-only:[&:is(input)]:bg-wash';
+    'w-full rounded-md border border-input bg-card px-3 py-2 focus:border-ring focus:ring-3 focus:ring-ring/30 focus:outline-none disabled:bg-muted disabled:text-muted-foreground read-only:[&:is(input)]:bg-muted';
 </script>
 
 <template>
-    <form novalidate @submit.prevent="submit">
+    <form class="registration-form" novalidate @submit.prevent="submit">
         <p
-            class="mb-7 flex gap-2 rounded-md border border-[#ffe69c] bg-[#fff3cd] px-4 py-3 text-[0.9375rem] text-[#664d03]"
+            v-if="editing"
+            class="mb-7 flex gap-2 rounded-lg bg-warning px-4 py-3 text-warning-foreground"
         >
             <TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             Fields marked with * are required. Please check your inputs
@@ -160,392 +193,377 @@ const fieldClass =
              made to hunt through the form for what went wrong. -->
         <div
             v-if="form.hasErrors"
-            class="mb-7 border border-urgent/40 bg-white px-5 py-4"
+            class="mb-7 rounded-lg border border-late px-5 py-4"
             role="alert"
         >
-            <p class="text-[0.9375rem] font-semibold text-urgent">
+            <p class="font-semibold text-late">
                 This form could not be submitted
             </p>
-            <ul
-                class="mt-2 flex list-disc flex-col gap-1 pl-5 text-[0.875rem] text-ink/75"
-            >
+            <ul class="mt-2 flex list-disc flex-col gap-1 pl-5">
                 <li v-for="(message, field) in form.errors" :key="field">
                     {{ message }}
                 </li>
             </ul>
         </div>
 
-        <fieldset>
-            <legend
-                class="w-full border-b border-rule pb-2 font-semibold tracking-wide text-seal uppercase"
+        <section v-if="!editing">
+            <h2 class="text-lg font-semibold">Check your details</h2>
+            <p class="mt-1 text-muted-foreground">
+                We use the information saved in your account.
+            </p>
+            <dl class="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                <div v-for="[label, value] in saved" :key="String(label)">
+                    <dt class="text-sm text-muted-foreground">{{ label }}</dt>
+                    <dd class="font-medium wrap-anywhere">
+                        {{ value || '—' }}
+                    </dd>
+                </div>
+            </dl>
+            <Button type="button" variant="outline" class="mt-5" @click="edit"
+                ><Pencil aria-hidden="true" />Change my details</Button
             >
-                Personal Information
-            </legend>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-4">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >First Name</span
-                    >
-                    <input
-                        v-model="form.fname"
-                        placeholder="Enter First Name"
-                        :class="fieldClass"
-                        maxlength="64"
-                        required
-                        :readonly="nameLocked"
-                    />
-                </label>
-                <label class="block sm:col-span-2">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Middle Initial</span
-                    >
-                    <input
-                        v-model="form.mname"
-                        placeholder="MI"
-                        :class="fieldClass"
-                        maxlength="64"
-                        :readonly="nameLocked"
-                    />
-                </label>
-                <label
-                    class="block"
-                    :class="staff ? 'sm:col-span-4' : 'sm:col-span-3'"
-                >
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Last Name</span
-                    >
-                    <input
-                        v-model="form.lname"
-                        placeholder="Enter Last Name"
-                        :class="fieldClass"
-                        maxlength="64"
-                        required
-                        :readonly="nameLocked"
-                    />
-                </label>
-                <!-- Staff often know only the age; a participant's is worked out from the date of birth. -->
-                <label v-if="staff" class="block sm:col-span-2">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Age</span
-                    >
-                    <input
-                        v-model="form.age"
-                        placeholder="Age"
-                        :class="fieldClass"
-                        inputmode="numeric"
-                        required
-                    />
-                </label>
-                <label v-else class="block sm:col-span-3">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Date of Birth</span
-                    >
-                    <input
-                        v-model="form.birthdate"
-                        type="date"
-                        :min="yearsAgo(99)"
-                        :max="yearsAgo(18)"
-                        autocomplete="bday"
-                        :class="fieldClass"
-                        required
-                    />
-                    <span
-                        v-if="age !== null"
-                        class="mt-1 block text-[0.8125rem] text-ink/55"
-                        >Age: {{ age }}</span
-                    >
-                </label>
-            </div>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-5">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Email Address</span
-                    >
-                    <input
-                        v-model="form.email"
-                        placeholder="yourname@email.com"
-                        type="email"
-                        :class="fieldClass"
-                        maxlength="64"
-                        required
-                        :readonly="!!lockedEmail"
-                    />
-                </label>
-                <label class="block sm:col-span-2">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Sex</span
-                    >
-                    <select v-model="form.gender" :class="fieldClass" required>
-                        <option value="" disabled>Select</option>
-                        <option
-                            v-for="g in options.genders"
-                            :key="g"
-                            :value="g"
-                        >
-                            {{ g }}
-                        </option>
-                    </select>
-                </label>
-                <label class="block sm:col-span-2">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >PWD?</span
-                    >
-                    <select v-model="form.pwd" :class="fieldClass" required>
-                        <option value="No">No</option>
-                        <option value="Yes">Yes</option>
-                    </select>
-                </label>
-                <label class="block sm:col-span-3">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Civil Status</span
-                    >
-                    <select
-                        v-model="form.civilstatus"
-                        :class="fieldClass"
-                        required
-                    >
-                        <option value="" disabled>Select</option>
-                        <option
-                            v-for="c in options.civil_statuses"
-                            :key="c"
-                            :value="c"
-                        >
-                            {{ c }}
-                        </option>
-                    </select>
-                </label>
-            </div>
-        </fieldset>
+        </section>
 
-        <fieldset class="mt-9">
-            <legend
-                class="w-full border-b border-rule pb-2 font-semibold tracking-wide text-seal uppercase"
-            >
-                Employment Details
-            </legend>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-3">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Mobile Number</span
-                    >
-                    <input
-                        v-model="form.mobileno"
-                        :class="fieldClass"
-                        inputmode="numeric"
-                        maxlength="11"
-                        placeholder="09XXXXXXXXX"
-                        required
-                    />
-                </label>
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Position Title (Do not abbreviate)</span
-                    >
-                    <input
-                        v-model="form.positiontitle"
-                        placeholder="ADMINISTRATIVE OFFICER II"
-                        :class="fieldClass"
-                        maxlength="254"
-                        required
-                    />
-                </label>
-                <label class="block sm:col-span-3">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                    >
-                        Salary Grade
-                    </span>
-                    <input
-                        v-model="form.salary_grade"
-                        :class="fieldClass"
-                        :disabled="!isCivilServant"
-                        inputmode="numeric"
-                        maxlength="12"
-                        placeholder="1–33"
-                        :required="!staff"
-                    />
-                </label>
-            </div>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Name of Agency/Organization</span
-                    >
-                    <input
-                        v-model="form.agency_name"
-                        placeholder="AGENCY NAME"
-                        :class="fieldClass"
-                        maxlength="254"
-                        required
-                    />
-                </label>
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Agency Unit/Division</span
-                    >
-                    <input
-                        v-model="form.agency_unit"
-                        placeholder="UNIT / DIVISION"
-                        :class="fieldClass"
-                        maxlength="254"
-                    />
-                </label>
-            </div>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-5">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Sector</span
-                    >
-                    <select
-                        v-model="form.sector"
-                        :class="fieldClass"
-                        required
-                        @change="onSectorChange"
-                    >
-                        <option value="" disabled>Select</option>
-                        <option
-                            v-for="s in options.sectors"
-                            :key="s"
-                            :value="s"
+        <div v-else ref="fields">
+            <fieldset>
+                <legend class="w-full border-b pb-2 text-lg font-semibold">
+                    Personal Information
+                </legend>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-4">
+                        <span class="mb-1 block font-medium">First Name</span>
+                        <input
+                            v-model="form.fname"
+                            placeholder="Enter First Name"
+                            :class="fieldClass"
+                            maxlength="64"
+                            required
+                            :readonly="nameLocked"
+                        />
+                    </label>
+                    <label class="block sm:col-span-2">
+                        <span class="mb-1 block font-medium"
+                            >Middle Initial</span
                         >
-                            {{ SECTOR_LABELS[s] ?? s }}
-                        </option>
-                    </select>
-                </label>
-                <label class="block sm:col-span-7">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
+                        <input
+                            v-model="form.mname"
+                            placeholder="MI"
+                            :class="fieldClass"
+                            maxlength="64"
+                            :readonly="nameLocked"
+                        />
+                    </label>
+                    <label
+                        class="block"
+                        :class="staff ? 'sm:col-span-4' : 'sm:col-span-3'"
                     >
-                        CSC Field Office Where Your Agency is Clustered
-                    </span>
-                    <input
-                        v-if="lockedOffice"
-                        :value="lockedOffice.label"
-                        :class="fieldClass"
-                        readonly
-                    />
-                    <select
-                        v-else
-                        v-model="form.location"
-                        :class="fieldClass"
-                        required
-                    >
-                        <option value="" disabled>Select</option>
-                        <option
-                            v-for="l in options.locations"
-                            :key="l"
-                            :value="l"
+                        <span class="mb-1 block font-medium">Last Name</span>
+                        <input
+                            v-model="form.lname"
+                            placeholder="Enter Last Name"
+                            :class="fieldClass"
+                            maxlength="64"
+                            required
+                            :readonly="nameLocked"
+                        />
+                    </label>
+                    <!-- Staff often know only the age; a participant's is worked out from the date of birth. -->
+                    <label v-if="staff" class="block sm:col-span-2">
+                        <span class="mb-1 block font-medium">Age</span>
+                        <input
+                            v-model="form.age"
+                            placeholder="Age"
+                            :class="fieldClass"
+                            inputmode="numeric"
+                            required
+                        />
+                    </label>
+                    <label v-else class="block sm:col-span-3">
+                        <span class="mb-1 block font-medium"
+                            >Date of Birth</span
                         >
-                            {{ OFFICE_LABELS[l] ?? l }}
-                        </option>
-                    </select>
-                </label>
-            </div>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Position Level</span
-                    >
-                    <select
-                        v-model="form.position_level"
-                        :class="fieldClass"
-                        :disabled="!isCivilServant"
-                        :required="!staff"
-                    >
-                        <option value="" disabled>Select</option>
-                        <option
-                            v-for="p in options.position_levels"
-                            :key="p"
-                            :value="p"
+                        <input
+                            v-model="form.birthdate"
+                            type="date"
+                            :min="yearsAgo(99)"
+                            :max="yearsAgo(18)"
+                            autocomplete="bday"
+                            :class="fieldClass"
+                            required
+                        />
+                        <span
+                            v-if="age !== null"
+                            class="mt-1 block text-sm text-muted-foreground"
+                            >Age: {{ age }}</span
                         >
-                            {{ p }}
-                        </option>
-                    </select>
-                </label>
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                        >Employment Status</span
-                    >
-                    <select
-                        v-model="form.employment_status"
-                        :class="fieldClass"
-                        :required="!staff"
-                    >
-                        <option value="" disabled>Select</option>
-                        <option
-                            v-for="e in options.employment_statuses"
-                            :key="e"
-                            :value="e"
+                    </label>
+                </div>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-5">
+                        <span class="mb-1 block font-medium"
+                            >Email Address</span
                         >
-                            {{ e }}
-                        </option>
-                    </select>
-                </label>
-            </div>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                    >
-                        Agency Address
-                        <span class="text-ink/45">(optional)</span>
-                    </span>
-                    <input
-                        v-model="form.agency_address"
-                        :class="fieldClass"
-                        maxlength="254"
-                    />
-                </label>
-                <label class="block sm:col-span-6">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                    >
-                        Home Address <span class="text-ink/45">(optional)</span>
-                    </span>
-                    <input
-                        v-model="form.home_address"
-                        :class="fieldClass"
-                        maxlength="254"
-                    />
-                </label>
-            </div>
-            <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
-                <label class="block sm:col-span-12">
-                    <span
-                        class="mb-1 block text-[0.875rem] font-medium text-ink/85"
-                    >
-                        Food Restrictions
-                        <span class="text-ink/45">(optional)</span>
-                    </span>
-                    <input
-                        v-model="form.food_restrictions"
-                        placeholder="E.g., No Pork, Halal, Seafood Allergy"
-                        :class="fieldClass"
-                        maxlength="254"
-                    />
-                </label>
-            </div>
-        </fieldset>
+                        <input
+                            v-model="form.email"
+                            placeholder="yourname@email.com"
+                            type="email"
+                            :class="fieldClass"
+                            maxlength="64"
+                            required
+                            :readonly="!!lockedEmail"
+                        />
+                    </label>
+                    <label class="block sm:col-span-2">
+                        <span class="mb-1 block font-medium">Sex</span>
+                        <select
+                            v-model="form.gender"
+                            :class="fieldClass"
+                            required
+                        >
+                            <option value="" disabled>Select</option>
+                            <option
+                                v-for="g in options.genders"
+                                :key="g"
+                                :value="g"
+                            >
+                                {{ g }}
+                            </option>
+                        </select>
+                    </label>
+                    <label class="block sm:col-span-2">
+                        <span class="mb-1 block font-medium">PWD?</span>
+                        <select v-model="form.pwd" :class="fieldClass" required>
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </label>
+                    <label class="block sm:col-span-3">
+                        <span class="mb-1 block font-medium">Civil Status</span>
+                        <select
+                            v-model="form.civilstatus"
+                            :class="fieldClass"
+                            required
+                        >
+                            <option value="" disabled>Select</option>
+                            <option
+                                v-for="c in options.civil_statuses"
+                                :key="c"
+                                :value="c"
+                            >
+                                {{ c }}
+                            </option>
+                        </select>
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="mt-9">
+                <legend class="w-full border-b pb-2 text-lg font-semibold">
+                    Employment Details
+                </legend>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-3">
+                        <span class="mb-1 block font-medium"
+                            >Mobile Number</span
+                        >
+                        <input
+                            v-model="form.mobileno"
+                            :class="fieldClass"
+                            inputmode="numeric"
+                            maxlength="11"
+                            placeholder="09XXXXXXXXX"
+                            required
+                        />
+                    </label>
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium"
+                            >Position Title (Do not abbreviate)</span
+                        >
+                        <input
+                            v-model="form.positiontitle"
+                            placeholder="ADMINISTRATIVE OFFICER II"
+                            :class="fieldClass"
+                            maxlength="254"
+                            required
+                        />
+                    </label>
+                    <label class="block sm:col-span-3">
+                        <span class="mb-1 block font-medium">
+                            Salary Grade
+                        </span>
+                        <input
+                            v-model="form.salary_grade"
+                            :class="fieldClass"
+                            :disabled="!isCivilServant"
+                            inputmode="numeric"
+                            maxlength="12"
+                            placeholder="1–33"
+                            :required="!staff"
+                        />
+                    </label>
+                </div>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium"
+                            >Name of Agency/Organization</span
+                        >
+                        <input
+                            v-model="form.agency_name"
+                            placeholder="AGENCY NAME"
+                            :class="fieldClass"
+                            maxlength="254"
+                            required
+                        />
+                    </label>
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium"
+                            >Agency Unit/Division</span
+                        >
+                        <input
+                            v-model="form.agency_unit"
+                            placeholder="UNIT / DIVISION"
+                            :class="fieldClass"
+                            maxlength="254"
+                        />
+                    </label>
+                </div>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-5">
+                        <span class="mb-1 block font-medium">Sector</span>
+                        <select
+                            v-model="form.sector"
+                            :class="fieldClass"
+                            required
+                            @change="onSectorChange"
+                        >
+                            <option value="" disabled>Select</option>
+                            <option
+                                v-for="s in options.sectors"
+                                :key="s"
+                                :value="s"
+                            >
+                                {{ SECTOR_LABELS[s] ?? s }}
+                            </option>
+                        </select>
+                    </label>
+                    <label class="block sm:col-span-7">
+                        <span class="mb-1 block font-medium">
+                            CSC Field Office Where Your Agency is Clustered
+                        </span>
+                        <input
+                            v-if="lockedOffice"
+                            :value="lockedOffice.label"
+                            :class="fieldClass"
+                            readonly
+                        />
+                        <select
+                            v-else
+                            v-model="form.location"
+                            :class="fieldClass"
+                            required
+                        >
+                            <option value="" disabled>Select</option>
+                            <option
+                                v-for="l in options.locations"
+                                :key="l"
+                                :value="l"
+                            >
+                                {{ OFFICE_LABELS[l] ?? l }}
+                            </option>
+                        </select>
+                    </label>
+                </div>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium"
+                            >Position Level</span
+                        >
+                        <select
+                            v-model="form.position_level"
+                            :class="fieldClass"
+                            :disabled="!isCivilServant"
+                            :required="!staff"
+                        >
+                            <option value="" disabled>Select</option>
+                            <option
+                                v-for="p in options.position_levels"
+                                :key="p"
+                                :value="p"
+                            >
+                                {{ p }}
+                            </option>
+                        </select>
+                    </label>
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium"
+                            >Employment Status</span
+                        >
+                        <select
+                            v-model="form.employment_status"
+                            :class="fieldClass"
+                            :required="!staff"
+                        >
+                            <option value="" disabled>Select</option>
+                            <option
+                                v-for="e in options.employment_statuses"
+                                :key="e"
+                                :value="e"
+                            >
+                                {{ e }}
+                            </option>
+                        </select>
+                    </label>
+                </div>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium">
+                            Agency Address
+                            <span class="font-normal text-muted-foreground"
+                                >(optional)</span
+                            >
+                        </span>
+                        <input
+                            v-model="form.agency_address"
+                            :class="fieldClass"
+                            maxlength="254"
+                        />
+                    </label>
+                    <label class="block sm:col-span-6">
+                        <span class="mb-1 block font-medium">
+                            Home Address
+                            <span class="font-normal text-muted-foreground"
+                                >(optional)</span
+                            >
+                        </span>
+                        <input
+                            v-model="form.home_address"
+                            :class="fieldClass"
+                            maxlength="254"
+                        />
+                    </label>
+                </div>
+                <div class="mt-4 grid items-start gap-4 sm:grid-cols-12">
+                    <label class="block sm:col-span-12">
+                        <span class="mb-1 block font-medium">
+                            Food Restrictions
+                            <span class="font-normal text-muted-foreground"
+                                >(optional)</span
+                            >
+                        </span>
+                        <input
+                            v-model="form.food_restrictions"
+                            placeholder="E.g., No Pork, Halal, Seafood Allergy"
+                            :class="fieldClass"
+                            maxlength="254"
+                        />
+                    </label>
+                </div>
+            </fieldset>
+        </div>
 
         <fieldset
             v-if="!profile || newAccount"
-            class="mt-9 rounded-lg bg-wash p-5"
+            class="mt-9 rounded-lg bg-muted p-5"
         >
             <legend class="sr-only">Before you register</legend>
 
@@ -553,12 +571,12 @@ const fieldClass =
                 <label class="flex cursor-pointer items-start gap-3">
                     <input
                         type="checkbox"
-                        class="mt-1 size-4 shrink-0 accent-[#010483]"
+                        class="mt-1 size-5 shrink-0 accent-primary"
                         true-value="Yes"
                         false-value=""
                         v-model="form.radioPersonal"
                     />
-                    <span class="text-[0.9375rem] leading-relaxed text-ink/80">
+                    <span class="leading-relaxed">
                         I hereby agree and give consent for the processing of my
                         personal data information, as well as agree to be bound
                         by the Privacy Policy.
@@ -571,12 +589,12 @@ const fieldClass =
                 >
                     <input
                         type="checkbox"
-                        class="mt-1 size-4 shrink-0 accent-[#010483]"
+                        class="mt-1 size-5 shrink-0 accent-primary"
                         true-value="Yes"
                         false-value=""
                         v-model="form.radioCharge"
                     />
-                    <span class="text-[0.9375rem] leading-relaxed text-ink/80">
+                    <span class="leading-relaxed">
                         I hereby agree that by registering for this seminar, I
                         will be charged with the amount equivalent to 100% of
                         the registration fee if I fail to attend the training or
@@ -591,12 +609,12 @@ const fieldClass =
                 >
                     <input
                         type="checkbox"
-                        class="mt-1 size-4 shrink-0 accent-[#010483]"
+                        class="mt-1 size-5 shrink-0 accent-primary"
                         true-value="Yes"
                         false-value=""
                         v-model="form.radioCert"
                     />
-                    <span class="text-[0.9375rem] leading-relaxed text-ink/80">
+                    <span class="leading-relaxed">
                         I agree that the Certificate of Completion shall only be
                         issued to me if I pay the registration fee and
                         completely submit all the accomplished Session Journals,
@@ -606,12 +624,8 @@ const fieldClass =
             </div>
         </fieldset>
 
-        <div class="mt-9 flex items-center gap-4 border-t border-rule pt-6">
-            <button
-                type="submit"
-                class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
-                :disabled="form.processing"
-            >
+        <div class="mt-9 flex flex-wrap items-center gap-4 border-t pt-6">
+            <Button type="submit" size="lg" :disabled="form.processing">
                 {{
                     form.processing
                         ? profile
@@ -623,8 +637,8 @@ const fieldClass =
                             ? 'Save Changes'
                             : 'Complete Registration'
                 }}
-            </button>
-            <p class="text-[0.8125rem] text-ink/55">
+            </Button>
+            <p class="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
                 <template v-if="!staff && !profile"
                     >You will receive payment instructions by email.</template
                 >

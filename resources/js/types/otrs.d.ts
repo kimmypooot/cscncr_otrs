@@ -17,6 +17,7 @@ export interface RegisterEntry {
     /** Pre-formatted, e.g. "March 02-05, 2026". Built server-side so one rule governs it. */
     date_range: string;
     start_date: string | null;
+    end_date: string | null;
     deadline: string | null;
     deadline_label: string | null;
     /** Null when there is no deadline, or it has already passed. */

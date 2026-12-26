@@ -128,4 +128,37 @@ class ParticipantHomeTest extends TestCase
         $this->assertTrue($this->get(route('my-trainings.index'))->inertiaPage()['clearHistory'] ?? false);
         $this->assertTrue($this->get('/login')->inertiaPage()['clearHistory'] ?? false);
     }
+
+    public function test_an_unticked_agreement_is_named_in_plain_words(): void
+    {
+        $open = $this->training(['status' => 'Active', 'start_date' => '2099-03-02', 'end_date' => '2099-03-03', 'deadline' => '2099-02-20']);
+        $this->participant();
+        $this->signIn();
+
+        $this->post(route('registration.store', $open), [])->assertSessionHasErrors([
+            'radioPersonal' => 'Consent to the use of your personal data is required to register.',
+            'radioCharge'   => 'Agreement to the payment terms is required to register.',
+            'radioCert'     => 'Agreement to the certificate terms is required to register.',
+        ]);
+    }
+
+    public function test_offered_trainings_marks_the_ones_already_registered(): void
+    {
+        $open = ['status' => 'Active', 'start_date' => '2099-03-02', 'end_date' => '2099-03-03', 'deadline' => '2099-02-20'];
+        $dates = ['training_start_date' => '2099-03-02', 'training_end_date' => '2099-03-03'];
+        $registered = $this->training($open + ['name' => 'Course One']);
+        $cancelled = $this->training($open + ['name' => 'Course Two']);
+        $this->training($open + ['name' => 'Course Three']);
+        $this->participant($dates + ['training' => 'Course One', 'status' => 'Pending']);
+        $this->participant($dates + ['training' => 'Course Two', 'status' => 'Cancelled']);
+        $this->participant($dates + ['training' => 'Course Three', 'email' => 'other@example.ph']);
+        $this->participant(['training' => 'A name no training has']);
+        $this->signIn();
+
+        $this->assertNotSame($registered->id, $cancelled->id);
+        $this->get(route('my-trainings.offered'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('participant/Offered')
+            ->has('register', 3)
+            ->where('registeredIds', [$registered->id]));
+    }
 }

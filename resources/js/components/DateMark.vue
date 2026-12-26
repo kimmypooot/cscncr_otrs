@@ -29,7 +29,7 @@ const mark = computed(() => {
 
     if (a.long !== b.long || a.year !== b.year) {
         return {
-            top: `${a.day} ${a.short} – ${b.day} ${b.short}`,
+            top: `${a.day}\u00a0${a.short}\u00a0– ${b.day}\u00a0${b.short}`,
             under: a.year === b.year ? `${a.year}` : `${a.year}–${b.year}`,
             long: true,
         };
@@ -50,7 +50,7 @@ const mark = computed(() => {
             class="block font-bold"
             :class="
                 mark.long
-                    ? 'text-[1.6rem] leading-tight'
+                    ? 'text-[1.7rem] leading-[1.1] tracking-tight whitespace-normal'
                     : big
                       ? 'text-7xl'
                       : 'text-[2.9rem]'

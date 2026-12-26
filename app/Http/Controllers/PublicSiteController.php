@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Participant;
 use App\Models\Training;
+use App\Services\ParticipantService;
 use App\Services\RegistrationService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -61,9 +63,14 @@ class PublicSiteController extends Controller
     }
 
     /** The same register, inside the participant's dashboard. */
-    public function offered(): Response|RedirectResponse
+    public function offered(ParticipantService $participants): Response|RedirectResponse
     {
-        return session('participant_email') === null ? to_route('trainings.index') : Inertia::render('participant/Offered', [
+        $email = session('participant_email');
+
+        return $email === null ? to_route('trainings.index') : Inertia::render('participant/Offered', [
+            'registeredIds' => Participant::query()->registeredWith($email)
+                ->where('status', '!=', Participant::STATUS_CANCELLED)->get()
+                ->map(fn (Participant $p) => $participants->trainingOf($p)?->id)->filter()->unique()->values(),
             'register' => Training::query()
                 ->published()
                 ->soonestFirst()
@@ -94,6 +101,7 @@ class PublicSiteController extends Controller
             'location'            => $training->location,
             'date_range'          => RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
             'start_date'          => $training->start_date?->toDateString(),
+            'end_date'            => $training->end_date?->toDateString(),
             'deadline'            => $training->deadline?->toDateString(),
             'deadline_label'      => $training->deadline?->format('F j, Y'),
             'days_until_deadline' => $training->daysUntilDeadline(),

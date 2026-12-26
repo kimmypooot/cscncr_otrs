@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
+import DateMark from '@/components/DateMark.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
-import { index as dashboard, offered, profile } from '@/routes/my-trainings';
+import { offered } from '@/routes/my-trainings';
 import { store as registrationStore } from '@/routes/registration';
 
 const props = defineProps<{
@@ -10,6 +12,8 @@ const props = defineProps<{
         id: number;
         name: string;
         date_range: string;
+        start_date: string | null;
+        end_date: string | null;
         deadline_label: string | null;
         days_until_deadline: number | null;
         fee_label: string;
@@ -43,43 +47,40 @@ const facts = computed(() =>
 
 <template>
     <Head :title="`Register — ${training.name}`" />
+    <PageHeader
+        title="Register for a training"
+        text="You are registering yourself only. To register someone else, they need to log in with their own email address."
+        :back="{ title: 'Find a Training', href: offered().url }"
+    />
 
-    <div class="flex flex-col gap-4">
-        <div>
-            <p class="text-sm text-muted-foreground">Registration Form</p>
-            <h1 class="text-xl font-semibold tracking-tight">
-                {{ training.name }}
-            </h1>
-            <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <div
-                    v-for="[term, value] in facts"
-                    :key="String(term)"
-                    class="flex gap-1.5"
-                >
-                    <dt class="text-muted-foreground">{{ term }}:</dt>
-                    <dd class="font-medium">{{ value }}</dd>
-                </div>
-            </dl>
-        </div>
-
-        <p class="max-w-5xl rounded-md border bg-card px-4 py-3 text-sm">
-            Your details are filled in from your
-            <Link
-                :href="profile()"
-                class="font-medium text-primary hover:underline"
-                >Profile Information</Link
-            >. You are registering yourself only. To register someone else, they
-            need to log in with their own email address.
-        </p>
-
-        <div class="public-card max-w-5xl text-ink">
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <div class="min-w-0 rounded-2xl border bg-card p-6">
             <RegistrationForm
                 :action="registrationStore(training.id).url"
                 :options="options"
                 :initial="account.values"
                 :locked-email="account.email"
                 name-locked
+                summary
             />
         </div>
+        <aside
+            class="rounded-2xl bg-seal p-6 text-white max-lg:order-first lg:sticky lg:top-6"
+        >
+            <DateMark :start="training.start_date" :end="training.end_date" />
+            <h2 class="mt-4 text-lg leading-snug font-semibold">
+                {{ training.name }}
+            </h2>
+            <dl class="mt-4 space-y-2">
+                <div
+                    v-for="[term, value] in facts"
+                    :key="String(term)"
+                    class="flex justify-between gap-4"
+                >
+                    <dt class="text-white/85">{{ term }}</dt>
+                    <dd class="text-right font-semibold">{{ value }}</dd>
+                </div>
+            </dl>
+        </aside>
     </div>
 </template>

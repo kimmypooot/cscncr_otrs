@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { Check, Mail } from '@lucide/vue';
 import BankDetails from '@/components/BankDetails.vue';
-import { index as dashboard, offered, section } from '@/routes/my-trainings';
+import { Button } from '@/components/ui/button';
+import { index as home, offered } from '@/routes/my-trainings';
 
 defineProps<{
     registration: {
@@ -17,89 +19,73 @@ defineProps<{
 <template>
     <Head title="Registration received" />
 
-    <div class="flex flex-col gap-4">
-        <h1 class="text-xl font-semibold tracking-tight">
-            {{
-                registration ? 'Registration Received' : 'Nothing to show here'
-            }}
-        </h1>
-        <div class="public-card max-w-3xl text-ink">
-            <!-- Nothing is looked up by id, so a reload or a shared link lands
+    <div class="mx-auto max-w-3xl">
+        <!-- Nothing is looked up by id, so a reload or a shared link lands
              here with no payload and discloses nothing. -->
-            <template v-if="registration">
-                <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">
-                    {{ registration.name }} is registered for
-                    <strong class="font-semibold">{{
-                        registration.training
-                    }}</strong>
-                    on {{ registration.dates }}.
+        <template v-if="registration">
+            <span
+                class="grid size-14 place-items-center rounded-full bg-success text-success-foreground"
+                ><Check class="size-7" aria-hidden="true"
+            /></span>
+            <h1 class="wide mt-4 text-2xl font-bold">You're registered</h1>
+            <p class="mt-2 text-lg">
+                {{ registration.name }} is registered for
+                <strong>{{ registration.training }}</strong> on
+                {{ registration.dates }}.
+            </p>
+
+            <section class="mt-6 rounded-2xl border bg-card p-6">
+                <h2 class="text-lg font-semibold">
+                    Your slot is reserved. Pay to confirm it.
+                </h2>
+                <BankDetails class="mt-5" />
+                <p class="mt-5">
+                    Keep your receipt, then upload it on My Trainings. These
+                    payment details stay there until you have paid. Disregard
+                    them if this training is free of charge.
                 </p>
-
-                <div class="mt-8 border-y border-rule py-6">
-                    <h2 class="text-[1.125rem] font-semibold text-ink">
-                        Your slot is reserved, not yet confirmed
-                    </h2>
-                    <p
-                        class="mt-2 text-[0.9375rem] leading-relaxed text-ink/75"
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <Button size="lg" as-child
+                        ><Link :href="home()">Go to My Trainings</Link></Button
                     >
-                        To confirm it, settle the registration fee and upload
-                        your proof of payment. Disregard the payment details if
-                        this training is free of charge.
-                    </p>
-
-                    <BankDetails class="mt-5" />
-
-                    <p class="mt-5">
-                        <Link
-                            :href="dashboard()"
-                            class="rounded-md bg-seal px-4 py-2 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink"
-                        >
-                            Upload Proof of Payment
-                        </Link>
-                    </p>
+                    <Button size="lg" variant="outline" as-child
+                        ><Link :href="offered()"
+                            >Find another training</Link
+                        ></Button
+                    >
                 </div>
+            </section>
 
-                <p
-                    v-if="registration.emailed"
-                    class="mt-6 text-[0.9375rem] text-ink/65"
+            <p
+                v-if="registration.emailed"
+                class="mt-5 flex items-start gap-2 text-muted-foreground"
+            >
+                <Mail class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                A copy of these details is on its way to
+                {{ registration.email }}.
+            </p>
+            <p v-else class="mt-5 text-late">
+                Your registration is recorded, but the confirmation email could
+                not be sent. The payment details above are complete — keep a
+                copy. There is no need to register again.
+            </p>
+        </template>
+
+        <template v-else>
+            <h1 class="wide text-2xl font-bold">Nothing to show here</h1>
+            <p class="mt-3">
+                This page shows a registration only once, right after it is
+                submitted. If you have already registered, check your email for
+                the confirmation and payment details, or see My Trainings.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <Button size="lg" as-child
+                    ><Link :href="home()">Go to My Trainings</Link></Button
                 >
-                    A copy of these details is on its way to
-                    {{ registration.email }}.
-                </p>
-                <p
-                    v-else
-                    class="mt-6 text-[0.9375rem] leading-relaxed text-urgent"
+                <Button size="lg" variant="outline" as-child
+                    ><Link :href="offered()">Find a training</Link></Button
                 >
-                    Your registration is recorded, but the confirmation email
-                    could not be sent. The payment details above are complete —
-                    keep a copy. There is no need to register again.
-                </p>
-
-                <p class="mt-8">
-                    <Link
-                        :href="offered()"
-                        class="text-[0.9375rem] text-seal underline underline-offset-4"
-                    >
-                        Back to CSC NCR Offered Trainings
-                    </Link>
-                </p>
-            </template>
-
-            <template v-else>
-                <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">
-                    This page shows a registration only once, right after it is
-                    submitted. If you have already registered, check your email
-                    for the confirmation and payment details.
-                </p>
-                <p class="mt-6">
-                    <Link
-                        :href="offered()"
-                        class="text-[0.9375rem] text-seal underline underline-offset-4"
-                    >
-                        Back to CSC NCR Offered Trainings
-                    </Link>
-                </p>
-            </template>
-        </div>
+            </div>
+        </template>
     </div>
 </template>

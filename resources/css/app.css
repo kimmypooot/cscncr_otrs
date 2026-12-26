@@ -364,11 +364,11 @@
 }
 
 /* The legacy red asterisk, taken from the field itself so the two cannot disagree. */
-.public-card
+.registration-form
     label:has(:is(input:not([type='checkbox']), select, textarea):required)
     > span:first-child::after {
     content: ' *';
-    color: #dc3545;
+    color: var(--late);
     font-weight: 700;
 }
 

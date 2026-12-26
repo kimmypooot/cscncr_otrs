@@ -59,6 +59,8 @@ class RegistrationController extends Controller
                 'id'                  => $training->id,
                 'name'                => $training->name,
                 'date_range'          => RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
+                'start_date'          => $training->start_date?->toDateString(),
+                'end_date'            => $training->end_date?->toDateString(),
                 'deadline_label'      => $training->deadline?->format('F j, Y'),
                 'days_until_deadline' => $training->daysUntilDeadline(),
                 'fee_label'           => $training->feeLabel(),
