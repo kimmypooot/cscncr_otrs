@@ -1,6 +1,6 @@
 # Small additions from csc-tims: design
 
-**Date:** 2026-12-26. **Status:** waiting for approval. **Branch:** `small-additions`, on top of `new-look`.
+**Date:** 2026-12-26. **Status:** approved 2026-12-26. **Branch:** `small-additions`, on top of `new-look`.
 
 ## Why
 
