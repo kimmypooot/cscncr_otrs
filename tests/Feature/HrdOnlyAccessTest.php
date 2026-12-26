@@ -53,6 +53,9 @@ final class HrdOnlyAccessTest extends TestCase
         ['get', 'supervisory-courses'],
         ['get', 'reports'],
         ['get', 'reports/export'],
+        ['get', 'email-templates'],
+        ['get', 'email-templates/create'],
+        ['get', 'email-templates/zoom/edit'],
     ];
 
     protected function setUp(): void

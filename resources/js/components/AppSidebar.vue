@@ -11,6 +11,8 @@ import {
     History,
     KeyRound,
     House,
+    Mail,
+    MailCheck,
     PenLine,
     PhilippinePeso,
     Users,
@@ -40,6 +42,8 @@ import { index as backupsIndex } from '@/routes/backups';
 import { index as collectionsIndex } from '@/routes/collections';
 import { index as certificateListsIndex } from '@/routes/certificate-lists';
 import { edit as signatoryEdit } from '@/routes/certificate-signatory';
+import { index as emailLogIndex } from '@/routes/email-log';
+import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
@@ -56,7 +60,9 @@ const WITHIN: [prefix: string, title: string][] = [
     ['participants/Index', 'Manage Trainings'],
     ['participants/Create', 'Manage Trainings'],
     ['certificates/Index', 'Manage Trainings'],
+    ['outputs/Index', 'Manage Trainings'],
     ['participants/', 'All Participants'],
+    ['email-templates/', 'Email templates'],
     ['certificates/List', 'From a list'],
 ];
 
@@ -108,6 +114,19 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: signatoryEdit(),
         icon: PenLine,
+    },
+    {
+        title: 'Email log',
+        group: 'Emails',
+        href: emailLogIndex(),
+        icon: MailCheck,
+    },
+    {
+        title: 'Email templates',
+        group: 'Emails',
+        hrdOnly: true,
+        href: emailTemplatesIndex(),
+        icon: Mail,
     },
     {
         title: 'Documents',
@@ -186,7 +205,7 @@ const current = computed(() => {
 });
 
 const navGroups = computed(() =>
-    ['', 'Trainings', 'Certificates', 'Records and reports', 'System']
+    ['', 'Trainings', 'Certificates', 'Emails', 'Records and reports', 'System']
         .map((label) => ({
             label,
             items: allNavItems.filter(

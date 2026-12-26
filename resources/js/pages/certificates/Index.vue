@@ -71,6 +71,7 @@ const props = defineProps<{
     types: { value: string; label: string }[];
     venue: string;
     hourTypes: string[];
+    unfinishedOutputs: { name: string; days: string }[];
     canIssue: boolean;
     notReady: string | null;
     officeLabel: string;
@@ -169,6 +170,23 @@ defineOptions({
 
         <Alert v-if="notReady">
             <AlertDescription>{{ notReady }}</AlertDescription>
+        </Alert>
+
+        <Alert v-if="unfinishedOutputs.length">
+            <AlertDescription>
+                <details>
+                    <summary class="cursor-pointer">
+                        People on this list with outputs missing or not
+                        approved: {{ unfinishedOutputs.length }}. Certificates
+                        can still be issued.
+                    </summary>
+                    <ul class="mt-2 list-disc pl-5">
+                        <li v-for="(p, i) in unfinishedOutputs" :key="i">
+                            {{ p.name }}: {{ p.days }}
+                        </li>
+                    </ul>
+                </details>
+            </AlertDescription>
         </Alert>
 
         <Card v-if="canIssue">

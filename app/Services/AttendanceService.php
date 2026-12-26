@@ -6,6 +6,7 @@ use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\StaffUser;
 use App\Models\Training;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -72,18 +73,30 @@ class AttendanceService
         return route('attendance.show', [$participant->id, $this->code($participant)]);
     }
 
+    /** @return list<CarbonInterface> The training's days, as many as there are columns for. */
+    public static function dates(Training $training): array
+    {
+        $dates = [];
+        $last = $training->end_date ?? $training->start_date;
+
+        for ($date = $training->start_date; $date !== null && count($dates) < self::MAX_DAYS && $date <= $last; $date = $date->addDay()) {
+            $dates[] = $date;
+        }
+
+        return $dates;
+    }
+
     /** @return list<array{date:string,today:bool,time:?string}> One entry per training day. */
     public function days(Participant $participant, Training $training): array
     {
         $days = [];
-        $last = $training->end_date ?? $training->start_date;
 
-        for ($n = 1, $date = $training->start_date; $n <= self::MAX_DAYS && $date <= $last; $n++, $date = $date->addDay()) {
+        foreach (self::dates($training) as $i => $date) {
             $days[] = [
                 'date'  => $date->format('F j, Y'),
                 'today' => $date->toDateString() === now('Asia/Manila')->toDateString(),
                 // Stored as "Present 08:05 AM".
-                'time'  => str_replace('Present ', '', (string) $participant->{"day{$n}_status"}) ?: null,
+                'time'  => str_replace('Present ', '', (string) $participant->{'day' . ($i + 1) . '_status'}) ?: null,
             ];
         }
 

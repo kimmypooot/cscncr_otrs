@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Mail\ParticipantNotice;
+use App\Models\EmailTemplate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +27,7 @@ class SendParticipantNoticeRequest extends FormRequest
         $zoomOnly = Rule::excludeIf($this->input('type') !== ParticipantNotice::ZOOM_LINK);
 
         return [
-            'type'       => ['required', Rule::in(array_keys(ParticipantNotice::LABELS))],
+            'type'       => ['required', Rule::in(EmailTemplate::available()->map->key())],
             'ids'        => ['required', 'array', 'max:' . self::MAX_RECIPIENTS],
             'ids.*'      => ['integer', 'distinct'],
             'zoom_link'  => [$zoomOnly, 'required', 'url:https', 'max:1000'],
@@ -39,6 +40,7 @@ class SendParticipantNoticeRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'type.in'       => 'That email template no longer exists. Reload the page.',
             'ids.required'  => 'Please select at least one participant.',
             'zoom_link.url' => 'Enter the full Zoom link, starting with https://',
         ];

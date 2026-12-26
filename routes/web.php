@@ -92,12 +92,17 @@ Route::middleware('maintenance')->group(function () {
         Route::get('certificates/{certificate}', [MyTrainingsController::class, 'certificate'])->whereNumber('certificate')->name('certificate');
         Route::get('{participant}/files/{file}', [MyTrainingsController::class, 'file'])
             ->whereNumber('participant')
-            ->whereIn('file', ['proof', 'certificate', 'earlier-certificate'])
+            ->whereIn('file', ['proof', 'certificate', 'earlier-certificate', 'day1', 'day2', 'day3', 'day4', 'day5'])
             ->name('file');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')
             ->middleware('throttle:100,5')
             ->name('proof');
+        Route::post('{participant}/outputs/{day}', [MyTrainingsController::class, 'uploadOutput'])
+            ->whereNumber('participant')
+            ->where('day', '[1-5]')
+            ->middleware('throttle:100,5')
+            ->name('output');
         Route::post('{participant}/withdraw', [MyTrainingsController::class, 'withdraw'])
             ->whereNumber('participant')
             ->middleware('throttle:100,5')

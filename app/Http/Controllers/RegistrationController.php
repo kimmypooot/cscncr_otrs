@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Mail\RegistrationReceived;
+use App\Models\EmailLog;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Services\RegistrationService;
@@ -12,7 +13,6 @@ use App\Support\SupervisoryRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -155,7 +155,7 @@ class RegistrationController extends Controller
         $emailed = true;
 
         try {
-            Mail::to($participant->email)->send(new RegistrationReceived($participant));
+            EmailLog::send($participant->email, new RegistrationReceived($participant), $participant);
         } catch (\Throwable $e) {
             $emailed = false;
             Log::error('[registration] confirmation email failed', [

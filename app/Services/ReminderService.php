@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\TrainingReminder;
+use App\Models\EmailLog;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
@@ -12,7 +13,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -80,7 +80,7 @@ class ReminderService
 
             foreach ($waiting->take(self::PER_PRESS) as $participant) {
                 try {
-                    Mail::to($participant->email)->send(new TrainingReminder($participant, $training));
+                    EmailLog::send($participant->email, new TrainingReminder($participant, $training), $participant);
                     $sent[] = $participant->id;
                     $streak = 0;
 
