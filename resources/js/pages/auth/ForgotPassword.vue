@@ -23,7 +23,7 @@ import { email } from '@/routes/password';
  */
 defineOptions({
     layout: {
-        title: 'Forgot Password',
+        title: 'Forgot your password?',
         description:
             "Enter your username and the email address on file. We'll email you a secure reset link.",
     },
@@ -39,7 +39,8 @@ defineProps<{
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-6 rounded-xl bg-success px-4 py-3 text-success-foreground"
+        role="status"
         data-test="reset-status"
     >
         {{ status }}
@@ -67,7 +68,7 @@ defineProps<{
         </div>
 
         <div class="grid gap-2">
-            <Label for="email">Registered Email</Label>
+            <Label for="email">Registered email</Label>
             <Input
                 id="email"
                 type="email"
@@ -81,11 +82,11 @@ defineProps<{
 
         <Button type="submit" class="w-full" :disabled="processing">
             <Spinner v-if="processing" />
-            Reset Password
+            Send reset link
         </Button>
 
-        <p class="text-center text-sm text-muted-foreground">
-            <TextLink :href="login()">Back to Login</TextLink>
+        <p class="text-center">
+            <TextLink :href="login()">Back to login</TextLink>
         </p>
     </Form>
 </template>

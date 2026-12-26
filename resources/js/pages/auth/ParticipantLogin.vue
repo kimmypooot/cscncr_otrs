@@ -33,16 +33,16 @@ const props = defineProps<{
 
 const HEADINGS = {
     login: [
-        'Participant Login',
-        'Enter your credentials to access your dashboard.',
+        'Participant login',
+        'See your trainings, payments and certificates.',
     ],
     register: [
-        'Create Your Account',
-        'Enter your email address. We will send you a code to confirm it is yours.',
+        'Create your account',
+        'Step 1 of 3. We will email you a code to confirm the address is yours.',
     ],
     forgot: [
-        'Set or Reset Your Password',
-        'Enter the email address you registered with. We will send you a code.',
+        'Set or reset your password',
+        'Step 1 of 3. Enter the email address you registered with. We will send you a code.',
     ],
 };
 
@@ -52,7 +52,7 @@ watchEffect(() => {
         title,
         description:
             props.sentTo && props.mode !== 'login'
-                ? 'Enter the code from your email.'
+                ? 'Step 2 of 3. Enter the code from your email.'
                 : description,
         participant: true,
     });
@@ -87,16 +87,16 @@ function resend() {
     askForCode({ preserveScroll: true });
 }
 
+const choice =
+    'rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none';
+
 const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
 </script>
 
 <template>
     <Head :title="HEADINGS[mode][0]" />
 
-    <p
-        v-if="registeringFor"
-        class="mb-6 border-l-4 border-primary pl-3 text-sm"
-    >
+    <p v-if="registeringFor" class="mb-6 rounded-xl bg-secondary px-4 py-3">
         Please log in or create an account to register for
         <strong>{{ registeringFor }}</strong>.
     </p>
@@ -111,7 +111,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
         "
     >
         <div class="grid gap-2">
-            <Label for="email">Email Address</Label>
+            <Label for="email">Email address</Label>
             <div class="relative">
                 <Mail
                     class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -132,12 +132,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             <InputError :message="loginForm.errors.email" />
         </div>
         <div class="grid gap-2">
-            <div class="flex items-center justify-between gap-3">
-                <Label for="password">Password</Label>
-                <TextLink :href="forgot()" class="text-sm"
-                    >Forgot your password?</TextLink
-                >
-            </div>
+            <Label for="password">Password</Label>
             <PasswordInput
                 id="password"
                 v-model="loginForm.password"
@@ -150,23 +145,31 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
         <Button type="submit" class="w-full" :disabled="loginForm.processing">
             <Spinner v-if="loginForm.processing" />
             <LogIn v-else class="size-4" />
-            Log In
+            Log in
         </Button>
-        <p class="text-center text-sm">
-            New participant?
-            <TextLink :href="register()">Create your account</TextLink>
-        </p>
-        <p class="rounded-md bg-muted px-4 py-3 text-sm">
-            <strong
-                >Registered for a training before, but no password yet?</strong
-            >{{ ' ' }}
-            <TextLink :href="forgot()">Set or reset your password</TextLink>
-        </p>
+        <TextLink :href="forgot()" class="justify-self-center py-1 font-medium"
+            >Forgot your password?</TextLink
+        >
+        <div class="grid gap-3 border-t pt-6">
+            <h2 class="font-semibold">No password yet?</h2>
+            <Link :href="forgot()" :class="choice">
+                <b class="block text-primary">I joined a training before</b>
+                <span class="text-muted-foreground"
+                    >You already have an account. Just set a password.</span
+                >
+            </Link>
+            <Link :href="register()" :class="choice">
+                <b class="block text-primary">I'm new here</b>
+                <span class="text-muted-foreground"
+                    >Create your account with your email address.</span
+                >
+            </Link>
+        </div>
     </form>
 
     <form v-else-if="!sentTo" class="grid gap-6" @submit.prevent="askForCode()">
         <div class="grid gap-2">
-            <Label for="email">Email Address</Label>
+            <Label for="email">Email address</Label>
             <div class="relative">
                 <Mail
                     class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -192,7 +195,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
         </div>
         <div
             v-if="existing"
-            class="grid gap-4 rounded-md border-l-4 border-primary bg-muted px-4 py-4 text-sm"
+            class="grid gap-4 rounded-xl bg-secondary p-4"
             role="alert"
         >
             <p v-if="existing === 'password'">
@@ -205,7 +208,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
                 your password. We will send a code to this email address.
             </p>
             <Button v-if="existing === 'password'" as-child class="w-full"
-                ><Link :href="loginPage()">Log In</Link></Button
+                ><Link :href="loginPage()">Log in</Link></Button
             >
             <Button
                 type="button"
@@ -216,8 +219,8 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             >
                 <Spinner v-if="emailForm.processing" />{{
                     existing === 'password'
-                        ? 'Reset Your Password'
-                        : 'Set Your Password'
+                        ? 'Reset your password'
+                        : 'Set your password'
                 }}
             </Button>
         </div>
@@ -226,9 +229,9 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             type="submit"
             class="w-full"
             :disabled="emailForm.processing"
-            ><Spinner v-if="emailForm.processing" />Send Code</Button
+            ><Spinner v-if="emailForm.processing" />Send code</Button
         >
-        <p class="text-center text-sm">
+        <p class="text-center">
             {{
                 mode === 'register'
                     ? 'Already have an account?'
@@ -243,13 +246,13 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
         class="grid gap-6"
         @submit.prevent="codeForm.post(signIn().url)"
     >
-        <p class="text-sm" role="status">
+        <p class="rounded-xl bg-secondary p-4" role="status">
             A 6-digit code was sent to
             <strong class="wrap-anywhere">{{ sentTo }}</strong>. It works for 10
             minutes. Please check your spam folder as well.
         </p>
         <div class="grid gap-2">
-            <Label for="code">6-digit Code</Label>
+            <Label for="code">6-digit code</Label>
             <Input
                 id="code"
                 v-model="codeForm.code"
@@ -257,7 +260,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 maxlength="6"
-                class="text-center text-lg tracking-[0.4em]"
+                class="text-center text-2xl tracking-[0.4em]"
                 required
             />
             <InputError
@@ -265,12 +268,12 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             />
         </div>
         <Button type="submit" class="w-full" :disabled="codeForm.processing">
-            <Spinner v-if="codeForm.processing" />Confirm Email Address
+            <Spinner v-if="codeForm.processing" />Confirm
         </Button>
-        <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+        <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <button
                 type="button"
-                class="underline underline-offset-4"
+                class="py-1 font-medium text-primary underline underline-offset-4"
                 :disabled="emailForm.processing"
                 @click="resend"
             >
@@ -278,7 +281,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             </button>
             <button
                 type="button"
-                class="underline underline-offset-4"
+                class="py-1 font-medium text-primary underline underline-offset-4"
                 @click="router.post(signOut().url)"
             >
                 Use a different email
@@ -287,7 +290,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
     </form>
 
     <div
-        class="mt-8 grid gap-2 border-t pt-5 text-center text-sm text-muted-foreground"
+        class="mt-8 grid gap-2 border-t pt-5 text-center text-muted-foreground"
     >
         <p v-if="mode === 'forgot'">
             Lost access to that email address? Please contact the Human Resource
@@ -295,15 +298,15 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
         </p>
         <p>
             CSC staff?
-            <TextLink :href="staffLogin()">Go to the Staff Login</TextLink>
+            <TextLink :href="staffLogin()">Go to the staff login</TextLink>
         </p>
         <p>
             <button
                 type="button"
-                class="underline underline-offset-4"
+                class="py-1 font-medium text-primary underline underline-offset-4"
                 @click="privacy?.open()"
             >
-                Data Privacy Notice
+                Data privacy notice
             </button>
         </p>
     </div>

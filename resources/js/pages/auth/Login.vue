@@ -33,8 +33,8 @@ import { request as forgotPassword } from '@/routes/password';
  */
 defineOptions({
     layout: {
-        title: 'Admin Sign In',
-        description: 'Enter your credentials to access the OTRS dashboard.',
+        title: 'Staff login',
+        description: 'For CSC NCR staff only.',
     },
 });
 
@@ -44,11 +44,12 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Admin Sign In" />
+    <Head title="Staff login" />
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-6 rounded-xl bg-success px-4 py-3 text-success-foreground"
+        role="status"
     >
         {{ status }}
     </div>
@@ -113,17 +114,17 @@ defineProps<{
             >
                 <Spinner v-if="processing" />
                 <LogIn v-else class="size-4" />
-                Log In
+                Log in
             </Button>
         </div>
 
-        <p class="text-center text-sm text-muted-foreground">
+        <p class="text-center">
             <TextLink :href="forgotPassword()">Forgot your password?</TextLink>
         </p>
-        <p class="text-center text-sm text-muted-foreground">
+        <p class="text-center">
             Training participant?
             <TextLink :href="participantLogin()"
-                >Go to the Participant Login</TextLink
+                >Go to the participant login</TextLink
             >
         </p>
     </Form>

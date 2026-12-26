@@ -22,8 +22,8 @@ import { request, store } from '@/routes/password';
  */
 defineOptions({
     layout: {
-        title: 'Reset Password',
-        description: 'Set the password you will use to sign in to OTRS',
+        title: 'Set your new password',
+        description: 'You will use it each time you log in.',
     },
 });
 
@@ -37,13 +37,16 @@ defineProps<{
 <template>
     <Head title="Reset Password" />
 
-    <div v-if="!validLink" class="flex flex-col gap-4 text-center">
-        <p class="text-sm text-muted-foreground" data-test="invalid-link">
+    <div v-if="!validLink" class="flex flex-col gap-4">
+        <p
+            class="rounded-xl bg-warning px-4 py-3 text-warning-foreground"
+            data-test="invalid-link"
+        >
             This reset link is invalid, has already been used, or has expired.
             Reset links are valid for a short time only.
         </p>
-        <p class="text-sm">
-            <TextLink :href="request()">Request a New Link</TextLink>
+        <p>
+            <TextLink :href="request()">Request a new link</TextLink>
         </p>
     </div>
 
@@ -57,7 +60,7 @@ defineProps<{
         <input type="hidden" name="token" :value="token" />
 
         <div class="grid gap-2">
-            <Label for="password">New Password</Label>
+            <Label for="password">New password</Label>
             <PasswordInput
                 id="password"
                 name="password"
@@ -66,7 +69,7 @@ defineProps<{
                 autocomplete="new-password"
                 placeholder="New password"
             />
-            <p class="text-xs text-muted-foreground">
+            <p class="text-sm text-muted-foreground">
                 At least {{ minLength }} characters. It must not contain your
                 username, and must not be an obvious password.
             </p>
@@ -74,7 +77,7 @@ defineProps<{
         </div>
 
         <div class="grid gap-2">
-            <Label for="password_confirmation">Confirm New Password</Label>
+            <Label for="password_confirmation">Type it again</Label>
             <PasswordInput
                 id="password_confirmation"
                 name="password_confirmation"
@@ -89,7 +92,7 @@ defineProps<{
 
         <Button type="submit" class="w-full" :disabled="processing">
             <Spinner v-if="processing" />
-            Set New Password
+            Save new password
         </Button>
     </Form>
 </template>
