@@ -1063,6 +1063,7 @@ class ParticipantManagementTest extends TestCase
         $this->get($qr)->assertRedirect(route('my-trainings.index'));
         $this->signedIn('juan@example.ph');
         $this->assertStringContainsString('no-store', $this->get($qr)->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->headers->get('Cache-Control'));
+        $this->assertStringContainsString('<image ', (string) $this->get($qr)->getContent());
 
         $profile = ParticipantProfile::query()->where('email', 'juan@example.ph')->sole();
         $url = app(AttendanceService::class)->accountUrl($profile);

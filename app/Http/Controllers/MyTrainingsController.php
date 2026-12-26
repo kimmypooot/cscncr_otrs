@@ -158,7 +158,7 @@ class MyTrainingsController extends Controller
 
         $profile = ParticipantProfile::query()->where('email', $email)->firstOrFail();
 
-        return response($qr->buildSvg($this->attendance->accountUrl($profile), logo: false), 200, [
+        return response($qr->buildSvg($this->attendance->accountUrl($profile)), 200, [
             'Content-Type'  => 'image/svg+xml',
             'Cache-Control' => 'private, no-store',
         ]);
