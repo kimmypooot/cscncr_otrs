@@ -2,23 +2,23 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    Award,
     CalendarDays,
-    CalendarRange,
     Database,
     FileText,
+    GraduationCap,
     KeyRound,
-    LayoutGrid,
+    House,
     PenLine,
-    ScrollText,
     PhilippinePeso,
     Users,
     Wallet,
     Wrench,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import SunRays from '@/components/SunRays.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -44,37 +44,62 @@ import type { NavItem } from '@/types';
 
 type GatedNavItem = NavItem & { group: string; hrdOnly?: boolean };
 
+/** Pages reached from a menu item without sharing its address. */
+const WITHIN: [prefix: string, title: string][] = [
+    ['programmes/', 'Manage Trainings'],
+    ['training-names/', 'Manage Trainings'],
+    ['participants/Index', 'Manage Trainings'],
+    ['participants/Create', 'Manage Trainings'],
+    ['certificates/Index', 'Manage Trainings'],
+    ['participants/', 'All Participants'],
+    ['certificates/List', 'From a list'],
+];
+
 const allNavItems: GatedNavItem[] = [
     {
-        title: 'Dashboard',
-        group: 'Overview',
+        title: 'Home',
+        group: '',
         href: dashboard(),
-        icon: LayoutGrid,
+        icon: House,
     },
     {
-        title: 'Manage Trainings',
-        group: 'Manage',
+        title: 'Calendar',
+        group: '',
         hrdOnly: true,
-        href: programmesIndex(),
+        href: calendarIndex(),
         icon: CalendarDays,
     },
     {
-        title: 'Manage Participants',
-        group: 'Manage',
+        title: 'Manage Trainings',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: programmesIndex(),
+        icon: GraduationCap,
+    },
+    {
+        title: 'All Participants',
+        group: 'Trainings',
         hrdOnly: true,
         href: manageParticipants(),
         icon: Users,
     },
     {
-        title: 'HRD Calendar of Activities',
-        group: 'Overview',
+        title: 'From a list',
+        group: 'Certificates',
         hrdOnly: true,
-        href: calendarIndex(),
-        icon: CalendarRange,
+        href: certificateListsIndex(),
+        icon: Award,
     },
     {
-        title: 'Document Management',
-        group: 'Manage',
+        title: 'Signatory',
+        group: 'Certificates',
+        hrdOnly: true,
+        href: signatoryEdit(),
+        icon: PenLine,
+    },
+    {
+        title: 'Documents',
+        group: 'Records and reports',
         hrdOnly: true,
         // The generated helper, not '/documents': this app is mounted under a
         // subdirectory, so a literal path resolves against the domain root.
@@ -82,49 +107,35 @@ const allNavItems: GatedNavItem[] = [
         icon: FileText,
     },
     {
-        title: 'Manage Collecting Officer',
-        group: 'Manage',
-        hrdOnly: true,
-        href: collectingOfficersIndex(),
-        icon: Wallet,
-    },
-    {
-        title: 'Certificates from a List',
-        group: 'Manage',
-        hrdOnly: true,
-        href: certificateListsIndex(),
-        icon: ScrollText,
-    },
-    {
-        title: 'Certificate Signatory',
-        group: 'Manage',
-        hrdOnly: true,
-        href: signatoryEdit(),
-        icon: PenLine,
-    },
-    {
-        title: 'Report of Collections',
-        group: 'Reports',
+        title: 'Collections',
+        group: 'Records and reports',
         hrdOnly: true,
         href: collectionsIndex(),
         icon: PhilippinePeso,
     },
     {
-        title: 'Manage User Accounts',
+        title: 'Collecting officers',
+        group: 'Records and reports',
+        hrdOnly: true,
+        href: collectingOfficersIndex(),
+        icon: Wallet,
+    },
+    {
+        title: 'Office passwords',
         group: 'System',
         hrdOnly: true,
         href: staffPasswordsIndex(),
         icon: KeyRound,
     },
     {
-        title: 'Backup Database',
+        title: 'Backup',
         group: 'System',
         hrdOnly: true,
         href: backupsIndex(),
         icon: Database,
     },
     {
-        title: 'System Maintenance',
+        title: 'Maintenance',
         group: 'System',
         hrdOnly: true,
         href: maintenanceEdit(),
@@ -139,8 +150,17 @@ const allNavItems: GatedNavItem[] = [
  * Hiding a link is not a permission check.
  */
 const page = usePage();
+/** A field office has neither of those two links, so Home stands for both. */
+const current = computed(() => {
+    const title = WITHIN.find(([prefix]) =>
+        page.component.startsWith(prefix),
+    )?.[1];
+
+    return title && !page.props.auth?.isHrdAdmin ? 'Home' : title;
+});
+
 const navGroups = computed(() =>
-    ['Overview', 'Manage', 'Reports', 'System']
+    ['', 'Trainings', 'Certificates', 'Records and reports', 'System']
         .map((label) => ({
             label,
             items: allNavItems.filter(
@@ -151,14 +171,13 @@ const navGroups = computed(() =>
         }))
         .filter((group) => group.items.length > 0),
 );
-
-// Starter-kit placeholders (Laravel's own repo and docs) removed — they are
-// not this office's links.
-const footerNavItems: NavItem[] = [];
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="icon">
+        <SunRays
+            class="pointer-events-none absolute -bottom-36 -left-28 w-96 text-white/4 group-data-[collapsible=icon]:hidden"
+        />
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
@@ -176,11 +195,12 @@ const footerNavItems: NavItem[] = [];
                 v-for="group in navGroups"
                 :key="group.label"
                 v-bind="group"
+                :current="current"
+                :collapsible="group.label === 'System'"
             />
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>
     </Sidebar>

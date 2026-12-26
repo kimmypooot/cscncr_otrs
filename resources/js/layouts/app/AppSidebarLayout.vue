@@ -25,7 +25,7 @@ withDefaults(defineProps<Props>(), {
         <AppSidebar v-else />
         <AppContent
             variant="sidebar"
-            class="min-w-0 overflow-x-clip bg-muted dark:bg-background"
+            class="min-w-0 overflow-x-clip bg-background"
         >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
