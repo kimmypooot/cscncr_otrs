@@ -174,6 +174,7 @@ class ParticipantManagementTest extends TestCase
             'delete'  => ['delete', '', []],
             'file'    => ['get',    '/files/proof', []],
             'proof'   => ['delete', '/proof', []],
+            'withdrawal' => ['post', '/withdrawal', []],
         ];
     }
 
@@ -209,12 +210,12 @@ class ParticipantManagementTest extends TestCase
         $mine = $this->participant(['proof_file' => 'outputs/x/proof.pdf', 'status' => 'Pending']);
         $this->actingAs($this->fieldOffice('DOH'));
 
-        $this->delete('/participants/' . $mine->id . '/proof')->assertRedirect();
+        $this->delete('/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertRedirect();
 
         $this->assertSame(['', 'Pending'], [$mine->refresh()->proof_file, $mine->status]);
         $this->assertStringContainsString('proof.pdf', $this->audit('PROOF_OF_PAYMENT_DELETED')->before_json);
 
-        $this->delete('/participants/' . $mine->id . '/proof')->assertNotFound();
+        $this->delete('/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertNotFound();
     }
 
     public function test_only_the_participants_own_office_officers_are_offered(): void

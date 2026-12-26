@@ -2,6 +2,10 @@ import type { Registration } from '@/types/participant';
 
 /** What the participant should know or do. The server decides the state; this only words it. */
 export function sentence(r: Registration): string {
+    if (r.withdrawing) {
+        return 'You asked to withdraw. Your slot is kept until the office replies by email.';
+    }
+
     switch (r.state) {
         case 'cancelled':
             return 'This registration was cancelled.';

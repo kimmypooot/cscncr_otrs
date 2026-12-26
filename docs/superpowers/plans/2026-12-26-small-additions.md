@@ -6,13 +6,13 @@
 
 **Review focus:** slots counted twice; another office deciding; two staff deciding at once; an email for an old record; somebody else's registration.
 
-| # | Task | Main files | Test |
-|---|---|---|---|
-| 1 | Browser protection | `Middleware/SecurityHeaders`, `bootstrap/app.php` | `SecurityHeadersTest` |
-| 2 | PRIME-HRM at 80% in Collections, its export and the home page | `Training::amountDue(float $fee, int $people, int $discounted): float`, both controllers | `HrdOfficeToolsTest`, `DashboardTest` |
-| 3 | Payment emails, and a reason for deleting a receipt | `Mail/ParticipantUpdate` (`sendLater()`), `ParticipantService` | `ParticipantUpdateMailTest` |
-| 4 | Withdrawals | table `withdrawal_requests`, `WithdrawalRequest`, `WithdrawalService` (`canRequest`, `request`, `decide`), `ParticipantService` slot rules | `WithdrawalTest` |
-| 5 | Activity log | `ActivityLogController`, `pages/ActivityLog.vue`, menu, home page link | `ActivityLogTest` |
+| #   | Task                                                          | Main files                                                                                                                                 | Test                                  |
+| --- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| 1   | Browser protection                                            | `Middleware/SecurityHeaders`, `bootstrap/app.php`                                                                                          | `SecurityHeadersTest`                 |
+| 2   | PRIME-HRM at 80% in Collections, its export and the home page | `Training::amountDue(float $fee, int $people, int $discounted): float`, both controllers                                                   | `HrdOfficeToolsTest`, `DashboardTest` |
+| 3   | Payment emails, and a reason for deleting a receipt           | `Mail/ParticipantUpdate` (`sendLater()`), `ParticipantService`                                                                             | `ParticipantUpdateMailTest`           |
+| 4   | Withdrawals                                                   | table `withdrawal_requests`, `WithdrawalRequest`, `WithdrawalService` (`canRequest`, `request`, `decide`), `ParticipantService` slot rules | `WithdrawalTest`                      |
+| 5   | Activity log                                                  | `ActivityLogController`, `pages/ActivityLog.vue`, menu, home page link                                                                     | `ActivityLogTest`                     |
 
 Decisions the spec leaves open:
 

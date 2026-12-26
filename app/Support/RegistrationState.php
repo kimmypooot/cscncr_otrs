@@ -37,6 +37,8 @@ class RegistrationState
     public static function next(Collection $rows): ?int
     {
         return $rows
+            // Nothing to do while the office decides a request to withdraw.
+            ->reject(fn (array $row) => $row['withdrawing'] ?? false)
             ->filter(fn (array $row) => $row['state'] === 'pay' || (($row['upcoming'] ?? true) && in_array($row['state'], self::ORDER, true)))
             ->sortBy([
                 fn (array $a, array $b) => array_search($a['state'], self::ORDER, true) <=> array_search($b['state'], self::ORDER, true),

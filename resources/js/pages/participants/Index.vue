@@ -60,6 +60,7 @@ interface ParticipantRow {
     fileCount: number;
     primeHrm: boolean;
     isExclusive: boolean;
+    withdrawing: boolean;
 }
 
 interface Paginated<T> {
@@ -357,6 +358,12 @@ defineOptions({
                                 <Badge :variant="statusVariant(row.status)">{{
                                     row.status
                                 }}</Badge>
+                                <Badge
+                                    v-if="row.withdrawing"
+                                    variant="outline"
+                                    class="ml-1"
+                                    >Asked to withdraw</Badge
+                                >
                                 <p
                                     v-if="row.orno"
                                     class="mt-1 text-sm text-muted-foreground tabular-nums"

@@ -6,9 +6,12 @@ use App\Enums\CertificateType;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
+use App\Models\WithdrawalRequest;
+use App\Services\AuditLog;
 use App\Services\CertificateService;
 use App\Services\DatabaseBackupService;
 use App\Services\MaintenanceMode;
+use App\Services\ParticipantService;
 use App\Services\TrainingService;
 use App\Support\Office;
 use Carbon\CarbonImmutable;
@@ -57,9 +60,10 @@ class DashboardController extends Controller
                 'promissory'    => $programmes->sum('promissory'),
                 'closed'        => $programmes->sum('closed'),
                 'toReview'      => $programmes->sum('toReview'),
-                'paidAmount'    => $programmes->sum(fn (array $p) => $p['fee'] * $p['paid']),
-                'pendingAmount' => $programmes->sum(fn (array $p) => $p['fee'] * $p['pending']),
+                'paidAmount'    => $programmes->sum('paidAmount'),
+                'pendingAmount' => $programmes->sum('pendingAmount'),
             ],
+            'withdrawals' => $this->withdrawals($user),
             'trend'      => $this->trend($user, $today),
             'programmes' => $programmes,
             'upcoming'   => Training::query()
@@ -93,6 +97,7 @@ class DashboardController extends Controller
         $ready = $this->certificatesReady($user, $today);
 
         $count = 'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END)';
+        $discounted = "SUM(CASE WHEN status = ? AND prime_hrm_discount = 'Yes' THEN 1 ELSE 0 END)";
 
         return Participant::query()
             ->visibleTo($user)
@@ -102,6 +107,8 @@ class DashboardController extends Controller
             ->selectRaw("$count as paid", [Participant::STATUS_PAID])
             ->selectRaw("$count as pending", [Participant::STATUS_PENDING])
             ->selectRaw("$count as promissory", [Participant::STATUS_PROMISSORY_NOTE])
+            ->selectRaw("$discounted as paid_discounted", [Participant::STATUS_PAID])
+            ->selectRaw("$discounted as pending_discounted", [Participant::STATUS_PENDING])
             // Proof uploaded, payment not yet confirmed: the actual work queue.
             ->selectRaw("SUM(CASE WHEN status = ? AND proof_file <> '' THEN 1 ELSE 0 END) as to_review", [Participant::STATUS_PENDING])
             ->groupBy('training', 'training_start_date', 'training_end_date')
@@ -111,6 +118,7 @@ class DashboardController extends Controller
             ->map(function (object $row) use ($trainings, $ready, $today): array {
                 $key = Training::runKey($row->training, $row->training_start_date, $row->training_end_date);
                 $training = $trainings->get($key);
+                $fee = Training::feeAmount($training?->fee);
                 $waiting = $training ? $ready->get($key) : null;
                 $free = $this->certificates->isFree((new Training)->forceFill(['fee' => $training?->fee]));
 
@@ -121,7 +129,8 @@ class DashboardController extends Controller
                     'status'     => $training?->status_trng,
                     'published'  => $training?->status === 'Active',
                     'ended'      => $row->training_end_date !== null && substr($row->training_end_date, 0, 10) < $today->toDateString(),
-                    'fee'        => Training::feeAmount($training?->fee),
+                    'paidAmount'    => Training::amountDue($fee, (int) $row->paid, (int) $row->paid_discounted),
+                    'pendingAmount' => Training::amountDue($fee, (int) $row->pending, (int) $row->pending_discounted),
                     'registered' => (int) $row->registered,
                     'paid'       => (int) $row->paid,
                     'pending'    => (int) $row->pending,
@@ -131,6 +140,29 @@ class DashboardController extends Controller
                     'certificatesReady' => (int) ($free ? $waiting?->everyone : $waiting?->paid),
                 ];
             });
+    }
+
+    /**
+     * People waiting for an answer to their request to withdraw, and where to answer the oldest.
+     *
+     * @return array{count:int, oldest:?string}
+     */
+    private function withdrawals(?StaffUser $user): array
+    {
+        $waiting = WithdrawalRequest::query()->pending()
+            ->whereIn('participant_id', Participant::query()->visibleTo($user)->select('id'))
+            ->orderBy('id')->pluck('participant_id');
+        $oldest = Participant::query()->whereKey($waiting->first())->first();
+        $training = $oldest ? app(ParticipantService::class)->trainingOf($oldest) : null;
+
+        return [
+            'count'  => $waiting->count(),
+            'oldest' => match (true) {
+                $oldest === null   => null,
+                $training === null => route('participants.show', $oldest),
+                default            => route('participants.index', ['training' => $training, 'person' => $oldest->id]),
+            },
+        ];
     }
 
     /**
@@ -184,6 +216,7 @@ class DashboardController extends Controller
     /** @return array<string, mixed> */
     private function hrd(CarbonImmutable $today, DatabaseBackupService $backups): array
     {
+        $offset = AuditLog::clockOffset();
         $lastBackup = collect($backups->list())->max('modified');
 
         return [
@@ -195,7 +228,7 @@ class DashboardController extends Controller
             'statusUpdates'   => $this->trainings->statusSuggestions()->countBy('suggested'),
             'failedSignIns'   => DB::table('audit_log')
                 ->where('action', 'LOGIN_FAILED')
-                ->where('created_at', '>=', now()->subDay())
+                ->where('created_at', '>=', now()->subDay()->addMinutes($offset))
                 ->count(),
             'offices'         => DB::table('participants')
                 ->selectRaw('UPPER(TRIM(location)) as office, COUNT(*) as registered')
@@ -218,10 +251,10 @@ class DashboardController extends Controller
                 ->get(['id', 'action', 'entity_type', 'entity_id', 'actor', 'created_at'])
                 ->map(fn (object $a): array => [
                     'id'      => $a->id,
-                    'action'  => ucfirst(strtolower(str_replace('_', ' ', $a->action))),
+                    'action'  => ActivityLogController::words($a->action),
                     'subject' => trim(str_replace('_', ' ', (string) $a->entity_type) . ' ' . $a->entity_id),
                     'actor'   => $a->actor,
-                    'at'      => CarbonImmutable::parse($a->created_at)->timezone('Asia/Manila')->format('j M, g:i A'),
+                    'at'      => CarbonImmutable::parse($a->created_at)->subMinutes($offset)->timezone('Asia/Manila')->format('j M, g:i A'),
                 ]),
         ];
     }
