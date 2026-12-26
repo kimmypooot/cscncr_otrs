@@ -207,6 +207,12 @@ class Participant extends Model
         return $this->hasMany(IssuedCertificate::class)->orderBy('id');
     }
 
+    /** @return HasMany<TrainingOutput, $this> */
+    public function outputs(): HasMany
+    {
+        return $this->hasMany(TrainingOutput::class)->orderBy('id');
+    }
+
     // ------------------------------------------------------------- querying
 
     /**

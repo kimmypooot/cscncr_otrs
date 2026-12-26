@@ -355,6 +355,16 @@ reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
 - The original wording is in `resources/email-templates/`. A row in `email_templates` replaces it.
 - Fill-ins such as `{first_name}` are defined in `App\Support\EmailFillIns`.
 
+## Training outputs
+
+- HRD switches collecting on for each training, on its Outputs tab. Design:
+  `docs/superpowers/specs/2026-12-26-training-outputs-design.md`.
+- **Two new tables**, `output_trainings` and `training_outputs`. Run the migration before the code
+  goes live: every training page reads `output_trainings`.
+- `participants.dayN_file` says which file is current; a decision in `training_outputs` counts only
+  for that exact file and training. `dayN_status` is attendance, not the review.
+- Uploads are up to 10 MB: `upload_max_filesize` and `post_max_size` must allow it.
+
 ## Data that must not move into this tree
 
 Participant proof-of-payment scans, training outputs, certificates and document attachments live

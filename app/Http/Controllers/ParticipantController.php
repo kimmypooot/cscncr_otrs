@@ -255,7 +255,7 @@ class ParticipantController extends Controller
                 readfile($realPath);
             },
             basename($realPath),
-            ['Content-Type' => SecureStorage::mimeTypeFor($realPath)],
+            ['Content-Type' => SecureStorage::mimeTypeFor($realPath), 'X-Content-Type-Options' => 'nosniff'],
             'inline',
         );
     }

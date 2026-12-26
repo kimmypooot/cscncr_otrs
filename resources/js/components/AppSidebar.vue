@@ -55,6 +55,7 @@ const WITHIN: [prefix: string, title: string][] = [
     ['participants/Index', 'Manage Trainings'],
     ['participants/Create', 'Manage Trainings'],
     ['certificates/Index', 'Manage Trainings'],
+    ['outputs/Index', 'Manage Trainings'],
     ['participants/', 'All Participants'],
     ['email-templates/', 'Email templates'],
     ['certificates/List', 'From a list'],

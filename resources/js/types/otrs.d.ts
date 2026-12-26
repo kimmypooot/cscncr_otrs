@@ -42,6 +42,8 @@ export interface TrainingHeading {
     mode: string | null;
     location: string | null;
     fee: string;
+    /** Whether participants upload a file for each day. */
+    outputs: boolean;
 }
 
 /** An email staff can send to participants: a built-in one, or a template HRD added. */

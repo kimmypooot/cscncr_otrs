@@ -1,6 +1,6 @@
 # Training outputs: design
 
-**Date:** 2026-12-26. **Status:** option A chosen; this document awaits approval. **Branch:** `training-outputs`, on top of `email-templates`.
+**Date:** 2026-12-26. **Status:** approved with option A; built, not merged. **Branch:** `training-outputs`, on top of `email-templates`.
 
 ## Why
 
@@ -13,7 +13,7 @@ participants cannot upload and nobody can record that an output was checked.
 **HRD** switches on **Collect outputs** for a training, on its new **Outputs** tab. Off by default.
 Switching it off hides the uploads and keeps every file and decision.
 
-**Participants**, Paid or Promissory Note, get one line per training day in My Trainings:
+**Participants**, Paid or Promissory Note (or Pending on a free training), get one line per training day in My Trainings:
 
 ```
 Training outputs
@@ -76,6 +76,6 @@ certificate warning; the email logged. Then a look at each screen in a local dem
 
 ## Before building or going live
 
-- **Open: `old-imis`.** Whether NCR's old system still accepts day files, and how it names them, has not been checked. If it does, both must agree on the folder and on what a replaced file means.
+- **Open: NCR's old system.** `old-imis` and `otrs-legacy` are both Region VIII's, so how NCR's old OTRS names day files, and whether it still accepts them, is not known. A file it puts in a slot reads To review.
 - **Open: the live upload limit.** 10 MB needs `upload_max_filesize` and `post_max_size` to allow it on the live server; lower the limit in the app if not.
 - The two tables must exist before the code goes live. Migrating and merging each need a yes.

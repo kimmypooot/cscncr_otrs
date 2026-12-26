@@ -10,6 +10,7 @@ use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
+use App\Rules\OutputFile;
 use App\Rules\ParticipantPasswordPolicy;
 use App\Services\AttendanceService;
 use App\Services\AuditLog;
@@ -17,6 +18,7 @@ use App\Services\CertificateService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
 use App\Services\SecureStorage;
+use App\Services\TrainingOutputService;
 use App\Support\Office;
 use App\Support\RegistrationState;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,6 +63,7 @@ class MyTrainingsController extends Controller
         private readonly ParticipantService $participants,
         private readonly AttendanceService $attendance,
         private readonly CertificateService $certificates,
+        private readonly TrainingOutputService $outputs,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -163,7 +166,7 @@ class MyTrainingsController extends Controller
     /** @return Collection<int,array<string,mixed>> */
     private function presented(string $email): Collection
     {
-        return $this->registrations($email)->with('certificates')->orderByDesc('id')->get()->map($this->present(...))->toBase();
+        return $this->registrations($email)->with(['certificates', 'outputs'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
     }
 
     public function sendCode(Request $request): RedirectResponse
@@ -394,6 +397,27 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.index')->with('received', $registration->id);
     }
 
+    public function uploadOutput(Request $request, int $participant, int $day): RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $registration = $this->registrations($email)->findOrFail($participant);
+
+        $request->validate(['file' => ['bail', 'required', 'file', 'max:10240', new OutputFile]], [
+            'file.required' => 'Please choose a file.',
+            'file.max'      => 'The file is larger than 10 MB. Please send a smaller one.',
+            'file.uploaded' => 'The file could not be received. It may be too large; the limit is 10 MB.',
+        ]);
+
+        $this->outputs->submit($registration, $day, $request->file('file'));
+
+        return to_route('my-trainings.index');
+    }
+
     public function profile(Request $request): Response|RedirectResponse
     {
         $email = $request->session()->get('participant_email');
@@ -465,7 +489,7 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.profile')->with('saved', true);
     }
 
-    /** The participant's own proof of payment or certificate. */
+    /** The participant's own proof of payment, output or certificate. */
     public function file(Request $request, int $participant, string $file): SymfonyResponse
     {
         $email = $request->session()->get('participant_email');
@@ -478,6 +502,7 @@ class MyTrainingsController extends Controller
 
         $path = match ($file) {
             'proof'               => SecureStorage::resolveOutputPath($registration->proof_file),
+            'day1', 'day2', 'day3', 'day4', 'day5' => SecureStorage::resolveOutputPath($registration->{$file . '_file'}),
             'earlier-certificate' => $this->certificates->earlierFile($registration),
             default               => SecureStorage::resolveCertificatePath($registration->cert_file),
         };
@@ -508,6 +533,8 @@ class MyTrainingsController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
 
+        // Without a name, an Office file downloads as "day1".
+        $response->setContentDisposition('inline', basename($path), (string) preg_replace('/[^\w.-]/', '_', basename($path)));
         // file() marks its response public, and this site sits behind a CDN.
         $response->headers->set('Cache-Control', 'private, no-store');
 
@@ -545,6 +572,7 @@ class MyTrainingsController extends Controller
             'certificates'   => $p->certificates->map->summary()->all(),
             'earlierCertificate' => $this->certificates->hasEarlier($p),
             'attendance'     => $inPerson ? $this->attendance->days($p, $training) : null,
+            'outputs'        => $training !== null && $this->outputs->applies($p, $training) ? $this->outputs->days($p, $training) : null,
         ];
     }
 
