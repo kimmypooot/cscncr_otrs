@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
+import TrainingHeader from '@/components/TrainingHeader.vue';
+import type { TrainingHeading } from '@/types/otrs';
 import CertificateActions from '@/components/CertificateActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -57,6 +60,7 @@ interface Paginated<T> {
 }
 
 const props = defineProps<{
+    heading: TrainingHeading;
     training: {
         id: number;
         name: string;
@@ -132,7 +136,7 @@ function issueOne(participantId: number) {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -140,32 +144,25 @@ defineOptions({
 <template>
     <Head :title="'Certificates — ' + training.name" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    Certificates — {{ training.name }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ training.dateRange }} · {{ officeLabel }}
-                </p>
-            </div>
-            <p class="text-sm text-muted-foreground tabular-nums">
-                {{ participants.total.toLocaleString() }} completed
-            </p>
-        </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <TrainingHeader :heading="heading" />
 
-        <!--
-            Stated plainly on the page, not only in the code: this list is the
-            eligibility rule. Someone marked as not having completed the
-            training never appears here and cannot be issued to.
-        -->
+        <p class="flex flex-wrap justify-between gap-x-6">
+            <span class="text-muted-foreground"
+                >Only people recorded as having completed this training are
+                listed.</span
+            >
+            <span class="tabular-nums"
+                >{{ officeLabel }}:
+                {{ participants.total.toLocaleString() }} completed</span
+            >
+        </p>
+
         <Alert>
             <FileCheck2 class="size-4" />
             <AlertDescription>
-                Only participants recorded as having completed this training are
-                listed. Certificates are held until a participant is marked
-                Paid, except a Certificate of Appearance or a free training. A
+                Certificates are on hold until a participant is marked Paid,
+                except a Certificate of Appearance or a free training. A
                 promissory note does not count as payment.
             </AlertDescription>
         </Alert>
@@ -276,7 +273,7 @@ defineOptions({
         />
         <InputError :message="page.props.errors.ids" />
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
@@ -293,7 +290,6 @@ defineOptions({
                                             selectedIds.length ===
                                                 pageIds.length
                                         "
-                                        class="border-white/70"
                                         aria-label="Select every certificate on this page"
                                         @update:model-value="
                                             (v) =>
@@ -306,15 +302,13 @@ defineOptions({
                                     Certificates
                                 </span>
                             </TableHead>
-                            <TableHead v-if="canIssue" class="text-right"
-                                >Actions</TableHead
-                            >
+                            <TableHead>Status</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         <TableEmpty
                             v-if="participants.data.length === 0"
-                            :colspan="canIssue ? 5 : 4"
+                            :colspan="5"
                         >
                             Nobody on this training is recorded as having
                             completed it yet.
@@ -381,30 +375,35 @@ defineOptions({
                                     </li>
                                 </ul>
                             </TableCell>
-                            <TableCell v-if="canIssue" class="text-right">
-                                <span
-                                    v-if="holds(row)"
-                                    class="text-muted-foreground"
-                                    >Issued</span
+                            <TableCell>
+                                <Badge v-if="holds(row)" variant="success"
+                                    >Issued</Badge
+                                >
+                                <Badge v-else-if="isHeld(row)" variant="warning"
+                                    >On hold until paid</Badge
                                 >
                                 <span
-                                    v-else-if="isHeld(row)"
-                                    class="text-muted-foreground"
-                                    >Held until paid</span
-                                >
-                                <Button
                                     v-else
-                                    variant="secondary"
-                                    size="sm"
-                                    :disabled="
-                                        form.processing || notReady !== null
-                                    "
-                                    @click="issueOne(row.id)"
+                                    class="flex flex-wrap items-center gap-2"
                                 >
-                                    Issue<span class="sr-only">
-                                        to {{ row.name }}</span
+                                    <Badge variant="outline">{{
+                                        row.earlier
+                                            ? 'Earlier format only'
+                                            : 'Ready to issue'
+                                    }}</Badge>
+                                    <Button
+                                        v-if="canIssue"
+                                        size="sm"
+                                        :disabled="
+                                            form.processing || notReady !== null
+                                        "
+                                        @click="issueOne(row.id)"
                                     >
-                                </Button>
+                                        Issue<span class="sr-only">
+                                            to {{ row.name }}</span
+                                        >
+                                    </Button>
+                                </span>
                             </TableCell>
                         </TableRow>
                     </TableBody>

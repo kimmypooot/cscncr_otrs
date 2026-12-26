@@ -4,7 +4,20 @@ export interface Registration {
     name: string;
     training: string;
     dates: string | null;
+    /** ISO dates. */
+    starts: string | null;
+    ends: string | null;
     upcoming: boolean;
+    /** Decided by App\Support\RegistrationState. */
+    state:
+        | 'cancelled'
+        | 'not_qualified'
+        | 'completed'
+        | 'ready'
+        | 'ended'
+        | 'checking'
+        | 'pay'
+        | 'contact';
     mode: string | null;
     venue: string | null;
     fee: string | null;
@@ -14,6 +27,9 @@ export interface Registration {
     statusTraining: string | null;
     hasProof: boolean;
     canUpload: boolean;
+    /** Asked to withdraw; the office has not answered yet. */
+    withdrawing: boolean;
+    canWithdraw: boolean;
     hasCertificate: boolean;
     certificates: { id: number; label: string; number: string | null }[];
     /** One issued before the current formats, kept as a file only. */

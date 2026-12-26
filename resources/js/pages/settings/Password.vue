@@ -42,8 +42,6 @@ const status = computed(() => page.props.flash?.status);
 <template>
     <Head title="Change password" />
 
-    <h1 class="sr-only">Change password</h1>
-
     <div class="space-y-6">
         <Heading
             variant="small"
@@ -53,7 +51,7 @@ const status = computed(() => page.props.flash?.status);
 
         <p
             v-if="status"
-            class="text-sm font-medium text-green-600"
+            class="text-sm font-medium text-ok"
             data-test="password-status"
         >
             {{ status }}
@@ -90,7 +88,7 @@ const status = computed(() => page.props.flash?.status);
                     autocomplete="new-password"
                     placeholder="New password"
                 />
-                <p class="text-xs text-muted-foreground">
+                <p class="text-sm text-muted-foreground">
                     At least {{ minLength }} characters. It must not contain
                     your username, and must not be an obvious password.
                 </p>

@@ -49,6 +49,23 @@ lists, `tabs` for the documents status-tab row, `dialog`/`alert-dialog` for the 
 `popover` + `calendar` for Date Issued, `sonner` for the toasts, and `select` for the closed
 dropdowns (`document_type`, submitter divisions, field-office locations).
 
+### The look, and the pieces pages share
+
+One palette built on the seal blue (`resources/css/app.css`), Poppins throughout, light and dark.
+Use the colour names (`primary`, `late`, `ok`, `promise`, `success`, `warning`), never a hex value
+in a page. `sun` (flag yellow) is only for the one main action on a blue area.
+
+| Piece                                        | For                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `PageHeader`                                 | A page's only h1, one line on what it is for, its buttons and its way back                  |
+| `TrainingHeader`                             | The top of every staff page about one training, with its tabs. Fed by `Training::heading()` |
+| `PaymentPanel`                               | Receipt and payment details, beside the participant list and on the record                  |
+| `DateMark`, `SunRays`                        | A training's dates written large, and the seal's sun behind a blue area                     |
+| `public/Schedule`, `public/TrainingRegister` | The open trainings, on the website and in My Trainings                                      |
+| `public/VerifyResult`                        | Every answer to a scanned QR code                                                           |
+
+A staff page's outermost element is `<div class="grow space-y-6 p-4 sm:p-6">`.
+
 ### Known CLI gotcha — check this after every `add`
 
 `shadcn-vue add` writes `import { cn } from "cn"`, a bare specifier that does not resolve in this
@@ -328,6 +345,23 @@ reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
 - `participants.cert_file` still names the newest certificate that proves completion. Files
   issued in the earlier format stay where they are and still open.
 - Needs PHP's `zip` extension for Download ZIP.
+
+## Payments, withdrawals and the activity log
+
+Design and reasons: `docs/superpowers/specs/2026-12-26-small-additions-design.md`.
+
+- **One new table**, `withdrawal_requests`. Run the migration before the code goes live, or every
+  participant page fails.
+- **A slot is given back once.** Approving a withdrawal returns it and sets `slot_returned`. Deleting or
+  transferring that person skips it, and making them Paid, Pending or Promissory Note takes one again.
+  The old OTRS does not know the table: deleting a withdrawn person there returns the slot twice.
+- `ParticipantUpdate::sendLater()` emails after the page has answered. Changing to Paid sends one email;
+  a training that is over, or a record with no address, sends none.
+- **PRIME-HRM counts at 80%** (`Training::amountDue()`) in Collections and on Home. The old report counts
+  the full fee, so the two totals differ by the amount the page states.
+- The activity log reads `audit_log` and never writes to it. Personal fields show only that they changed.
+- `SecurityHeaders` runs on every response. There is no content security policy yet: it needs a trial on
+  the live site first.
 
 ## Data that must not move into this tree
 

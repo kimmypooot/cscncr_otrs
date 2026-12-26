@@ -81,7 +81,7 @@ class TrainingProgrammeController extends Controller
 
         Inertia::flash('toast', [
             'type'    => 'success',
-            'message' => 'Training saved as unpublished. Publish it when it is ready to go public.',
+            'message' => 'Training saved, and hidden for now. Select Show to public when it is ready.',
         ]);
 
         // Back to the list rather than to the new record: publishing is done
@@ -92,6 +92,7 @@ class TrainingProgrammeController extends Controller
     public function edit(Training $training): Response
     {
         return Inertia::render('programmes/Form', [
+            'heading'         => $training->heading(),
             'programme'       => $this->presentForEdit($training),
             'registrations'   => $this->trainings->registrationCount($training),
             'nameSuggestions' => $this->nameSuggestions(),

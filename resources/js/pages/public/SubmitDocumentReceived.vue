@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageBanner from '@/components/public/PageBanner.vue';
+import { Button } from '@/components/ui/button';
 import { Head, Link } from '@inertiajs/vue3';
 import { create as submitDocument } from '@/routes/document-submission';
 
@@ -35,15 +36,14 @@ defineProps<{
     </Head>
 
     <PageBanner
-        eyebrow="Human Resource Division"
         :title="
             submission ? 'Submitted for HRD review' : 'Nothing to show here'
         "
     />
-    <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
-        <div class="public-card">
+    <div class="page-width py-10">
+        <div class="max-w-4xl rounded-2xl border bg-card p-5 sm:p-7">
             <template v-if="submission">
-                <p class="text-[0.8125rem] tracking-wide text-ink/50 uppercase">
+                <p class="font-semibold">
                     {{
                         submission.workflow === 'uploaded'
                             ? 'Signed copy attached'
@@ -51,41 +51,41 @@ defineProps<{
                     }}
                 </p>
 
-                <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">
+                <p class="mt-4 text-base leading-relaxed text-muted-foreground">
                     The Human Resource Division will review this entry and
                     activate it. Until they do, its verification code will not
                     resolve — so do not circulate the document as verified yet.
                 </p>
 
                 <div
-                    class="mt-8 flex flex-col gap-8 border-y border-rule py-7 sm:flex-row sm:items-start"
+                    class="mt-8 flex flex-col gap-8 border-y border-border py-7 sm:flex-row sm:items-start"
                 >
-                    <dl class="flex flex-1 flex-col gap-4 text-[0.9375rem]">
+                    <dl class="flex flex-1 flex-col gap-4">
                         <div>
-                            <dt class="text-[0.8125rem] text-ink/55">
+                            <dt class="text-sm text-muted-foreground">
                                 Series number
                             </dt>
                             <dd
-                                class="mt-0.5 text-[1.0625rem] font-semibold text-ink"
+                                class="mt-0.5 text-base font-semibold text-foreground"
                             >
                                 {{ submission.series_label ?? '—' }}
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-[0.8125rem] text-ink/55">
+                            <dt class="text-sm text-muted-foreground">
                                 Verification code
                             </dt>
                             <dd
-                                class="mt-0.5 font-semibold text-ink tabular-nums"
+                                class="mt-0.5 font-semibold text-foreground tabular-nums"
                             >
                                 {{ submission.document_code ?? '—' }}
                             </dd>
                         </div>
                         <div v-if="submission.file_name">
-                            <dt class="text-[0.8125rem] text-ink/55">
+                            <dt class="text-sm text-muted-foreground">
                                 Attached file
                             </dt>
-                            <dd class="mt-0.5 text-ink/80">
+                            <dd class="mt-0.5 text-foreground">
                                 {{ submission.file_name }}
                             </dd>
                         </div>
@@ -98,10 +98,10 @@ defineProps<{
                         <img
                             :src="submission.qr_url"
                             alt="Verification QR code for this document"
-                            class="size-40 border border-rule bg-white p-1.5"
+                            class="size-40 rounded-lg border bg-white p-1.5"
                         />
                         <figcaption
-                            class="mt-2 max-w-40 text-[0.75rem] leading-snug text-ink/55"
+                            class="mt-2 max-w-40 text-sm leading-snug text-muted-foreground"
                         >
                             Print this on the document
                         </figcaption>
@@ -110,7 +110,7 @@ defineProps<{
 
                 <p
                     v-if="submission.file_warning"
-                    class="mt-6 border-l-2 border-urgent/50 pl-4 text-[0.9375rem] leading-relaxed text-urgent"
+                    class="mt-6 border-l-2 border-late pl-4 leading-relaxed text-late"
                     role="alert"
                 >
                     The entry was recorded, but the file could not be stored:
@@ -124,36 +124,30 @@ defineProps<{
                         submission.workflow === 'encoded' &&
                         !submission.file_name
                     "
-                    class="mt-6 text-[0.9375rem] leading-relaxed text-ink/65"
+                    class="mt-6 leading-relaxed text-muted-foreground"
                 >
                     No file was attached. Once the document is signed, come back
                     and attach it under “Upload a signed copy” using the series
                     number above.
                 </p>
 
-                <p class="mt-8">
-                    <Link
-                        :href="submitDocument()"
-                        class="text-[0.9375rem] text-seal underline underline-offset-4"
-                    >
-                        Submit another document
-                    </Link>
-                </p>
+                <Button size="lg" variant="outline" class="mt-6" as-child
+                    ><Link :href="submitDocument()"
+                        >Submit another document</Link
+                    ></Button
+                >
             </template>
 
             <template v-else>
-                <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">
+                <p class="mt-4 text-base leading-relaxed text-muted-foreground">
                     This page shows a submission once, immediately after it is
                     made.
                 </p>
-                <p class="mt-6">
-                    <Link
-                        :href="submitDocument()"
-                        class="text-[0.9375rem] text-seal underline underline-offset-4"
-                    >
-                        Submit a document
-                    </Link>
-                </p>
+                <Button size="lg" variant="outline" class="mt-6" as-child
+                    ><Link :href="submitDocument()"
+                        >Submit a document</Link
+                    ></Button
+                >
             </template>
         </div>
     </div>

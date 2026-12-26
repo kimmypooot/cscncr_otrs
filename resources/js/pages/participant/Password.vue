@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { index as dashboard, password } from '@/routes/my-trainings';
+import { section } from '@/routes/my-trainings';
 import { update } from '@/routes/my-trainings/password';
 
 const props = defineProps<{
@@ -14,15 +15,6 @@ const props = defineProps<{
     newAccount: boolean;
     saved: boolean;
 }>();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'Password', href: password() },
-        ],
-    },
-});
 
 const form = useForm({
     current_password: '',
@@ -42,9 +34,16 @@ function submit() {
 <template>
     <Head :title="title" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
+    <div class="flex flex-col gap-4">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
+            <PageHeader
+                :title="title"
+                :back="
+                    needsCurrent
+                        ? { title: 'My Account', href: section('account').url }
+                        : undefined
+                "
+            />
             <p class="text-sm text-muted-foreground">
                 <template v-if="needsCurrent"
                     >You will be logged out on your other devices.</template
@@ -60,7 +59,7 @@ function submit() {
             </p>
         </div>
 
-        <Card class="max-w-xl">
+        <Card class="max-w-xl rounded-2xl shadow-none">
             <CardContent>
                 <p
                     v-if="saved"
@@ -101,7 +100,7 @@ function submit() {
                         />
                         <p
                             id="password-help"
-                            class="text-xs text-muted-foreground"
+                            class="text-sm text-muted-foreground"
                         >
                             At least 8 characters, with both letters and
                             numbers.
@@ -121,6 +120,7 @@ function submit() {
                     </div>
                     <Button
                         type="submit"
+                        size="lg"
                         class="self-start"
                         :disabled="form.processing"
                     >

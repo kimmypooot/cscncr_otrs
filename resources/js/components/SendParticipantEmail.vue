@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Mail, Megaphone, Video } from '@lucide/vue';
+import FileDrop from '@/components/FileDrop.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -75,8 +76,6 @@ function choose(next: Kind) {
     open.value = true;
 }
 
-const fileOf = (event: Event) =>
-    (event.target as HTMLInputElement).files?.[0] ?? null;
 const error = (key: string) => (form.errors as Record<string, string>)[key];
 
 function send() {
@@ -162,11 +161,10 @@ function send() {
                             >Upload Training Advisory PDF file (optional, max
                             5MB)</Label
                         >
-                        <Input
+                        <FileDrop
                             id="advisory"
-                            type="file"
+                            v-model="form.advisory"
                             accept=".pdf"
-                            @change="form.advisory = fileOf($event)"
                         />
                         <InputError :message="error('advisory')" />
                     </div>
@@ -175,11 +173,10 @@ function send() {
                             >Upload Zoom Background (optional, JPG or PNG, max
                             5MB)</Label
                         >
-                        <Input
+                        <FileDrop
                             id="background"
-                            type="file"
+                            v-model="form.background"
                             accept=".jpg,.jpeg,.png"
-                            @change="form.background = fileOf($event)"
                         />
                         <InputError :message="error('background')" />
                     </div>

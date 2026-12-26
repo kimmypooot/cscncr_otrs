@@ -227,9 +227,9 @@ class RegisterParticipantRequest extends FormRequest
             'birthdate.before_or_equal' => 'You must be at least 18 years old.',
             'birthdate.after'           => 'Please check the year of your date of birth.',
             'mobileno.regex'       => 'Enter an 11-digit mobile number beginning 09.',
-            'radioPersonal.in'     => 'Consent to the use of your personal data is required to register.',
-            'radioCharge.in'       => 'Agreement to the payment terms is required to register.',
-            'radioCert.in'         => 'Agreement to the certificate terms is required to register.',
+            'radioPersonal.*'     => 'Consent to the use of your personal data is required to register.',
+            'radioCharge.*'       => 'Agreement to the payment terms is required to register.',
+            'radioCert.*'         => 'Agreement to the certificate terms is required to register.',
             'training_id.exists'   => 'That training is not open for registration.',
             'training_id.required' => 'Choose a training to register for.',
         ];

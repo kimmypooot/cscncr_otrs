@@ -3,9 +3,15 @@ import { sealUrl } from '@/lib/seal';
 </script>
 
 <template>
-    <img :src="sealUrl" alt="" class="size-8 shrink-0" width="32" height="32" />
+    <img
+        :src="sealUrl"
+        alt=""
+        class="size-9 shrink-0 rounded-full bg-white p-0.5"
+        width="36"
+        height="36"
+    />
     <div class="ml-1 grid flex-1 text-left leading-tight">
-        <span class="text-[0.8125rem] font-bold text-white">CSC NCR</span>
-        <span class="text-[0.6875rem]">Training Registration</span>
+        <span class="text-base font-semibold text-white">CSC NCR</span>
+        <span class="text-sm text-white/80">Training Registration</span>
     </div>
 </template>

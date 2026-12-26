@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
+import FileDrop from '@/components/FileDrop.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -30,12 +32,8 @@ const form = useForm({
     signature: null as File | null,
 });
 
-/** Changes after each save, so the browser fetches the new picture and clears the file field. */
+/** Changes after each save, so the browser fetches the new picture. */
 const version = ref(0);
-
-function pick(event: Event) {
-    form.signature = (event.target as HTMLInputElement).files?.[0] ?? null;
-}
 
 function save() {
     form.post(update().url, {
@@ -51,16 +49,11 @@ function save() {
 <template>
     <Head title="Certificate Signatory" />
 
-    <div class="flex max-w-3xl flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                Certificate Signatory
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                The Regional Director's details, as printed on every
-                certificate. Certificates already issued do not change.
-            </p>
-        </div>
+    <div class="max-w-4xl grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Certificate Signatory"
+            text="The Regional Director's details, as printed on every certificate. Certificates already issued do not change."
+        />
 
         <Alert v-if="!signatory.hasSignature">
             <AlertDescription>
@@ -101,13 +94,11 @@ function save() {
                             alt="The signature saved now"
                             class="h-20 w-fit rounded-md border bg-white p-2"
                         />
-                        <Input
+                        <FileDrop
                             id="signature"
-                            :key="version"
-                            type="file"
-                            accept="image/png"
-                            aria-describedby="signature-hint"
-                            @change="pick"
+                            v-model="form.signature"
+                            accept=".png"
+                            describedby="signature-hint"
                         />
                         <p
                             id="signature-hint"

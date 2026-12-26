@@ -58,6 +58,7 @@ class CertificateController extends Controller
             ]);
 
         return Inertia::render('certificates/Index', [
+            'heading'  => $training->heading(),
             'training' => [
                 'id'        => $training->id,
                 'name'      => $training->name,

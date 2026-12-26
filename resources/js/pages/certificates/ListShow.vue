@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import CertificateActions from '@/components/CertificateActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Card, CardContent } from '@/components/ui/card';
@@ -41,7 +42,7 @@ const props = defineProps<{
 defineOptions({
     layout: {
         breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
+            { title: 'Home', href: dashboard() },
             { title: 'Certificates from a List', href: index() },
         ],
     },
@@ -62,16 +63,11 @@ function tick(id: number, on: boolean | 'indeterminate') {
 <template>
     <Head :title="'Issued from a list: ' + batch.training" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                {{ batch.training }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                {{ batch.label }} · {{ batch.dates }} · Issued from a list by
-                {{ batch.issuedBy }}, {{ batch.issuedOn }}
-            </p>
-        </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            :title="`${batch.training}`"
+            :text="`${batch.label}, ${batch.dates}, issued from a list by ${batch.issuedBy}, ${batch.issuedOn}`"
+        />
 
         <CertificateActions
             :selected-ids="selectedIds"
@@ -84,7 +80,7 @@ function tick(id: number, on: boolean | 'indeterminate') {
         />
         <InputError :message="page.props.errors.ids" />
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
@@ -92,7 +88,6 @@ function tick(id: number, on: boolean | 'indeterminate') {
                             <TableHead class="w-10">
                                 <Checkbox
                                     :model-value="allSelected"
-                                    class="border-white/70"
                                     aria-label="Select every certificate"
                                     @update:model-value="
                                         (v) =>

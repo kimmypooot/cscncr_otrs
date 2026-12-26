@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import documents from '@/routes/documents';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -21,7 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, Lock } from '@lucide/vue';
+import { Lock } from '@lucide/vue';
 
 interface DocumentForEdit {
     id: number;
@@ -101,32 +96,18 @@ const submit = () => {
 <template>
     <Head :title="isEdit ? 'Edit Document' : 'New Document'" />
 
-    <div class="flex h-full flex-1 flex-col gap-4 p-4">
-        <Button variant="ghost" size="sm" class="self-start" as-child>
-            <Link :href="documents.index()">
-                <ArrowLeft class="size-4" />
-                Back to Document Management
-            </Link>
-        </Button>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            :title="isEdit ? 'Edit document' : 'New document'"
+            :text="
+                isEdit
+                    ? 'Document type and date are locked. Together they decide the numbering series.'
+                    : 'Saving makes a QR code and a verification link. Copy the link then: it is shown only once.'
+            "
+            :back="{ title: 'Back to documents', href: documents.index().url }"
+        />
 
-        <Card class="max-w-3xl">
-            <CardHeader>
-                <CardTitle>{{
-                    isEdit ? 'Edit Document' : 'New Document'
-                }}</CardTitle>
-                <CardDescription>
-                    <template v-if="isEdit">
-                        Document type and date are locked — together they
-                        determine the numbering series.
-                    </template>
-                    <template v-else>
-                        A verification token and QR code are generated
-                        automatically on save. The token is shown once and
-                        cannot be retrieved again.
-                    </template>
-                </CardDescription>
-            </CardHeader>
-
+        <Card class="max-w-4xl">
             <CardContent>
                 <form class="flex flex-col gap-5" @submit.prevent="submit">
                     <div class="grid gap-2">
@@ -201,11 +182,11 @@ const submit = () => {
                                 min="1"
                                 :placeholder="
                                     suggestedSequence
-                                        ? `Auto — next is ${suggestedSequence}`
+                                        ? `Next is ${suggestedSequence}`
                                         : 'Sequence No.'
                                 "
                             />
-                            <p class="text-xs text-muted-foreground">
+                            <p class="text-sm text-muted-foreground">
                                 <template v-if="isEdit">
                                     Changing this is recorded separately in the
                                     audit trail.
@@ -261,7 +242,7 @@ const submit = () => {
                             v-model="form.remarks"
                             rows="3"
                         />
-                        <p class="text-xs text-muted-foreground">
+                        <p class="text-sm text-muted-foreground">
                             Never shown on the public verification page.
                         </p>
                         <p
@@ -288,9 +269,9 @@ const submit = () => {
                                 >
                             </SelectContent>
                         </Select>
-                        <p class="text-xs text-muted-foreground">
-                            A draft's QR resolves as "not found" until it is
-                            activated.
+                        <p class="text-sm text-muted-foreground">
+                            Scanning a draft's QR code says "not found" until
+                            you activate it.
                         </p>
                     </div>
 

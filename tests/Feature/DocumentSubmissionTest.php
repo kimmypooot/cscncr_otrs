@@ -70,6 +70,10 @@ class DocumentSubmissionTest extends TestCase
 
     protected function tearDown(): void
     {
+        // Windows keeps a deleted file's name taken while a fake upload still holds it open,
+        // which refuses the next test's upload to the same path.
+        gc_collect_cycles();
+
         File::deleteDirectory($this->qrDir);
         File::deleteDirectory($this->storageRoot);
 

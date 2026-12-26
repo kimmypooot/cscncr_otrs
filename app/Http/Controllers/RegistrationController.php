@@ -44,6 +44,12 @@ class RegistrationController extends Controller
             ])->toResponse(request());
         }
 
+        if ($training->slots <= 0) {
+            return Inertia::render('public/RegistrationClosed', [
+                'reason' => 'This training is full. Please choose another schedule.',
+            ])->toResponse(request());
+        }
+
         $email = session('participant_email');
         $values = $email === null ? [] : ParticipantProfile::valuesFor($email);
 
@@ -59,6 +65,8 @@ class RegistrationController extends Controller
                 'id'                  => $training->id,
                 'name'                => $training->name,
                 'date_range'          => RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
+                'start_date'          => $training->start_date?->toDateString(),
+                'end_date'            => $training->end_date?->toDateString(),
                 'deadline_label'      => $training->deadline?->format('F j, Y'),
                 'days_until_deadline' => $training->daysUntilDeadline(),
                 'fee_label'           => $training->feeLabel(),
@@ -135,6 +143,7 @@ class RegistrationController extends Controller
                 'dates'    => $participant->date_training,
                 'email'    => $participant->email,
                 'emailed'  => $emailed,
+                'free'     => Training::query()->whereKey($request->integer('training_id'))->first()?->feeLabel() === 'Free',
             ]);
     }
 

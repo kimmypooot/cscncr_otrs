@@ -174,6 +174,7 @@ class ParticipantManagementTest extends TestCase
             'delete'  => ['delete', '', []],
             'file'    => ['get',    '/files/proof', []],
             'proof'   => ['delete', '/proof', []],
+            'withdrawal' => ['post', '/withdrawal', []],
         ];
     }
 
@@ -209,12 +210,12 @@ class ParticipantManagementTest extends TestCase
         $mine = $this->participant(['proof_file' => 'outputs/x/proof.pdf', 'status' => 'Pending']);
         $this->actingAs($this->fieldOffice('DOH'));
 
-        $this->delete('/participants/' . $mine->id . '/proof')->assertRedirect();
+        $this->delete('/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertRedirect();
 
         $this->assertSame(['', 'Pending'], [$mine->refresh()->proof_file, $mine->status]);
         $this->assertStringContainsString('proof.pdf', $this->audit('PROOF_OF_PAYMENT_DELETED')->before_json);
 
-        $this->delete('/participants/' . $mine->id . '/proof')->assertNotFound();
+        $this->delete('/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertNotFound();
     }
 
     public function test_only_the_participants_own_office_officers_are_offered(): void
@@ -227,7 +228,7 @@ class ParticipantManagementTest extends TestCase
         ]);
 
         $this->actingAs($this->hrdAdmin())->get('/participants/' . $mine->id)
-            ->assertInertia(fn ($page) => $page->where('officers', ['OURS']));
+            ->assertInertia(fn ($page) => $page->where('payment.officers', ['OURS']));
     }
 
     public function test_an_anonymous_visitor_is_sent_to_sign_in(): void
@@ -779,7 +780,7 @@ class ParticipantManagementTest extends TestCase
         $this->setPassword('green mango tree 88')->assertRedirect(route('my-trainings.index'));
 
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page
-            ->component('participant/Dashboard')
+            ->component('participant/Trainings')
             ->has('registrations', 1)
             ->where('registrations.0.id', $mine->id)
             ->where('registrations.0.canUpload', true));
@@ -926,14 +927,14 @@ class ParticipantManagementTest extends TestCase
 
         $logIn('wrong mango tree 88')->assertSessionHasErrors('email')->assertSessionMissing('participant_email');
         $logIn('green mango tree 88')->assertRedirect(route('my-trainings.index'));
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Dashboard'));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Trainings'));
 
         // Changing it needs the current one, and ends the other sessions.
         $this->setPassword('short')->assertSessionHasErrors(['current_password', 'password']);
         $this->setPassword('purple river stone 5', 'wrong')->assertSessionHasErrors('current_password');
         $other = session()->all();
         $this->setPassword('purple river stone 5', 'green mango tree 88')->assertSessionHasNoErrors();
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Dashboard'));
+        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Trainings'));
         $this->withSession(['participant_key' => $other['participant_key']]);
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('mode', 'login'));
 
@@ -1110,7 +1111,11 @@ class ParticipantManagementTest extends TestCase
         $this->signedIn('juan@example.ph');
         foreach ($pages as $section => $component) {
             $this->get(route('my-trainings.section', $section))->assertInertia(fn ($page) => $page
-                ->component($component)->has('registrations', 1)->where('registrations.0.id', $mine->id));
+                ->component($component));
+        }
+        foreach (['my-trainings.index', 'my-trainings.section'] as $name) {
+            $this->get(route($name, 'certificates'))->assertInertia(fn ($page) => $page
+                ->has('registrations', 1)->where('registrations.0.id', $mine->id));
         }
         $this->get(route('my-trainings.offered'))->assertInertia(fn ($page) => $page->component('participant/Offered'));
         $this->get('/dashboard')->assertRedirect('/login');

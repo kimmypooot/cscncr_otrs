@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { ArrowLeft, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import {
@@ -47,7 +48,7 @@ const props = defineProps<{ names: TrainingName[] }>();
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -91,29 +92,20 @@ function confirmDelete() {
 <template>
     <Head title="Manage Training Names" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <Button variant="ghost" size="sm" class="self-start" as-child>
-            <Link :href="programmesIndex()">
-                <ArrowLeft class="size-4" />
-                Back to Manage Trainings
-            </Link>
-        </Button>
-
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    Manage Training Names
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    The names offered when adding a training. Changes here do
-                    not affect trainings already created.
-                </p>
-            </div>
-            <Button size="sm" @click="open(null)">
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Manage Training Names"
+            text="The names offered when adding a training. Changes here do not affect trainings already created."
+            :back="{
+                title: 'Back to Manage Trainings',
+                href: programmesIndex().url,
+            }"
+        >
+            <Button @click="open(null)">
                 <Plus class="size-4" />
                 Add Training Name
             </Button>
-        </div>
+        </PageHeader>
 
         <div class="relative max-w-sm">
             <Search
@@ -127,7 +119,7 @@ function confirmDelete() {
             />
         </div>
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>

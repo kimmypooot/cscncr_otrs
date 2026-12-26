@@ -15,24 +15,28 @@ const peak = computed(() =>
 
 <template>
     <div>
-        <div class="flex h-52 items-end gap-1 border-b pt-6" aria-hidden="true">
+        <div
+            class="flex h-52 items-end gap-1 border-b pt-6 sm:gap-3"
+            aria-hidden="true"
+        >
             <div
                 v-for="(point, i) in points"
                 :key="point.label"
                 class="group relative flex h-full flex-1 items-end justify-center"
             >
                 <div
-                    class="relative w-full max-w-6 rounded-t bg-chart-1 transition-opacity group-hover:opacity-75"
+                    class="relative w-full rounded-t-md group-hover:bg-sun"
+                    :class="i === peak ? 'bg-primary' : 'bg-primary/40'"
                     :style="{ height: (point.count / max) * 100 + '%' }"
                 >
                     <span
                         v-if="i === peak"
-                        class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs font-semibold tabular-nums group-hover:hidden"
+                        class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-sm font-semibold tabular-nums group-hover:hidden"
                     >
                         {{ point.count.toLocaleString() }}
                     </span>
                     <span
-                        class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background group-hover:block"
+                        class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-sm whitespace-nowrap text-background group-hover:block"
                         :class="{
                             'left-0 translate-x-0': i < 2,
                             'right-0 left-auto translate-x-0':
@@ -45,7 +49,7 @@ const peak = computed(() =>
             </div>
         </div>
         <div
-            class="mt-1.5 flex gap-1 text-xs text-muted-foreground"
+            class="mt-1.5 flex gap-1 text-sm text-muted-foreground sm:gap-3"
             aria-hidden="true"
         >
             <span

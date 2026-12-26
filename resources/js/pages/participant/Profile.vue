@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
-import { index as dashboard, profile } from '@/routes/my-trainings';
+import { section } from '@/routes/my-trainings';
 import { update } from '@/routes/my-trainings/profile';
 
 defineProps<{
@@ -13,33 +14,29 @@ defineProps<{
     nameEditable: boolean;
     saved: boolean;
 }>();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'Profile Information', href: profile() },
-        ],
-    },
-});
 </script>
 
 <template>
     <Head :title="newAccount ? 'Create Your Account' : 'Profile Information'" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
-        <h1 class="text-xl font-semibold tracking-tight">
-            {{ newAccount ? 'Create Your Account' : 'Profile Information' }}
-        </h1>
+    <div class="flex flex-col gap-4">
+        <PageHeader
+            :title="newAccount ? 'Create Your Account' : 'Profile Information'"
+            :back="
+                newAccount
+                    ? undefined
+                    : { title: 'My Account', href: section('account').url }
+            "
+        />
 
         <p
             v-if="saved"
-            class="rounded-md bg-success px-4 py-3 text-sm text-success-foreground"
+            class="rounded-md bg-success px-4 py-3 text-success-foreground"
             role="status"
         >
             Your profile has been updated.
         </p>
-        <p class="max-w-5xl text-sm leading-relaxed text-muted-foreground">
+        <p class="max-w-[80ch] text-muted-foreground">
             <template v-if="newAccount">
                 Please fill in your details to create your account. They will be
                 filled in for you each time you register for a training.
@@ -57,7 +54,7 @@ defineOptions({
             >
         </p>
 
-        <div class="public-card max-w-5xl text-ink">
+        <div class="max-w-5xl rounded-2xl border bg-card p-6">
             <RegistrationForm
                 profile
                 :new-account="newAccount"

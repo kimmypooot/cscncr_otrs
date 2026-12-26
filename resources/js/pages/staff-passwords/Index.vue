@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { KeyRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -65,7 +66,7 @@ function submit() {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -73,19 +74,13 @@ defineOptions({
 <template>
     <Head title="Password Management" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                Password Management for CSC Field Offices
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                Set a new password when an office is locked out. An office with
-                no email on file cannot use "Forgot password", so this is its
-                only way back in.
-            </p>
-        </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Password Management for CSC Field Offices"
+            text='Set a new password when an office is locked out. An office with no email on file cannot use "Forgot password", so this is its only way back in.'
+        />
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
@@ -107,7 +102,7 @@ defineOptions({
                             }}</TableCell>
                             <TableCell>
                                 {{ account.name }}
-                                <p class="text-xs text-muted-foreground">
+                                <p class="text-sm text-muted-foreground">
                                     {{ account.office }}
                                 </p>
                             </TableCell>
@@ -154,7 +149,7 @@ defineOptions({
                             autocomplete="new-password"
                             required
                         />
-                        <p class="text-xs text-muted-foreground">
+                        <p class="text-sm text-muted-foreground">
                             At least {{ minLength }} characters, without the
                             office's username.
                         </p>

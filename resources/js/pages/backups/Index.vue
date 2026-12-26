@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +45,7 @@ function createBackup() {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -52,22 +53,16 @@ defineOptions({
 <template>
     <Head title="Backup Database" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    Backup Database
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    The most recent {{ retention }} are kept. Older ones are
-                    removed automatically.
-                </p>
-            </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Backup Database"
+            :text="`The most recent ${retention} are kept. Older ones are removed automatically.`"
+        >
             <Button :disabled="form.processing" @click="createBackup">
                 <Database class="size-4" />
                 {{ form.processing ? 'Backing up…' : 'Backup Database' }}
             </Button>
-        </div>
+        </PageHeader>
 
         <Alert v-if="page.props.flash?.status">
             <AlertDescription>{{ page.props.flash.status }}</AlertDescription>

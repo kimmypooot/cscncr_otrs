@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { ChevronLeft, ChevronRight, Plus } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -158,9 +159,23 @@ function remove(future: boolean) {
     }
 }
 
+const busy = computed(() =>
+    days.value.some(
+        (day) => day.inMonth && (day.trainings.length || day.events.length),
+    ),
+);
+
+/** Noon, so no time zone can move it to another day. */
+const dayLabel = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString('en-PH', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+    });
+
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -168,16 +183,11 @@ defineOptions({
 <template>
     <Head title="HRD Calendar of Activities" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    HRD Calendar of Activities {{ monthLabel }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    Trainings appear automatically.
-                </p>
-            </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            :title="`HRD Calendar of Activities ${monthLabel}`"
+            text="Trainings appear automatically."
+        >
             <div class="flex items-center gap-2">
                 <Button
                     variant="outline"
@@ -211,28 +221,43 @@ defineOptions({
                     Add Activity/Event
                 </Button>
             </div>
-        </div>
+        </PageHeader>
 
-        <div class="overflow-x-auto rounded-xl border bg-card">
-            <div class="grid min-w-[56rem] grid-cols-7">
+        <!-- A month grid from 768px; below that, only the days with something on them, as a list. -->
+        <p
+            v-if="!busy"
+            class="rounded-2xl border bg-card p-6 text-muted-foreground md:hidden"
+        >
+            Nothing is scheduled this month.
+        </p>
+        <div
+            class="overflow-hidden rounded-2xl border bg-card"
+            :class="busy ? '' : 'max-md:hidden'"
+        >
+            <div class="md:grid md:grid-cols-7">
                 <div
                     v-for="weekday in WEEKDAYS"
                     :key="weekday"
-                    class="border-b bg-muted px-2 py-1.5 text-xs font-medium text-muted-foreground"
+                    class="hidden border-b bg-accent px-2 py-2 text-xs font-bold text-accent-foreground md:block"
                 >
                     {{ weekday }}
                 </div>
                 <div
                     v-for="day in days"
                     :key="day.date"
-                    class="flex min-h-28 min-w-0 flex-col gap-1 border-r border-b p-1.5"
-                    :class="{
-                        'bg-muted/40 text-muted-foreground': !day.inMonth,
-                    }"
+                    class="flex min-w-0 flex-col gap-1.5 border-b p-3 md:min-h-28 md:border-r md:p-1.5"
+                    :class="[
+                        day.inMonth
+                            ? ''
+                            : 'bg-muted/40 text-muted-foreground max-md:hidden',
+                        day.trainings.length || day.events.length
+                            ? ''
+                            : 'max-md:hidden',
+                    ]"
                 >
                     <button
                         type="button"
-                        class="size-6 rounded-full text-xs hover:bg-accent"
+                        class="self-start rounded-full font-medium hover:bg-accent max-md:px-2 md:size-7 md:text-sm"
                         :class="{
                             'bg-primary text-primary-foreground':
                                 day.date === today,
@@ -240,7 +265,8 @@ defineOptions({
                         :aria-label="'Add an activity/event on ' + day.date"
                         @click="add(day.date)"
                     >
-                        {{ day.number }}
+                        <span class="max-md:hidden">{{ day.number }}</span>
+                        <span class="md:hidden">{{ dayLabel(day.date) }}</span>
                     </button>
                     <Link
                         v-for="training in day.trainings"
@@ -252,7 +278,7 @@ defineOptions({
                                 ? ' (' + training.status + ')'
                                 : '')
                         "
-                        class="line-clamp-2 rounded-sm border-l-4 bg-muted px-1.5 py-0.5 text-xs text-foreground hover:underline"
+                        class="line-clamp-2 shrink-0 rounded-sm border-l-4 bg-muted px-2 py-1 text-foreground hover:underline md:text-xs"
                         :style="{ borderLeftColor: types.Training }"
                     >
                         {{ training.title }}
@@ -262,7 +288,7 @@ defineOptions({
                         :key="'e' + event.id"
                         type="button"
                         :title="event.title"
-                        class="line-clamp-2 rounded-sm border-l-4 bg-muted px-1.5 py-0.5 text-left text-xs text-foreground hover:underline"
+                        class="line-clamp-2 shrink-0 rounded-sm border-l-4 bg-muted px-2 py-1 text-left text-foreground hover:underline md:text-xs"
                         :style="{ borderLeftColor: event.color ?? undefined }"
                         @click="edit(event)"
                     >
@@ -272,7 +298,7 @@ defineOptions({
             </div>
         </div>
 
-        <div class="flex flex-wrap gap-4 text-xs text-muted-foreground">
+        <div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
             <span
                 v-for="(color, type) in types"
                 :key="type"

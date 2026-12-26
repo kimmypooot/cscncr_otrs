@@ -17,6 +17,7 @@ export interface RegisterEntry {
     /** Pre-formatted, e.g. "March 02-05, 2026". Built server-side so one rule governs it. */
     date_range: string;
     start_date: string | null;
+    end_date: string | null;
     deadline: string | null;
     deadline_label: string | null;
     /** Null when there is no deadline, or it has already passed. */
@@ -30,4 +31,32 @@ export interface RegisterEntry {
     /** Where the programme is in its own cycle, e.g. "Ongoing Registration". */
     cycle: string | null;
     special_event: string | null;
+}
+
+/** Training::heading(). */
+export interface TrainingHeading {
+    id: number;
+    name: string;
+    start: string | null;
+    end: string | null;
+    mode: string | null;
+    location: string | null;
+    fee: string;
+}
+
+/** ParticipantController::payment(). */
+export interface PersonPayment {
+    id: number;
+    name: string;
+    position: string | null;
+    office: string;
+    status: string;
+    orno: string | null;
+    ordate: string | null;
+    collecting_officer: string | null;
+    /** `url` is null when the file is recorded but gone. */
+    proof: { url: string | null; image: boolean } | null;
+    /** Waiting for the office to answer. */
+    withdrawal: { reason: string; at: string } | null;
+    officers: string[];
 }

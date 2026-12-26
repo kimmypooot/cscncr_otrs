@@ -19,6 +19,7 @@ use App\Http\Controllers\TrainingProgrammeController;
 use App\Http\Controllers\TrainingPublicationController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Middleware\NoIndex;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -79,6 +80,9 @@ Route::middleware('maintenance')->group(function () {
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');
         Route::get('qr-code/image', [MyTrainingsController::class, 'qr'])->name('qr');
+        // Pages that moved. Emails and bookmarks still point at them.
+        Route::get('trainings', fn (Request $request) => to_route('my-trainings.index', $request->only('upload')));
+        Route::get('qr-code', fn () => to_route('my-trainings.section', 'account'));
         Route::get('{section}', [MyTrainingsController::class, 'section'])
             ->whereIn('section', array_keys(MyTrainingsController::SECTIONS))
             ->name('section');
@@ -91,6 +95,10 @@ Route::middleware('maintenance')->group(function () {
             ->whereNumber('participant')
             ->middleware('throttle:100,5')
             ->name('proof');
+        Route::post('{participant}/withdraw', [MyTrainingsController::class, 'withdraw'])
+            ->whereNumber('participant')
+            ->middleware('throttle:100,5')
+            ->name('withdraw');
     });
 });
 
@@ -192,6 +200,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('participants/{participant}/payment', [ParticipantController::class, 'recordPayment'])
         ->whereNumber('participant')
         ->name('participants.payment');
+
+    Route::post('participants/{participant}/withdrawal', [ParticipantController::class, 'decideWithdrawal'])
+        ->whereNumber('participant')
+        ->name('participants.withdrawal');
 
     Route::delete('participants/{participant}/proof', [ParticipantController::class, 'destroyProof'])
         ->whereNumber('participant')

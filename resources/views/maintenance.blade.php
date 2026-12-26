@@ -4,8 +4,7 @@
     Deliberately self-contained: no Vite bundle, no webfont, no JavaScript. This
     page has to render when the system is already in a bad state, so it must not
     depend on the asset pipeline it would normally sit behind. The styling is
-    inline for the same reason, and the palette is the legacy app's own
-    (#012970 navy, #4154f1 indigo, #f6f9ff wash).
+    inline for the same reason, in the public site's blue and yellow.
 
     Title, message and ETA come from the shared `system_settings` rows, so
     whatever HRD typed into the legacy maintenance screen is what appears here.
@@ -21,94 +20,33 @@
     <title>System Under Maintenance — OTRS</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <style>
-        :root {
-            --navy: #012970;
-            --indigo: #4154f1;
-            --wash: #f6f9ff;
-            --ink: #0b1b3a;
-            --muted: #5b6b8c;
-            --line: #dde4f3;
-        }
-
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            display: grid;
+            place-items: center;
             padding: 1.5rem;
-            background: var(--wash);
-            color: var(--ink);
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(90% 120% at 85% 10%, #1a22c9 0%, #010483 48%, #01034f 100%);
+            color: #fff;
+            font-family: Poppins, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;
-        }
-
-        .card {
-            width: 100%;
-            max-width: 34rem;
-            background: #fff;
-            border: 1px solid var(--line);
-            border-radius: 0.75rem;
-            padding: 2.5rem 2rem;
             text-align: center;
         }
 
-        .seal { width: 72px; height: 72px; margin: 0 auto 1.25rem; display: block; }
-
-        h1 {
-            margin: 0 0 0.75rem;
-            font-size: 1.5rem;
-            line-height: 1.3;
-            color: var(--navy);
-        }
-
-        .message { margin: 0 0 1.5rem; color: var(--muted); }
-
-        .eta {
-            margin: 0 0 1.5rem;
-            padding: 0.75rem 1rem;
-            background: var(--wash);
-            border: 1px solid var(--line);
-            border-radius: 0.5rem;
-            font-size: 0.9375rem;
-        }
-
-        .eta strong { color: var(--navy); }
-
-        .contact {
-            margin: 0;
-            padding-top: 1.5rem;
-            border-top: 1px solid var(--line);
-            font-size: 0.9375rem;
-            color: var(--muted);
-        }
-
-        .contact a { color: var(--indigo); text-decoration: none; }
-        .contact a:hover, .contact a:focus { text-decoration: underline; }
-        .contact a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
-
-        .verify {
-            margin: 1rem 0 0;
-            font-size: 0.875rem;
-            color: var(--muted);
-        }
-
-        @media (prefers-color-scheme: dark) {
-            body { background: #0a1326; color: #e8eefc; }
-            .card { background: #0f1b33; border-color: #24355a; }
-            h1 { color: #8ea2ff; }
-            .message, .contact, .verify { color: #9aabcd; }
-            .eta { background: #1a2a4a; border-color: #24355a; }
-            .eta strong { color: #8ea2ff; }
-            .contact { border-top-color: #24355a; }
-            .contact a { color: #8ea2ff; }
-        }
+        main { width: 100%; max-width: 34rem; }
+        .seal { width: 80px; height: 80px; padding: 4px; border-radius: 50%; background: #fff; }
+        h1 { margin: 1.25rem 0 1rem; font-size: 2.125rem; line-height: 1.25; overflow-wrap: anywhere; }
+        .message { margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
+        .eta { margin: 1.5rem 0 0; padding: 1rem 1.25rem; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.12); }
+        .contact, .verify { margin: 1.5rem 0 0; }
+        a { color: #fff; font-weight: 600; text-underline-offset: 4px; text-decoration-color: #ffc72c; }
+        a:focus-visible { outline: 3px solid #ffc72c; outline-offset: 3px; border-radius: 2px; }
     </style>
 </head>
 <body>
-    <main class="card">
+    <main>
         <img
             src="{{ asset('assets/csc-seal.png') }}"
             alt="Civil Service Commission"
@@ -134,7 +72,7 @@
         {{-- Document verification stays open during maintenance, so anyone
              holding a printed document can still confirm it. --}}
         <p class="verify">
-            Verifying a document? <a href="{{ url('verify') }}">Document verification</a> is still available.
+            Verifying a document? <a href="{{ route('verification.about') }}">Document verification</a> is still available.
         </p>
     </main>
 </body>

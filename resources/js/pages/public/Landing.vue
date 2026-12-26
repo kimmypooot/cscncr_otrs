@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
-    ArrowRight,
-    Banknote,
+    ArrowUpRight,
+    Award,
     CalendarDays,
     CircleCheck,
+    ClipboardList,
+    ClipboardPen,
     FileText,
-    Info,
     KeyRound,
-    ZoomIn,
+    QrCode,
+    ReceiptText,
+    Search,
+    ShieldCheck,
 } from '@lucide/vue';
-import HeroWaves from '@/components/public/HeroWaves.vue';
-import SectionTitle from '@/components/public/SectionTitle.vue';
-import TrainingRegister from '@/components/public/TrainingRegister.vue';
+import DateMark from '@/components/DateMark.vue';
+import Schedule from '@/components/public/Schedule.vue';
+import SunRays from '@/components/SunRays.vue';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -23,16 +28,90 @@ import {
 import { legacyAsset } from '@/lib/legacy';
 import {
     forgot as setPassword,
-    index as participantLogin,
     register as participantRegister,
 } from '@/routes/my-trainings';
+import { about as verifyAbout } from '@/routes/verification';
 import type { RegisterEntry } from '@/types/otrs';
 
-/**
- * The legacy index.php, section by section and with its text. Its pictures,
- * video and PDF are served by the legacy site, so an update there shows here.
- */
-defineProps<{ register: RegisterEntry[] }>();
+/** The pictures, video and PDF are served by the legacy site, so an update there shows here. */
+const props = defineProps<{ register: RegisterEntry[] }>();
+
+const search = ref('');
+const chosen = ref<RegisterEntry | null>(null);
+const schedule = useTemplateRef('schedule');
+const next = computed(() =>
+    props.register.find((e) => !e.registration_closed && (e.slots ?? 0) > 0),
+);
+
+const jump = () =>
+    schedule.value?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
+    });
+
+const closes = (entry: RegisterEntry) => {
+    const days = entry.days_until_deadline;
+
+    if (entry.late_registration) return 'Late registration accepted';
+    if (days === null) return 'Open for registration';
+
+    return days === 0
+        ? 'Closes today'
+        : days === 1
+          ? 'Closes tomorrow'
+          : `Closes in ${days} days`;
+};
+
+const STEPS = [
+    [
+        ClipboardPen,
+        'Register',
+        'Choose a schedule and fill in your details once.',
+    ],
+    [
+        ReceiptText,
+        'Pay',
+        'Upload your receipt. Your account shows when it is confirmed.',
+    ],
+    [
+        QrCode,
+        'Attend',
+        'Show your QR code at the venue to record your attendance.',
+    ],
+    [
+        Award,
+        'Get your certificate',
+        'Open it from your account. Anyone can verify it.',
+    ],
+] as const;
+
+const LINKS = [
+    [
+        ReceiptText,
+        'Upload your proof of payment',
+        'Already paid for an offered training? Send your receipt here.',
+        '/proof_payment',
+    ],
+    [
+        CalendarDays,
+        '2026 L&D Training Calendar',
+        'See every training planned for the year.',
+        'https://drive.google.com/drive/folders/1snos7HsIy5TU5okW_ZU9S09HRZ1F9TdH?usp=drive_link',
+    ],
+    [
+        FileText,
+        'Letter invites',
+        'Download the invitation for your agency.',
+        '/%5BOTRS%5D%20APPROVED-TEMPLATE_Invite-Letter_training.pdf',
+    ],
+    [
+        ClipboardList,
+        'Agency-Nominated Forms',
+        'For participants nominated by their agency.',
+        'https://docs.google.com/document/d/15MgfHCHgafHdfWouA1jJEZ0UpDz9V1qq/edit?usp=sharing&ouid=104951555359252420233&rtpof=true&sd=true',
+    ],
+] as const;
 
 const guidelines = [
     {
@@ -46,206 +125,268 @@ const guidelines = [
 ];
 const enlarged = ref<(typeof guidelines)[number] | null>(null);
 
-const steps = [
-    [
-        'Select a Course:',
-        'Browse the available trainings in the table above and click "Register".',
-    ],
-    [
-        'Log In:',
-        'Log in with your email address, or create your account if you are new.',
-    ],
-    [
-        'Fill Details:',
-        'Complete the digital form with your accurate personal and employment details.',
-    ],
-    [
-        'Confirmation:',
-        'Submit your registration and wait for the email confirmation containing your training details.',
-    ],
-];
-
 const mandate = [
     'Promote morale, efficiency, and integrity in the civil service.',
     'Enhance the skills and capabilities of government employees.',
     'Adopt measures to promote responsiveness in public service.',
 ];
 
-const noticeClass =
-    'flex flex-col items-center gap-4 rounded-lg border border-t-4 border-rule bg-white p-6 text-center shadow-sm';
-const noticeButton =
-    'inline-flex items-center gap-2 rounded-md px-4 py-2 text-[0.875rem] font-medium text-white transition-colors';
+const h2 = 'wide text-[1.625rem] font-bold sm:text-[2.125rem]';
+const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
 </script>
 
 <template>
     <Head title="Online Training Registration System" />
 
-    <section class="public-hero public-home pt-28 text-white lg:pt-32">
+    <section
+        class="public-hero relative isolate overflow-hidden pt-40 pb-32 text-white md:pt-34"
+    >
+        <SunRays
+            class="absolute -top-40 -right-44 -z-10 w-[820px] text-white/7"
+        />
         <div
-            class="mx-auto grid max-w-6xl items-center gap-8 px-5 lg:grid-cols-[1.6fr_1fr]"
+            class="page-width grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr]"
         >
-            <div class="order-2 text-center lg:order-1 lg:text-left">
+            <div>
                 <h1
-                    class="text-[1.75rem] leading-tight font-bold text-white/85 sm:text-[2.5rem] lg:text-[3rem]"
+                    class="wide text-[1.75rem] font-bold sm:text-[2.5rem] lg:text-[3rem]"
                 >
-                    Welcome to CSC NCR
-                    <span class="block text-white"
-                        >ONLINE TRAINING REGISTRATION SYSTEM</span
-                    >
+                    Learn more. Serve better.
                 </h1>
-                <p
-                    class="mt-5 text-[1.0625rem] leading-relaxed text-white/85 sm:text-[1.25rem]"
-                >
-                    Enhancing user experience by streamlining processes and
-                    delivering efficient services for seamless and expedited
-                    transactions.
+                <p class="mt-5 max-w-[46ch] text-lg text-white/90">
+                    Register for CSC NCR trainings, follow your payment, and
+                    keep every certificate in one account.
                 </p>
-                <!-- Navy on the legacy green: its white text was too faint to read easily. -->
-                <a
-                    href="#trainings"
-                    class="mt-8 inline-block rounded-full bg-mint px-7 py-3 font-semibold text-navy transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-seal focus-visible:outline-none"
+                <form
+                    class="mt-8 flex max-w-lg items-center gap-2 rounded-xl bg-white p-2 text-[#14173a] focus-within:ring-4 focus-within:ring-sun"
+                    @submit.prevent="jump"
                 >
-                    Click here to see the CSC NCR Offered Trainings
-                </a>
-                <p class="mt-5 text-[1.0625rem] text-white/85">
-                    <Link
-                        v-if="$page.props.auth.participant"
-                        :href="participantLogin()"
-                        class="font-semibold text-white underline underline-offset-4"
-                        >Open My Dashboard</Link
+                    <Search
+                        class="ml-2 size-5 shrink-0 text-[#555b80]"
+                        aria-hidden="true"
+                    />
+                    <input
+                        v-model="search"
+                        class="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-[#555b80]"
+                        placeholder="Search a training"
+                        aria-label="Search a training"
+                    />
+                    <Button class="bg-seal text-white hover:bg-[#1218b8]"
+                        >Search</Button
                     >
-                    <template v-else>
-                        <Link
-                            :href="participantLogin()"
-                            class="font-semibold text-white underline underline-offset-4"
-                            >Log In</Link
-                        >
-                        or
-                        <Link
-                            :href="participantRegister()"
-                            class="font-semibold text-white underline underline-offset-4"
-                            >Create Your Account</Link
-                        >
-                    </template>
+                </form>
+                <p
+                    v-if="!$page.props.auth.participant"
+                    class="mt-5 text-white/90"
+                >
+                    New here?
+                    <Link
+                        :href="participantRegister()"
+                        class="font-semibold text-white underline decoration-sun decoration-2 underline-offset-4"
+                        >Create your account</Link
+                    >
                 </p>
             </div>
-            <img
-                :src="legacyAsset('assets/img/main-logo.png')"
-                alt=""
-                width="486"
-                height="477"
-                class="hero-logo order-1 mx-auto w-44 rounded-full bg-white shadow-xl sm:w-56 lg:order-2 lg:w-80"
-            />
-        </div>
-        <HeroWaves class="mt-12" />
-    </section>
-
-    <section id="trainings" class="scroll-mt-16 py-14">
-        <div class="mx-auto max-w-6xl px-5">
-            <SectionTitle
-                eyebrow="Learning and Development"
-                title="CSC NCR Offered Trainings"
-            />
 
             <div
-                v-if="!$page.props.auth.participant"
-                class="mb-5 flex flex-col items-center gap-4 rounded-lg border border-l-4 border-rule border-l-seal bg-white p-5 text-center shadow-sm md:flex-row md:justify-between md:text-left"
+                v-if="next"
+                class="ticket w-full max-w-2xl justify-self-end rounded-2xl bg-white text-[#14173a]"
+                style="--cut: 68%"
             >
-                <p>
-                    <strong>Registered for a CSC NCR training before?</strong>
-                    You don't need to create a new account. Set your password
-                    using the same email address.
-                </p>
-                <Link
-                    :class="noticeButton"
-                    class="shrink-0 bg-seal hover:bg-seal-ink"
-                    :href="setPassword()"
-                >
-                    <KeyRound class="size-4" aria-hidden="true" /> Set Your
-                    Password
-                </Link>
-            </div>
-
-            <div class="mb-9 grid gap-5 md:grid-cols-3">
-                <div :class="noticeClass" class="border-t-[#dc3545]">
-                    <p>
-                        The CSC NCR
-                        <strong
-                            >2026 L&amp;D Training Calendar and Letter
-                            Invites</strong
-                        >:
-                    </p>
-                    <div class="mt-auto flex flex-wrap justify-center gap-2">
-                        <a
-                            :class="noticeButton"
-                            class="bg-[#c12f3e] hover:bg-[#9d2431]"
-                            href="https://drive.google.com/drive/folders/1snos7HsIy5TU5okW_ZU9S09HRZ1F9TdH?usp=drive_link"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                <div class="grid grid-cols-[68%_32%]">
+                    <div class="min-w-0 p-5 sm:p-6">
+                        <p class="font-semibold text-[#b4121b]">
+                            {{ closes(next) }}
+                        </p>
+                        <DateMark
+                            :start="next.start_date"
+                            :end="next.end_date"
+                            big
+                            class="mt-3 text-seal"
+                        />
+                        <h2
+                            class="wide mt-4 text-lg font-semibold wrap-anywhere"
                         >
-                            <CalendarDays class="size-4" aria-hidden="true" />
-                            Training Calendar
-                        </a>
-                        <a
-                            :class="noticeButton"
-                            class="bg-[#c12f3e] hover:bg-[#9d2431]"
-                            href="/%5BOTRS%5D%20APPROVED-TEMPLATE_Invite-Letter_training.pdf"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            {{ next.name }}
+                        </h2>
+                        <p class="mt-1 text-[#555b80]">
+                            {{
+                                [next.mode, next.fee_label]
+                                    .filter(Boolean)
+                                    .join(', ')
+                            }}
+                        </p>
+                        <Button class="mt-5" :class="sun" @click="chosen = next"
+                            >See this training</Button
                         >
-                            <FileText class="size-4" aria-hidden="true" />
-                            Letter Invites
-                        </a>
+                    </div>
+                    <div
+                        class="flex flex-col items-center justify-center gap-2 border-l-2 border-dashed border-[#c3cae3] p-4 text-center"
+                    >
+                        <b class="narrow text-6xl font-bold text-seal">{{
+                            next.slots
+                        }}</b>
+                        <span class="text-sm leading-tight">{{
+                            next.slots === 1 ? 'slot left' : 'slots left'
+                        }}</span>
                     </div>
                 </div>
-                <div :class="noticeClass" class="border-t-[#198754]">
-                    <p>
-                        Already <strong class="text-[#146c43]">Paid</strong> on
-                        our offered trainings? Send us your
-                        <strong>Proof of Payment</strong> by clicking here:
-                    </p>
-                    <a
-                        :class="noticeButton"
-                        class="mt-auto bg-[#157347] hover:bg-[#0f5132]"
-                        href="/proof_payment"
-                    >
-                        <Banknote class="size-4 shrink-0" aria-hidden="true" />
-                        Upload your Proof of Payment
-                    </a>
-                </div>
-                <div :class="noticeClass" class="border-t-[#0d6efd]">
-                    <p>
-                        Download <strong>Agency-Nominated Forms</strong> here:
-                    </p>
-                    <a
-                        :class="noticeButton"
-                        class="mt-auto bg-[#0b5ed7] hover:bg-[#0a4db0]"
-                        href="https://docs.google.com/document/d/15MgfHCHgafHdfWouA1jJEZ0UpDz9V1qq/edit?usp=sharing&amp;ouid=104951555359252420233&amp;rtpof=true&amp;sd=true"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <FileText class="size-4" aria-hidden="true" />
-                        Agency-Nominated Forms
-                    </a>
-                </div>
             </div>
-
-            <TrainingRegister :entries="register" />
         </div>
     </section>
 
-    <section class="bg-white py-14">
-        <div class="mx-auto max-w-6xl px-5">
-            <SectionTitle
-                eyebrow="Updates"
-                title="Agency Announcements & Guidelines"
-            />
-            <div class="grid gap-6 md:grid-cols-2">
+    <!-- The legacy site's links end in #trainings. -->
+    <div
+        id="trainings"
+        ref="schedule"
+        class="relative page-width -mt-16 scroll-mt-4"
+    >
+        <Schedule
+            v-model:search="search"
+            v-model:chosen="chosen"
+            :entries="register"
+        />
+    </div>
+
+    <section id="user-guide" class="page-width py-20">
+        <h2 :class="h2">From registration to certificate</h2>
+        <p class="mt-3 text-muted-foreground">
+            Four steps, all online except face to face trainings.
+        </p>
+        <ol class="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            <li v-for="([icon, title, text], i) in STEPS" :key="title">
+                <div
+                    class="grid h-32 place-items-center rounded-xl bg-secondary"
+                >
+                    <component
+                        :is="icon"
+                        class="size-12 text-primary"
+                        stroke-width="1.4"
+                        aria-hidden="true"
+                    />
+                </div>
+                <h3 class="mt-5 flex items-center gap-3 text-lg font-semibold">
+                    <span
+                        class="grid size-8 place-items-center rounded-full bg-primary text-base text-primary-foreground"
+                        >{{ i + 1 }}</span
+                    >{{ title }}
+                </h3>
+                <p class="mt-1.5 text-muted-foreground">{{ text }}</p>
+            </li>
+        </ol>
+        <div class="mt-14 grid items-center gap-10 lg:grid-cols-2">
+            <video
+                controls
+                playsinline
+                preload="metadata"
+                class="aspect-video w-full rounded-2xl bg-black"
+                aria-label="Video tutorial: how to register in the OTRS"
+            >
+                <source
+                    :src="legacyAsset('assets/videos/CSCNCR_OTRS_01212026.mp4')"
+                    type="video/mp4"
+                />
+                Your browser does not support the video tag.
+            </video>
+            <div>
+                <h3 class="wide text-xl font-semibold">
+                    Watch the video tutorial
+                </h3>
+                <p class="mt-3 max-w-[60ch]">
+                    A step-by-step walkthrough of the entire process, from
+                    selecting a training course to generating your registration
+                    slip.
+                </p>
+                <p class="mt-3 max-w-[60ch] text-muted-foreground">
+                    Ensure you have a stable internet connection before starting
+                    the registration to avoid data loss.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="relative isolate overflow-hidden bg-deep text-white">
+        <SunRays
+            class="absolute -right-24 -bottom-64 -z-10 w-[520px] text-white/6"
+        />
+        <div class="page-width py-16">
+            <ShieldCheck class="size-10 text-sun" aria-hidden="true" />
+            <h2 class="mt-4" :class="h2">Is this certificate genuine?</h2>
+            <p class="mt-4 max-w-[52ch] text-lg text-white/90">
+                Scan the QR code printed on the certificate or document with
+                your phone's camera. No account needed.
+            </p>
+            <Button size="lg" class="mt-6" :class="sun" as-child>
+                <Link :href="verifyAbout()">How to verify a document</Link>
+            </Button>
+        </div>
+    </section>
+
+    <section class="page-width grid gap-12 py-20 lg:grid-cols-[1fr_440px]">
+        <div>
+            <h2 :class="h2">Forms and guides</h2>
+            <ul class="mt-5 divide-y border-y">
+                <li v-for="[icon, title, text, href] in LINKS" :key="title">
+                    <a
+                        :href="href"
+                        :target="
+                            href === '/proof_payment' ? undefined : '_blank'
+                        "
+                        rel="noopener noreferrer"
+                        class="group flex items-center gap-4 py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                    >
+                        <component
+                            :is="icon"
+                            class="size-6 shrink-0 text-primary"
+                            aria-hidden="true"
+                        />
+                        <span class="min-w-0 flex-1">
+                            <b
+                                class="group-hover:underline group-hover:underline-offset-4"
+                                >{{ title }}</b
+                            >
+                            <span class="block text-muted-foreground">{{
+                                text
+                            }}</span>
+                        </span>
+                        <ArrowUpRight
+                            class="size-5 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <div
+            v-if="!$page.props.auth.participant"
+            class="self-center rounded-2xl bg-sun p-7 text-deep"
+        >
+            <KeyRound class="size-8" aria-hidden="true" />
+            <h2 class="wide mt-4 text-xl font-semibold">
+                Registered for a CSC NCR training before?
+            </h2>
+            <p class="mt-2">
+                You don't need to create a new account. Set your password using
+                the same email address.
+            </p>
+            <Button class="mt-5 bg-deep text-white hover:bg-seal" as-child>
+                <Link :href="setPassword()">Set your password</Link>
+            </Button>
+        </div>
+    </section>
+
+    <section class="border-t bg-card py-16">
+        <div class="page-width">
+            <h2 :class="h2">Announcements and guidelines</h2>
+            <p class="mt-2 text-muted-foreground">
+                Select a picture to enlarge it.
+            </p>
+            <div class="mt-6 grid gap-6 md:grid-cols-2">
                 <button
                     v-for="image in guidelines"
                     :key="image.src"
                     type="button"
-                    class="overflow-hidden rounded-lg shadow-md transition hover:-translate-y-1 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-seal focus-visible:outline-none motion-reduce:transform-none"
+                    class="overflow-hidden rounded-2xl border hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
                     @click="enlarged = image"
                 >
                     <img
@@ -258,19 +399,13 @@ const noticeButton =
                     />
                 </button>
             </div>
-            <p
-                class="mt-4 flex items-center justify-center gap-1.5 text-[0.875rem] text-ink/65 italic"
-            >
-                <ZoomIn class="size-4" aria-hidden="true" /> Click images to
-                enlarge
-            </p>
         </div>
         <Dialog
             :open="enlarged !== null"
             @update:open="(v) => !v && (enlarged = null)"
         >
             <DialogContent
-                class="public-site max-h-[92vh] overflow-auto border-rule bg-white p-3 pt-10 text-ink sm:max-w-5xl"
+                class="max-h-[92vh] overflow-auto p-3 pt-10 sm:max-w-5xl"
             >
                 <DialogTitle class="sr-only">Agency announcement</DialogTitle>
                 <DialogDescription class="sr-only">{{
@@ -286,128 +421,45 @@ const noticeButton =
         </Dialog>
     </section>
 
-    <section id="user-guide" class="scroll-mt-16 py-14">
-        <div class="mx-auto max-w-6xl px-5">
-            <SectionTitle eyebrow="User Guide" title="How to Register" />
-            <div class="grid items-center gap-10 lg:grid-cols-2">
-                <video
-                    controls
-                    playsinline
-                    preload="metadata"
-                    class="aspect-video w-full rounded-lg bg-black shadow-md"
-                    aria-label="Video tutorial: how to register in the OTRS"
-                >
-                    <source
-                        :src="
-                            legacyAsset(
-                                'assets/videos/CSCNCR_OTRS_01212026.mp4',
-                            )
-                        "
-                        type="video/mp4"
-                    />
-                    Your browser does not support the video tag.
-                </video>
-                <div>
-                    <h3
-                        class="text-[1.375rem] leading-snug font-semibold text-[#012970]"
+    <section id="about" class="page-width scroll-mt-4 py-16">
+        <div class="grid items-center gap-10 lg:grid-cols-2">
+            <div class="max-w-[68ch]">
+                <h2 :class="h2">About CSC NCR</h2>
+                <p class="mt-4">
+                    The Civil Service Commission (CSC) is the central personnel
+                    agency of the Philippine government. CSC NCR is committed to
+                    delivering efficient and effective personnel administration
+                    services to all government agencies within the National
+                    Capital Region.
+                </p>
+                <p class="mt-4">
+                    Through this Online Training Registration System (OTRS)
+                    developed by Information Technology Group (ITG) of the Civil
+                    Service Commission National Capital Region (CSC NCR), we aim
+                    to streamline the registration process for our Learning and
+                    Development interventions, ensuring that public servants
+                    have easier access to professional growth opportunities.
+                </p>
+                <ul class="mt-5 grid gap-2.5">
+                    <li
+                        v-for="item in mandate"
+                        :key="item"
+                        class="flex gap-2.5"
                     >
-                        Navigating the Online Training Registration System
-                        (OTRS)
-                    </h3>
-                    <p class="mt-3 text-ink/70 italic">
-                        Follow this simple guide to secure your slot in our
-                        upcoming Learning and Development interventions.
-                    </p>
-                    <p class="mt-3 leading-relaxed">
-                        The OTRS is designed to make your registration
-                        experience fast, paperless, and convenient. Watch the
-                        video tutorial to see a step-by-step walkthrough of the
-                        entire process, from selecting a training course to
-                        generating your registration slip.
-                    </p>
-                    <ol class="mt-5 flex flex-col gap-3">
-                        <li
-                            v-for="([title, body], i) in steps"
-                            :key="title"
-                            class="flex gap-3"
-                        >
-                            <span
-                                class="flex size-7 shrink-0 items-center justify-center rounded-full bg-seal text-[0.875rem] font-semibold text-white"
-                                aria-hidden="true"
-                                >{{ i + 1 }}</span
-                            >
-                            <span><strong>{{ title }}</strong> {{ body }}</span>
-                        </li>
-                    </ol>
-                    <p class="mt-5 flex gap-2 text-[0.875rem] text-ink/70">
-                        <Info
-                            class="mt-0.5 size-4 shrink-0"
+                        <CircleCheck
+                            class="mt-0.5 size-5 shrink-0 text-primary"
                             aria-hidden="true"
                         />
-                        Note: Ensure you have a stable internet connection
-                        before starting the registration to avoid data loss.
-                    </p>
-                </div>
+                        {{ item }}
+                    </li>
+                </ul>
             </div>
-        </div>
-    </section>
-
-    <section id="about" class="scroll-mt-16 bg-white py-14">
-        <div class="mx-auto max-w-6xl px-5">
-            <SectionTitle eyebrow="Who We Are" title="About the Agency" />
-            <div class="grid items-center gap-10 lg:grid-cols-2">
-                <div>
-                    <h3 class="text-[1.375rem] font-semibold text-[#012970]">
-                        CSC National Capital Region
-                    </h3>
-                    <p class="mt-3 text-ink/70 italic">
-                        Empowering public servants through excellence in human
-                        resource administration.
-                    </p>
-                    <p class="mt-3 leading-relaxed">
-                        The Civil Service Commission (CSC) is the central
-                        personnel agency of the Philippine government. CSC NCR
-                        is committed to delivering efficient and effective
-                        personnel administration services to all government
-                        agencies within the National Capital Region.
-                    </p>
-                    <p class="mt-3 leading-relaxed">
-                        Through this Online Training Registration System (OTRS)
-                        developed by Information Technology Group (ITG) of the
-                        Civil Service Commission National Capital Region (CSC
-                        NCR), we aim to streamline the registration process for
-                        our Learning and Development interventions, ensuring
-                        that public servants have easier access to professional
-                        growth opportunities.
-                    </p>
-                    <ul class="mt-5 flex flex-col gap-2.5">
-                        <li
-                            v-for="item in mandate"
-                            :key="item"
-                            class="flex gap-2.5"
-                        >
-                            <CircleCheck
-                                class="mt-0.5 size-5 shrink-0 text-seal"
-                                aria-hidden="true"
-                            />
-                            {{ item }}
-                        </li>
-                    </ul>
-                    <a
-                        href="#trainings"
-                        class="public-button mt-7 inline-flex items-center gap-2 rounded-md px-5 py-2.5 font-medium"
-                    >
-                        View Our Programs
-                        <ArrowRight class="size-4" aria-hidden="true" />
-                    </a>
-                </div>
-                <img
-                    :src="legacyAsset('assets/img/cscncr_main_hrd.jpg')"
-                    alt="CSC NCR Human Resource Division"
-                    loading="lazy"
-                    class="h-auto w-full rounded-2xl shadow-md"
-                />
-            </div>
+            <img
+                :src="legacyAsset('assets/img/cscncr_main_hrd.jpg')"
+                alt="CSC NCR Human Resource Division"
+                loading="lazy"
+                class="h-auto w-full rounded-2xl"
+            />
         </div>
     </section>
 </template>

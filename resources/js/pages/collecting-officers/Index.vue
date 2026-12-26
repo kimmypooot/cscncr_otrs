@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
     AlertDialog,
@@ -72,7 +73,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -193,23 +194,16 @@ function confirmDelete() {
 <template>
     <Head title="Manage Collecting Officer" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    Manage Collecting Officer
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    CSC staff authorised to receive training payments. Their
-                    names are written onto participant records and printed on
-                    receipts.
-                </p>
-            </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Manage Collecting Officer"
+            text="CSC staff authorised to receive training payments. Their names are written onto participant records and printed on receipts."
+        >
             <Button size="sm" @click="openAdd">
                 <Plus class="size-4" />
                 Add Collecting Officer
             </Button>
-        </div>
+        </PageHeader>
 
         <!--
             Receipts naming an officer this list no longer holds. These are real
@@ -226,7 +220,7 @@ function confirmDelete() {
             <AlertDescription>
                 <ul class="mt-1 list-inside list-disc">
                     <li v-for="row in unmatched" :key="row.name">
-                        {{ row.name }} —
+                        {{ row.name }}:
                         {{ row.participants.toLocaleString() }} record(s)
                     </li>
                 </ul>
@@ -245,11 +239,12 @@ function confirmDelete() {
             <Input
                 v-model="search"
                 placeholder="Name, position, or office"
+                aria-label="Search collecting officers"
                 class="pl-8"
             />
         </div>
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
@@ -278,7 +273,7 @@ function confirmDelete() {
                                 <span class="font-medium">{{
                                     officer.location
                                 }}</span>
-                                <p class="text-xs text-muted-foreground">
+                                <p class="text-sm text-muted-foreground">
                                     {{ officer.locationLabel }}
                                 </p>
                             </TableCell>
@@ -288,7 +283,7 @@ function confirmDelete() {
                                 }}</span>
                                 <p
                                     v-if="officer.sharedWithAnotherEntry"
-                                    class="text-xs text-muted-foreground"
+                                    class="text-sm text-muted-foreground"
                                 >
                                     Also listed for another office
                                 </p>
@@ -312,7 +307,7 @@ function confirmDelete() {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        aria-label="Edit"
+                                        :aria-label="'Edit ' + officer.name"
                                         @click="openEdit(officer)"
                                     >
                                         <Pencil class="size-3.5" />
@@ -320,12 +315,12 @@ function confirmDelete() {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        aria-label="Delete"
+                                        :aria-label="'Delete ' + officer.name"
                                         :disabled="!officer.canDelete"
                                         :title="
                                             officer.canDelete
                                                 ? 'Delete'
-                                                : 'Cannot be deleted — receipts name this officer and no other entry carries the name'
+                                                : 'Cannot be deleted. Receipts name this officer, and no other entry has the same name'
                                         "
                                         @click="deleting = officer"
                                     >
@@ -343,11 +338,10 @@ function confirmDelete() {
             </CardContent>
         </Card>
 
-        <p class="text-xs text-muted-foreground">
-            "On receipts" counts participant records naming this officer. An
-            officer who is named on a receipt and listed only once cannot be
-            deleted — removing them would leave those receipts naming somebody
-            this system can no longer identify.
+        <p class="max-w-[80ch] text-sm text-muted-foreground">
+            "On receipts" counts the participant records naming this officer. An
+            officer who is on a receipt and listed only once is locked and
+            cannot be deleted, so every receipt keeps its officer.
         </p>
 
         <!-- Add / edit -->
@@ -362,7 +356,7 @@ function confirmDelete() {
                         }}
                     </DialogTitle>
                     <DialogDescription v-if="editing">
-                        {{ editing.name }} — {{ editing.locationLabel }}
+                        {{ editing.name }}, {{ editing.locationLabel }}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -449,7 +443,7 @@ function confirmDelete() {
                                     "
                                 />
                                 <span class="text-sm">
-                                    Also correct the receipts — update all
+                                    Also correct the receipts: update all
                                     {{ editing?.references.toLocaleString() }}
                                     participant record(s) to the new name. Do
                                     this to fix a misspelling. For a genuine

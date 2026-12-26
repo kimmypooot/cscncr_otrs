@@ -177,6 +177,20 @@ class Training extends Model
     }
 
     /**
+     * What is coming up, soonest at the top; then undated ones; then those already over.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeSoonestFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw('CASE WHEN COALESCE(end_date, start_date) < ? THEN 2 WHEN start_date IS NULL THEN 1 ELSE 0 END', [now('Asia/Manila')->toDateString()])
+            ->orderBy('start_date')
+            ->orderBy('deadline');
+    }
+
+    /**
      * The complement, for the HRD management screen only.
      *
      * Deliberately NOT `whereNot('status', 'Active')`: `status` is a plain
@@ -240,7 +254,7 @@ class Training extends Model
         if ($this->deadline === null) {
             $blockers[] = 'It has no registration deadline.';
         } elseif ($this->registrationClosed()) {
-            $blockers[] = 'Its registration deadline has already passed. To publish it anyway, edit it '
+            $blockers[] = 'Its registration deadline has already passed. To show it anyway, edit it '
                 . 'and allow registration after the deadline (possible until its start date).';
         }
 
@@ -331,6 +345,30 @@ class Training extends Model
     public static function feeAmount(?string $fee): float
     {
         return (float) preg_replace('/[^0-9.]/', '', (string) $fee);
+    }
+
+    /** What these people owe or paid. The PRIME-HRM discount is 20% of the fee. */
+    public static function amountDue(float $fee, int $people, int $discounted): float
+    {
+        return round($fee * ($people - 0.2 * $discounted), 2);
+    }
+
+    /**
+     * The top of every staff page about this training.
+     *
+     * @return array{id:int, name:string, start:?string, end:?string, mode:?string, location:?string, fee:string}
+     */
+    public function heading(): array
+    {
+        return [
+            'id'       => $this->id,
+            'name'     => $this->name,
+            'start'    => $this->start_date?->toDateString(),
+            'end'      => $this->end_date?->toDateString(),
+            'mode'     => $this->mode,
+            'location' => $this->location,
+            'fee'      => $this->feeLabel(),
+        ];
     }
 
     /** Fee as display text. Blank or "0" means no fee is charged. */

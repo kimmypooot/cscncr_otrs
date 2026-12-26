@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 // Aliased: a prop below is also called `documents` (the row array), and in a
 // template the prop wins. Without the alias `documentRoutes.create()` resolves to
 // the array and throws at runtime — which is exactly what happened.
@@ -9,13 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { downloadCsv } from '@/lib/csv';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -168,7 +163,18 @@ const exportCsv = () =>
 <template>
     <Head title="Document Management" />
 
-    <div class="flex h-full flex-1 flex-col gap-4 p-4">
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Documents"
+            text="Outgoing Document Control Log of CSC NCR HRD. Each document type has its own numbering series."
+        >
+            <Button as-child>
+                <Link :href="documentRoutes.create()"
+                    ><Plus aria-hidden="true" />New Document</Link
+                >
+            </Button>
+        </PageHeader>
+
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Total Documents"
@@ -195,23 +201,6 @@ const exportCsv = () =>
         </div>
 
         <Card>
-            <CardHeader class="flex flex-row items-start justify-between gap-4">
-                <div>
-                    <CardTitle
-                        >Outgoing Document Control Log — CSC NCR HRD</CardTitle
-                    >
-                    <CardDescription>
-                        Each document type has its own numbering series.
-                    </CardDescription>
-                </div>
-                <Button as-child>
-                    <Link :href="documentRoutes.create()">
-                        <Plus class="size-4" />
-                        New Document
-                    </Link>
-                </Button>
-            </CardHeader>
-
             <CardContent class="flex flex-col gap-4">
                 <Tabs v-model="activeTab">
                     <TabsList>
@@ -247,13 +236,17 @@ const exportCsv = () =>
                         />
                         <Input
                             v-model="search"
-                            placeholder="Search code, series number, subject or recipient…"
+                            placeholder="Code, series number, subject, or recipient"
+                            aria-label="Search documents"
                             class="pl-8"
                         />
                     </div>
 
                     <Select v-model="typeFilter">
-                        <SelectTrigger class="sm:w-60">
+                        <SelectTrigger
+                            class="sm:w-60"
+                            aria-label="Document type"
+                        >
                             <SelectValue placeholder="All Types" />
                         </SelectTrigger>
                         <SelectContent>
@@ -269,7 +262,7 @@ const exportCsv = () =>
                     </Select>
 
                     <Select v-model="fileFilter">
-                        <SelectTrigger class="sm:w-44">
+                        <SelectTrigger class="sm:w-44" aria-label="File status">
                             <SelectValue placeholder="Any File Status" />
                         </SelectTrigger>
                         <SelectContent>
@@ -305,17 +298,13 @@ const exportCsv = () =>
                             >
                                 No documents match these filters.
                             </TableEmpty>
-                            <TableRow
-                                v-for="doc in filtered"
-                                :key="doc.id"
-                                class="cursor-pointer"
-                            >
+                            <TableRow v-for="doc in filtered" :key="doc.id">
                                 <TableCell
                                     class="font-medium whitespace-nowrap"
                                 >
                                     <Link
                                         :href="documentRoutes.show(doc.id)"
-                                        class="hover:underline"
+                                        class="text-primary underline-offset-4 hover:underline"
                                     >
                                         {{
                                             doc.series_label ??

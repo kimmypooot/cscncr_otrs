@@ -64,6 +64,42 @@ class ParticipantProfile extends Model
         return (int) Carbon::parse($birthdate, 'Asia/Manila')->diffInYears(now('Asia/Manila'));
     }
 
+    /**
+     * Other accounts that seem to be the same person: same first and last name, same birthdate.
+     *
+     * Only the account's own person is compared. Colleagues registered under one
+     * address share its account, and the birthdate saved there is not theirs.
+     *
+     * @return list<string> Their email addresses.
+     */
+    public static function duplicatesOf(Participant $participant): array
+    {
+        $email = mb_strtolower(trim((string) $participant->email));
+        $name = self::nameKey($participant->only(self::NAMES));
+        $mine = self::valuesFor($email);
+
+        if (blank($mine['birthdate'] ?? null) || self::nameKey($mine) !== $name) {
+            return [];
+        }
+
+        $emails = self::query()
+            ->where('data->birthdate', $mine['birthdate'])
+            ->where('email', '!=', $email)
+            ->orderBy('email')
+            ->get()
+            ->map(fn (self $other): string => $other->email)
+            ->filter(fn (string $other): bool => self::nameKey(self::valuesFor($other)) === $name)
+            ->all();
+
+        return array_values($emails);
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private static function nameKey(array $values): string
+    {
+        return mb_strtolower(trim((string) ($values['fname'] ?? '')) . '|' . trim((string) ($values['lname'] ?? '')));
+    }
+
     public static function passwordHash(string $email): ?string
     {
         return self::query()->where('email', $email)->first()?->password;

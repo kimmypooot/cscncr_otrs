@@ -11,31 +11,31 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import InputError from '@/components/InputError.vue';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import PageHeader from '@/components/PageHeader.vue';
+import PaymentPanel from '@/components/PaymentPanel.vue';
+import type { PersonPayment } from '@/types/otrs';
 import EditParticipant from '@/components/EditParticipant.vue';
-import { Badge } from '@/components/ui/badge';
-import { statusVariant } from '@/lib/status';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
-import { FileText, FileX, Trash2 } from '@lucide/vue';
+import { FileText, FileX, Trash2, Users } from '@lucide/vue';
 import { dashboard } from '@/routes';
+import { index as participantsIndex } from '@/routes/participants';
 import { destroy as destroyProof } from '@/routes/participants/proof';
 import {
     destroy as participantDestroy,
     file as participantFile,
-    payment as participantPayment,
 } from '@/routes/participants';
 
 interface ParticipantDetail {
@@ -48,8 +48,6 @@ interface ParticipantDetail {
     status: string;
     hasPaid: boolean;
     orno: string | null;
-    ordate: string | null;
-    collecting_officer: string | null;
     statusTraining: string | null;
     training: string;
     dateTraining: string | null;
@@ -73,9 +71,12 @@ interface ParticipantDetail {
 
 const props = defineProps<{
     participant: ParticipantDetail;
+    duplicates: { emails: string[]; hidden: number };
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
-    officers: string[];
+    payment: PersonPayment;
+    /** Null when no training matches the name and dates on the registration any more. */
+    trainingId: number | null;
     attendance: {
         url: string;
         days: { date: string; today: boolean; time: string | null }[];
@@ -85,33 +86,17 @@ const props = defineProps<{
     offices: { code: string; label: string }[];
 }>();
 
-const payment = useForm({
-    status: props.participant.status,
-    orno: props.participant.orno ?? '',
-    ordate: props.participant.ordate ?? '',
-    collecting_officer: props.participant.collecting_officer ?? '',
-});
-
-function savePayment() {
-    payment.post(participantPayment(props.participant.id).url, {
-        preserveScroll: true,
-    });
-}
-
-/** The office's officers, plus whoever is already recorded, so saving never drops a name. */
-const officerChoices = computed(() => {
-    const recorded = props.participant.collecting_officer;
-
-    return recorded && !props.officers.includes(recorded)
-        ? [recorded, ...props.officers]
-        : props.officers;
-});
-
 const confirmingProof = ref(false);
 
+const proofForm = useForm({ reason: '' });
+
 function deleteProof() {
-    router.delete(destroyProof(props.participant.id).url, {
+    proofForm.delete(destroyProof(props.participant.id).url, {
         preserveScroll: true,
+        onSuccess: () => {
+            confirmingProof.value = false;
+            proofForm.reason = '';
+        },
     });
 }
 
@@ -165,7 +150,7 @@ const details = computed(
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -173,39 +158,53 @@ defineOptions({
 <template>
     <Head :title="participant.name" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    {{ participant.name }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ participant.training }}
-                    <Badge
-                        class="ml-2"
-                        :variant="statusVariant(participant.status)"
-                    >
-                        {{ participant.status }}
-                    </Badge>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            :title="participant.name"
+            :text="
+                [participant.training, participant.dateTraining]
+                    .filter(Boolean)
+                    .join(', ')
+            "
+            :back="
+                trainingId
+                    ? {
+                          title: 'Back to participants',
+                          href: participantsIndex(trainingId).url,
+                      }
+                    : undefined
+            "
+        >
+            <EditParticipant
+                :id="participant.id"
+                :record="record"
+                :choices="choices"
+                :offices="offices"
+            />
+            <Button variant="outline" @click="confirmingDelete = true">
+                <Trash2 aria-hidden="true" />
+                Delete Participant
+            </Button>
+        </PageHeader>
+
+        <Alert v-if="duplicates.emails.length || duplicates.hidden">
+            <Users class="size-4" />
+            <AlertTitle>Possible duplicate account</AlertTitle>
+            <AlertDescription>
+                <p>
+                    Another account has the same first name, last name and
+                    birthdate. It may be the same person using a different email
+                    address, or two different people.
                 </p>
-            </div>
-            <div class="flex gap-2">
-                <EditParticipant
-                    :id="participant.id"
-                    :record="record"
-                    :choices="choices"
-                    :offices="offices"
-                />
-                <Button
-                    variant="outline"
-                    size="sm"
-                    @click="confirmingDelete = true"
-                >
-                    <Trash2 class="size-4" />
-                    Delete Participant
-                </Button>
-            </div>
-        </div>
+                <p v-if="duplicates.emails.length" class="break-all">
+                    {{ duplicates.emails.join(', ') }}
+                </p>
+                <p v-if="duplicates.hidden">
+                    {{ duplicates.hidden }} account(s) are not handled by your
+                    office. Please contact HRD to check.
+                </p>
+            </AlertDescription>
+        </Alert>
 
         <div class="grid gap-5 lg:grid-cols-3">
             <Card class="lg:col-span-2">
@@ -215,100 +214,23 @@ defineOptions({
                 <CardContent>
                     <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                         <div v-for="[label, value] in details" :key="label">
-                            <dt
-                                class="text-xs tracking-wide text-muted-foreground uppercase"
-                            >
+                            <dt class="text-sm text-muted-foreground">
                                 {{ label }}
                             </dt>
-                            <dd class="text-sm">{{ value }}</dd>
+                            <dd class="font-medium wrap-anywhere">
+                                {{ value }}
+                            </dd>
                         </div>
                     </dl>
                 </CardContent>
             </Card>
 
             <div class="flex flex-col gap-5">
-                <Card>
+                <Card class="gap-4 pb-0">
                     <CardHeader>
                         <CardTitle>Payment</CardTitle>
                     </CardHeader>
-                    <CardContent class="flex flex-col gap-3">
-                        <div class="grid gap-1.5">
-                            <Label for="status">Payment Status</Label>
-                            <Select v-model="payment.status">
-                                <SelectTrigger id="status">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem
-                                        v-for="s in statuses"
-                                        :key="s"
-                                        :value="s"
-                                    >
-                                        {{ s }}
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <p
-                                v-if="payment.errors.status"
-                                class="text-sm text-destructive"
-                            >
-                                {{ payment.errors.status }}
-                            </p>
-                        </div>
-
-                        <div class="grid gap-1.5">
-                            <Label for="orno">OR No.</Label>
-                            <Input
-                                id="orno"
-                                v-model="payment.orno"
-                                maxlength="12"
-                            />
-                            <p
-                                v-if="payment.errors.orno"
-                                class="text-sm text-destructive"
-                            >
-                                {{ payment.errors.orno }}
-                            </p>
-                        </div>
-
-                        <div class="grid gap-1.5">
-                            <Label for="ordate">Date of OR</Label>
-                            <Input
-                                id="ordate"
-                                v-model="payment.ordate"
-                                type="date"
-                            />
-                        </div>
-
-                        <div class="grid gap-1.5">
-                            <Label for="collecting_officer"
-                                >Collecting Officer</Label
-                            >
-                            <NativeSelect
-                                id="collecting_officer"
-                                v-model="payment.collecting_officer"
-                                class="w-full"
-                            >
-                                <NativeSelectOption value=""
-                                    >Select</NativeSelectOption
-                                >
-                                <NativeSelectOption
-                                    v-for="name in officerChoices"
-                                    :key="name"
-                                    :value="name"
-                                >
-                                    {{ name }}
-                                </NativeSelectOption>
-                            </NativeSelect>
-                        </div>
-
-                        <Button
-                            :disabled="payment.processing"
-                            @click="savePayment"
-                        >
-                            Save Changes
-                        </Button>
-                    </CardContent>
+                    <PaymentPanel :person="payment" :statuses="statuses" />
                 </Card>
 
                 <Card v-if="attendance">
@@ -376,7 +298,7 @@ defineOptions({
                                     title="Recorded in the database, but the file is no longer on disk"
                                 >
                                     <FileX class="size-4" />
-                                    {{ item.label }} — missing
+                                    {{ item.label }} (file missing)
                                 </span>
                                 <Button
                                     v-if="item.slot === 'proof'"
@@ -414,22 +336,48 @@ defineOptions({
             </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog v-model:open="confirmingProof">
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Proof of Payment</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {{ participant.name }} will need to upload it again. The
-                        payment status is not changed.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="deleteProof"
-                        >Yes, delete it!</AlertDialogAction
-                    >
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <Dialog v-model:open="confirmingProof">
+            <DialogContent>
+                <form class="space-y-4" @submit.prevent="deleteProof">
+                    <DialogHeader>
+                        <DialogTitle>Delete Proof of Payment</DialogTitle>
+                        <DialogDescription>
+                            {{ participant.name }} will need to upload it again.
+                            The payment status is not changed.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div class="grid gap-1.5">
+                        <Label for="proof-reason">Reason</Label>
+                        <Textarea
+                            id="proof-reason"
+                            v-model="proofForm.reason"
+                            maxlength="300"
+                            rows="3"
+                            required
+                            placeholder="For example: The amount cannot be read."
+                        />
+                        <p class="text-sm text-muted-foreground">
+                            Emailed to the participant, unless they are already
+                            Paid or the training is over.
+                        </p>
+                        <InputError :message="proofForm.errors.reason" />
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="confirmingProof = false"
+                            >Cancel</Button
+                        >
+                        <Button
+                            type="submit"
+                            variant="destructive"
+                            :disabled="proofForm.processing"
+                            >Yes, delete it!</Button
+                        >
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

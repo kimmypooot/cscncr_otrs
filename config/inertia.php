@@ -22,6 +22,12 @@ return [
 
     ],
 
+    'history' => [
+        // Back after Log out must not show the last person's pages. The login
+        // pages throw the key away with Inertia::clearHistory().
+        'encrypt' => true,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Pages

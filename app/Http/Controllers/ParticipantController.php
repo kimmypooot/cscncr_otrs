@@ -9,10 +9,14 @@ use App\Http\Requests\UpdateParticipantRequest;
 use App\Mail\ParticipantNotice;
 use App\Models\CollectingOfficer;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
+use App\Models\StaffUser;
 use App\Models\Training;
+use App\Models\WithdrawalRequest;
 use App\Services\AttendanceService;
 use App\Services\ParticipantService;
 use App\Services\SecureStorage;
+use App\Services\WithdrawalService;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -64,12 +68,20 @@ class ParticipantController extends Controller
             ->search($request->string('q')->toString())
             ->withPaymentStatus($request->string('status')->toString())
             ->withExclusiveFlag()
+            ->withExists(['withdrawals as withdrawing' => fn (Builder $query) => $query->where('status', WithdrawalRequest::PENDING)])
             ->inRosterOrder()
             ->paginate(50)
             ->withQueryString()
             ->through($this->present(...));
 
+        // Somebody out of reach, or since moved to another training, is simply not shown.
+        $person = $request->integer('person') > 0
+            ? (clone $base)->find($request->integer('person'))
+            : null;
+
         return Inertia::render('participants/Index', [
+            'heading'  => $training->heading(),
+            'person'   => $person ? $this->payment($person) : null,
             'training' => [
                 'id'        => $training->id,
                 'name'      => $training->name,
@@ -117,10 +129,9 @@ class ParticipantController extends Controller
                 'home_address'      => $participant->home_address,
                 'food_restrictions' => $participant->food_restrictions,
                 'remarks'           => $participant->remarks,
-                'ordate'            => $participant->ordate,
-                'collecting_officer' => $participant->collecting_officer,
                 'timereg'           => $participant->timereg,
             ]),
+            'duplicates' => $this->presentDuplicates($participant, $request->user()),
             'files'    => $this->presentFiles($participant),
             'statuses' => Participant::PAYMENT_STATUSES,
             'attendance' => $this->presentAttendance($participant),
@@ -128,11 +139,23 @@ class ParticipantController extends Controller
             'record'   => $participant->only(self::EDITABLE),
             'choices'  => RegisterParticipantRequest::options() + ['training_statuses' => Participant::TRAINING_STATUSES],
             'offices'  => $request->user()->isHrdAdmin() ? Office::options() : [],
-            'officers' => CollectingOfficer::query()
-                ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
-                ->orderBy('name')
-                ->pluck('name'),
+            'payment'  => $this->payment($participant),
+            'trainingId' => $this->participants->trainingOf($participant)?->id,
         ]);
+    }
+
+    /**
+     * A field office is told of an account it does not handle, but not whose address it is.
+     *
+     * @return array{emails: list<string>, hidden: int}
+     */
+    private function presentDuplicates(Participant $participant, StaffUser $user): array
+    {
+        $all = ParticipantProfile::duplicatesOf($participant);
+        $emails = array_values(array_filter($all, fn (string $email): bool => $user->isHrdAdmin()
+            || Participant::query()->visibleTo($user)->registeredWith($email)->exists()));
+
+        return ['emails' => $emails, 'hidden' => count($all) - count($emails)];
     }
 
     public function update(UpdateParticipantRequest $request, Participant $participant): RedirectResponse
@@ -168,9 +191,34 @@ class ParticipantController extends Controller
 
     public function destroyProof(Request $request, Participant $participant): RedirectResponse
     {
-        $this->participants->deleteProof($participant, $request->user());
+        // Before the form is checked, or its messages would answer another office.
+        $this->participants->assertCanManage($request->user(), $participant);
+
+        $reason = $request->validate(
+            ['reason' => ['required', 'string', 'max:300']],
+            ['reason.required' => 'Please say why, so the participant knows what to fix.'],
+        )['reason'];
+
+        $this->participants->deleteProof($participant, $reason, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'The proof of payment has been deleted.']);
+
+        return back();
+    }
+
+    public function decideWithdrawal(Request $request, Participant $participant, WithdrawalService $withdrawals): RedirectResponse
+    {
+        $this->participants->assertCanManage($request->user(), $participant);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,decline'],
+            'remark'   => ['nullable', 'required_if:decision,decline', 'string', 'max:500'],
+        ], ['remark.required_if' => 'Please say why, so the participant knows.']);
+        $approve = $data['decision'] === 'approve';
+
+        $withdrawals->decide($participant, $approve, $data['remark'] ?? null, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $approve ? 'Withdrawal approved.' : 'Withdrawal declined.']);
 
         return back();
     }
@@ -238,6 +286,40 @@ class ParticipantController extends Controller
 
     // ------------------------------------------------------------ presenting
 
+    /**
+     * What checking a payment needs, and nothing else about the person.
+     *
+     * @return array<string,mixed>
+     */
+    private function payment(Participant $participant): array
+    {
+        $file = SecureStorage::resolveOutputPath($participant->proof_file);
+        $withdrawal = $participant->withdrawals()->pending()->first();
+
+        return [
+            'id'                 => $participant->id,
+            'name'               => $participant->fullName(),
+            'position'           => $participant->positiontitle,
+            'office'             => $participant->officeCode(),
+            'status'             => $participant->status,
+            'orno'               => $participant->orno,
+            'ordate'             => $participant->ordate,
+            'collecting_officer' => $participant->collecting_officer,
+            'proof'              => empty($participant->proof_file) ? null : [
+                'url'   => $file === null ? null : route('participants.file', [$participant, 'proof']),
+                'image' => str_starts_with(SecureStorage::mimeTypeFor((string) $participant->proof_file), 'image/'),
+            ],
+            'withdrawal'         => $withdrawal === null ? null : [
+                'reason' => $withdrawal->reason,
+                'at'     => $withdrawal->created_at->timezone('Asia/Manila')->format('j M Y, g:i A'),
+            ],
+            'officers'           => CollectingOfficer::query()
+                ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
+                ->orderBy('name')
+                ->pluck('name'),
+        ];
+    }
+
     /** @return array{url:string,days:list<array<string,mixed>>}|null Null unless face to face. */
     private function presentAttendance(Participant $participant): ?array
     {
@@ -282,6 +364,8 @@ class ParticipantController extends Controller
             // selected it — see Participant::scopeWithExclusiveFlag().
             'primeHrm'        => $participant->hasPrimeHrmDiscount(),
             'isExclusive'     => $participant->isExclusiveRegistration(),
+            // Selected for the roster only; the record page has it in `payment`.
+            'withdrawing'     => (bool) ($participant->getAttributes()['withdrawing'] ?? false),
         ];
     }
 
