@@ -184,6 +184,19 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('training')
         ->name('participants.export');
 
+    Route::post('trainings/{training}/participants/payment', [ParticipantBulkController::class, 'payment'])
+        ->whereNumber('training')
+        ->middleware('throttle:10,1')
+        ->name('participants.group-payment');
+
+    Route::post('trainings/{training}/participants/{participant}/attendance', [ParticipantController::class, 'attendance'])
+        ->whereNumber(['training', 'participant'])
+        ->name('participants.attendance');
+
+    Route::post('participants/{participant}/supervisory-document/verify', [ParticipantController::class, 'verifyDocument'])
+        ->whereNumber('participant')
+        ->name('participants.verify-document');
+
     Route::middleware('hrd')->whereNumber('training')->group(function () {
         Route::post('trainings/{training}/participants/training-status', [ParticipantBulkController::class, 'trainingStatus'])
             ->name('participants.training-status');

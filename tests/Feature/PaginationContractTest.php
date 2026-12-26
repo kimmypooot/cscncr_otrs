@@ -40,6 +40,7 @@ final class PaginationContractTest extends TestCase
         parent::setUp();
         $this->createTrainingsTable();
         $this->createParticipantsTable();
+        $this->createCollectingOfficerTable();
         $this->createExclusiveRegistrationsTable();
         $this->createAuditLogTable();
     }

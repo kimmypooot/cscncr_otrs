@@ -22,6 +22,11 @@ class AttendanceService
     /** shortcut: day1..5_status are all there is, so day 6 onward is not recorded; add a table if a training runs longer. */
     private const MAX_DAYS = 5;
 
+    public const STATUSES = ['Present', 'Late', 'Absent', 'Excused'];
+
+    /** The ones that mean the person was there. */
+    public const ATTENDED = ['Present', 'Late'];
+
     public function __construct(private readonly ParticipantService $participants) {}
 
     public function applies(Participant $participant, ?Training $training): bool
@@ -86,7 +91,15 @@ class AttendanceService
         return $dates;
     }
 
-    /** @return list<array{date:string,today:bool,time:?string}> One entry per training day. */
+    /** @return array{status:?string, time:?string} From "Present 08:05 AM", "Late" and so on. */
+    public static function read(?string $stored): array
+    {
+        [$status, $time] = explode(' ', trim((string) $stored), 2) + [1 => null];
+
+        return ['status' => $status === '' ? null : $status, 'time' => $time];
+    }
+
+    /** @return list<array{date:string,today:bool,status:?string,time:?string}> One entry per training day. */
     public function days(Participant $participant, Training $training): array
     {
         $days = [];
@@ -95,8 +108,7 @@ class AttendanceService
             $days[] = [
                 'date'  => $date->format('F j, Y'),
                 'today' => $date->toDateString() === now('Asia/Manila')->toDateString(),
-                // Stored as "Present 08:05 AM".
-                'time'  => str_replace('Present ', '', (string) $participant->{'day' . ($i + 1) . '_status'}) ?: null,
+                ...self::read($participant->{'day' . ($i + 1) . '_status'}),
             ];
         }
 
@@ -120,12 +132,46 @@ class AttendanceService
         $column = 'day' . ($today + 1) . '_status';
         $before = (string) $participant->{$column};
 
-        // A second scan keeps the first time of arrival.
-        if ($present === ($before !== '')) {
+        // A second scan keeps the first time of arrival, but somebody marked Absent has now arrived.
+        if ($present ? in_array(self::read($before)['status'], self::ATTENDED, true) : $before === '') {
             return;
         }
 
-        $participant->forceFill([$column => $present ? 'Present ' . now('Asia/Manila')->format('h:i A') : ''])->save();
+        $this->save($participant, $column, $present ? 'Present ' . now('Asia/Manila')->format('h:i A') : '');
+    }
+
+    /** Marked by hand on the participants page: any day up to today, in any mode. Null clears the day. */
+    public function set(Participant $participant, Training $training, int $day, ?string $status, StaffUser $actor): void
+    {
+        $this->participants->assertCanManage($actor, $participant);
+
+        $date = (self::dates($training)[$day - 1] ?? null)?->toDateString();
+        $today = now('Asia/Manila')->toDateString();
+
+        if ($date === null || $date > $today) {
+            throw ValidationException::withMessages(['day' => 'That day of the training has not come yet.']);
+        }
+
+        if (! in_array($participant->status, Participant::HOLDS_SLOT, true)) {
+            throw ValidationException::withMessages(['day' => 'This person is no longer on the training.']);
+        }
+
+        $column = 'day' . $day . '_status';
+
+        if (self::read($participant->{$column})['status'] === $status) {
+            return;
+        }
+
+        // The time is the time of arrival, which nobody knows for a day already past.
+        $time = $date === $today && in_array($status, self::ATTENDED, true) ? now('Asia/Manila')->format(' h:i A') : '';
+
+        $this->save($participant, $column, $status . $time);
+    }
+
+    private function save(Participant $participant, string $column, string $value): void
+    {
+        $before = (string) $participant->{$column};
+        $participant->forceFill([$column => $value])->save();
 
         AuditLog::recordChange(
             'ATTENDANCE_RECORDED',

@@ -19,3 +19,10 @@ const VARIANTS: Record<string, BadgeVariants['variant']> = {
 /** Finished or closed states (Completed, Cancelled, ARCHIVED) fall through to neutral. */
 export const statusVariant = (status: unknown): BadgeVariants['variant'] =>
     VARIANTS[String(status)] ?? 'neutral';
+
+/** One day of attendance in words: "Present, 08:05 AM". */
+export const attendanceText = (day: {
+    status: string | null;
+    time: string | null;
+}): string =>
+    [day.status, day.time].filter(Boolean).join(', ') || 'Not recorded';

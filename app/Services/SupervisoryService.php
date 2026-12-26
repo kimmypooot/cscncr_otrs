@@ -54,7 +54,9 @@ class SupervisoryService
                 $query->where('status_training', Participant::TRAINING_COMPLETED);
 
                 foreach (range(1, 5) as $day) {
-                    $query->orWhere("day{$day}_status", '<>', '');
+                    foreach (AttendanceService::ATTENDED as $status) {
+                        $query->orWhere("day{$day}_status", 'like', $status . '%');
+                    }
                 }
             });
     }
@@ -78,6 +80,17 @@ class SupervisoryService
             @unlink($stored->getPathname());
 
             throw $e;
+        }
+    }
+
+    public function verify(Participant $participant, StaffUser $actor): void
+    {
+        $verified = DB::table('supervisory_documents')->where('participant_id', $participant->id)->whereNull('verified_at')
+            ->update(['verified_by' => $actor->username, 'verified_at' => now(), 'updated_at' => now()]);
+
+        if ($verified > 0) {
+            AuditLog::record('SUPERVISORY_DOCUMENT_VERIFIED', 'participant', $participant->id,
+                detail: 'Supervisory document verified for ' . $participant->fullName());
         }
     }
 
