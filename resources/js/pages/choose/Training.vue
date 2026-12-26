@@ -27,7 +27,7 @@ const PAGES = {
     attendance: {
         title: 'Attendance scanner',
         text: 'Choose a face to face or hybrid training to set up a phone as its attendance scanner.',
-        none: 'No face to face or hybrid training from the last 90 days or coming up.',
+        none: 'No face to face or hybrid training is going on or coming up.',
         open: scannersIndex,
     },
     outputs: {

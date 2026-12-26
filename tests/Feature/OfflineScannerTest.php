@@ -228,12 +228,13 @@ class OfflineScannerTest extends TestCase
     {
         $online = $this->training(['name' => 'Online Course', 'mode' => 'Online']);
         $this->training(['name' => 'Old Course', 'start_date' => '2025-01-06', 'end_date' => '2025-01-07']);
+        $this->training(['name' => 'Ended Last Month', 'start_date' => '2026-02-03', 'end_date' => '2026-02-04']);
         DB::table('output_trainings')->insert(['training_id' => $online->id, 'created_by' => 'x', 'created_at' => now()]);
 
         $this->actingAs($this->hrd);
         $this->get(route('choose.attendance'))->assertInertia(fn ($p) => $p->has('trainings', 1)->where('trainings.0.id', $this->training->id)->where('trainings.0.today', true));
-        $this->get(route('choose.outputs'))->assertInertia(fn ($p) => $p->has('trainings', 2));
-        $this->get(route('choose.certificates'))->assertInertia(fn ($p) => $p->has('trainings', 2));
+        $this->get(route('choose.outputs'))->assertInertia(fn ($p) => $p->has('trainings', 3));
+        $this->get(route('choose.certificates'))->assertInertia(fn ($p) => $p->has('trainings', 3));
 
         $this->actingAs($this->fieldOffice('DOH'));
         $this->get(route('choose.attendance'))->assertInertia(fn ($p) => $p->has('trainings', 1));

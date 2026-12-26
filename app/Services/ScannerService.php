@@ -24,13 +24,20 @@ class ScannerService
 
     public function __construct(private readonly AttendanceService $attendance) {}
 
+    /** Null for a training that is not held in person. */
+    public static function worksUntil(Training $training): ?CarbonImmutable
+    {
+        return AttendanceService::inPerson($training)
+            ? CarbonImmutable::parse(($training->end_date ?? $training->start_date)->toDateString(), 'Asia/Manila')->addDays(self::DAYS_AFTER)->endOfDay()
+            : null;
+    }
+
     /** @return array{AttendanceScanner, string} The link, and its code: kept only as a hash, so this is the one time it can be shown. */
     public function issue(Training $training, StaffUser $actor, ?string $label, bool $practice): array
     {
-        $end = $training->end_date ?? $training->start_date;
-        $expires = $end === null ? null : CarbonImmutable::parse($end->toDateString(), 'Asia/Manila')->addDays(self::DAYS_AFTER)->endOfDay();
+        $expires = self::worksUntil($training);
 
-        if ($expires === null || $expires->isPast() || ! AttendanceService::inPerson($training)) {
+        if ($expires === null || $expires->isPast()) {
             throw ValidationException::withMessages(['label' => 'A scanner can only be set up for a face to face or hybrid training that has not ended.']);
         }
 

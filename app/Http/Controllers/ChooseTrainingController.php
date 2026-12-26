@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Training;
-use App\Services\AttendanceService;
+use App\Services\ScannerService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -19,7 +19,7 @@ class ChooseTrainingController extends Controller
 
     public function attendance(): Response
     {
-        return $this->page('attendance', $this->trainings()->filter(AttendanceService::inPerson(...)));
+        return $this->page('attendance', $this->trainings()->filter(fn (Training $t): bool => ScannerService::worksUntil($t)?->isFuture() ?? false));
     }
 
     /** HRD can also start collecting. An office sees the page only once that is on. */
