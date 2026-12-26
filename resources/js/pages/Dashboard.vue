@@ -722,7 +722,7 @@ defineOptions({
                         class="flex items-start gap-4 py-4"
                     >
                         <DateMark
-                            class="w-28 shrink-0 text-primary [&_b]:text-3xl [&_span]:text-base"
+                            class="w-28 shrink-0 text-primary [&_b]:text-3xl [&_span]:text-sm"
                             :start="training.start"
                             :end="training.end"
                         />

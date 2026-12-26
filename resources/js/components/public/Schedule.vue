@@ -79,7 +79,7 @@ const selectClass =
         class="overflow-hidden rounded-2xl border bg-card shadow-[0_30px_60px_-30px_#01034f80]"
     >
         <div class="flex flex-wrap items-center gap-3 px-5 pt-6 sm:px-6">
-            <h2 class="wide mr-auto text-[1.375rem] font-semibold">
+            <h2 class="wide mr-auto text-2xl font-semibold">
                 Training schedule
             </h2>
             <div
