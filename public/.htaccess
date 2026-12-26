@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # The site now answers at the domain root (see ../../.htaccess). Links already
+    # sent or bookmarked keep working; 307 keeps a form post a post.
+    RewriteCond %{THE_REQUEST} \s/otrs_v2/public[/?\s]
+    RewriteRule ^(.*)$ /$1 [R=307,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
