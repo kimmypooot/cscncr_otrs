@@ -19,13 +19,11 @@ defineOptions({
 <template>
     <Head title="Appearance settings" />
 
-    <h1 class="sr-only">Appearance settings</h1>
-
     <div class="space-y-6">
         <Heading
             variant="small"
             title="Appearance settings"
-            description="Update the appearance settings for your account"
+            description="Light, dark, or the same as your device"
         />
         <AppearanceTabs />
     </div>

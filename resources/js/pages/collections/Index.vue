@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { Download, Printer, TriangleAlert } from '@lucide/vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -93,7 +94,7 @@ const print = () => window.print();
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -101,22 +102,11 @@ defineOptions({
 <template>
     <Head title="Report of Collections" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    Report of Collections
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    Trainings conducted in
-                    {{
-                        props.filters.month
-                            ? MONTHS[props.filters.month - 1]
-                            : 'all months'
-                    }},
-                    {{ props.filters.year ?? 'all years' }}
-                </p>
-            </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Report of Collections"
+            :text="`Trainings conducted in ${props.filters.month ? MONTHS[props.filters.month - 1] : 'all months'}, ${props.filters.year ?? 'all years'}`"
+        >
             <div class="flex flex-wrap items-end gap-3 print:hidden">
                 <div class="grid gap-1">
                     <Label for="month">Select Month</Label>
@@ -163,24 +153,19 @@ defineOptions({
                     Print
                 </Button>
             </div>
-        </div>
+        </PageHeader>
 
-        <!-- The four cards of the legacy report, in its order and colours. -->
+        <!-- The four figures of the legacy report, in its order. -->
         <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div
                 v-for="card in cards"
                 :key="card.label"
-                class="rounded-md border-l-4 bg-card p-4 shadow-sm"
-                :class="card.blue ? 'border-[#0d6efd]' : 'border-[#198754]'"
+                class="rounded-2xl border bg-card p-5"
             >
                 <dt class="text-sm text-muted-foreground">{{ card.label }}</dt>
                 <dd
-                    class="mt-1 text-2xl font-medium tabular-nums"
-                    :class="
-                        card.blue
-                            ? 'text-[#0d6efd] dark:text-blue-400'
-                            : 'text-[#198754] dark:text-green-400'
-                    "
+                    class="mt-1 text-2xl font-bold tabular-nums"
+                    :class="card.blue ? 'text-primary' : 'text-ok'"
                 >
                     {{ card.value }}
                 </dd>
@@ -213,7 +198,7 @@ defineOptions({
             </AlertDescription>
         </Alert>
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
@@ -242,7 +227,7 @@ defineOptions({
                                 {{ row.training }}
                                 <span
                                     v-if="!row.feeKnown"
-                                    class="text-xs text-muted-foreground"
+                                    class="text-sm text-muted-foreground"
                                 >
                                     (fee unknown)
                                 </span>

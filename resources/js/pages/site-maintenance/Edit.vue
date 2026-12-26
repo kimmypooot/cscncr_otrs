@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -57,7 +58,7 @@ function save() {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -65,16 +66,11 @@ defineOptions({
 <template>
     <Head title="System Maintenance" />
 
-    <div class="flex max-w-3xl flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                System Maintenance
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                Closes the public pages of both the old and the new OTRS. Staff
-                can still sign in, and document verification stays open.
-            </p>
-        </div>
+    <div class="max-w-4xl grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="System Maintenance"
+            text="Closes the public pages of both the old and the new OTRS. Staff can still sign in, and document verification stays open."
+        />
 
         <Alert :variant="settings.enabled ? 'destructive' : 'default'">
             <AlertTitle
