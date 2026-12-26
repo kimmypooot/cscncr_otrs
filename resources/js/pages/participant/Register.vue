@@ -39,21 +39,12 @@ const facts = computed(() =>
         ['Registration Deadline', props.training.deadline_label],
     ].filter(([, value]) => value),
 );
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'CSC NCR Offered Trainings', href: offered() },
-        ],
-    },
-});
 </script>
 
 <template>
     <Head :title="`Register — ${training.name}`" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
+    <div class="flex flex-col gap-4">
         <div>
             <p class="text-sm text-muted-foreground">Registration Form</p>
             <h1 class="text-xl font-semibold tracking-tight">

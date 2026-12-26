@@ -12,16 +12,12 @@ defineProps<{
         emailed: boolean;
     } | null;
 }>();
-
-defineOptions({
-    layout: { breadcrumbs: [{ title: 'Dashboard', href: dashboard() }] },
-});
 </script>
 
 <template>
     <Head title="Registration received" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
+    <div class="flex flex-col gap-4">
         <h1 class="text-xl font-semibold tracking-tight">
             {{
                 registration ? 'Registration Received' : 'Nothing to show here'
@@ -55,7 +51,7 @@ defineOptions({
 
                     <p class="mt-5">
                         <Link
-                            :href="section('trainings')"
+                            :href="dashboard()"
                             class="rounded-md bg-seal px-4 py-2 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink"
                         >
                             Upload Proof of Payment

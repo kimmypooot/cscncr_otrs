@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
-import ParticipantSidebar from '@/components/ParticipantSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
@@ -19,10 +17,7 @@ withDefaults(defineProps<Props>(), {
 
 <template>
     <AppShell variant="sidebar">
-        <ParticipantSidebar
-            v-if="usePage().component.startsWith('participant/')"
-        />
-        <AppSidebar v-else />
+        <AppSidebar />
         <AppContent
             variant="sidebar"
             class="min-w-0 overflow-x-clip bg-background"

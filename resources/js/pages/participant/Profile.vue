@@ -13,21 +13,12 @@ defineProps<{
     nameEditable: boolean;
     saved: boolean;
 }>();
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'Profile Information', href: profile() },
-        ],
-    },
-});
 </script>
 
 <template>
     <Head :title="newAccount ? 'Create Your Account' : 'Profile Information'" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
+    <div class="flex flex-col gap-4">
         <h1 class="text-xl font-semibold tracking-tight">
             {{ newAccount ? 'Create Your Account' : 'Profile Information' }}
         </h1>

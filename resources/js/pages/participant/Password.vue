@@ -15,15 +15,6 @@ const props = defineProps<{
     saved: boolean;
 }>();
 
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'Password', href: password() },
-        ],
-    },
-});
-
 const form = useForm({
     current_password: '',
     password: '',
@@ -42,7 +33,7 @@ function submit() {
 <template>
     <Head :title="title" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
+    <div class="flex flex-col gap-4">
         <div>
             <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
             <p class="text-sm text-muted-foreground">

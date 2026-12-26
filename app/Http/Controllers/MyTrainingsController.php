@@ -15,8 +15,8 @@ use App\Services\AuditLog;
 use App\Services\CertificateService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
-use App\Services\RegistrationService;
 use App\Services\SecureStorage;
+use App\Support\Office;
 use App\Support\RegistrationState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -48,9 +48,8 @@ class MyTrainingsController extends Controller
 {
     /** Address => page. */
     public const SECTIONS = [
-        'trainings'    => 'participant/Trainings',
-        'qr-code'      => 'participant/QrCode',
         'certificates' => 'participant/Certificates',
+        'account'      => 'participant/Account',
     ];
 
     private const CODE_MINUTES = 10;
@@ -80,17 +79,13 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.profile');
         }
 
-        return Inertia::render('participant/Dashboard', [
-            'registrations' => $this->presented($email),
-            'offered'       => Training::query()->published()->orderBy('start_date')->get()
-                ->reject(fn (Training $t) => $t->registrationClosed() || $t->slots <= 0)
-                ->take(5)
-                ->map(fn (Training $t) => [
-                    'id'       => $t->id,
-                    'name'     => $t->name,
-                    'dates'    => RegistrationService::formatTrainingDate($t->start_date?->toDateString(), $t->end_date?->toDateString()),
-                    'deadline' => $t->deadline?->format('F j, Y'),
-                ])->values(),
+        $registrations = $this->presented($email);
+
+        return Inertia::render('participant/Trainings', [
+            'registrations' => $registrations,
+            'next'          => RegistrationState::next($registrations),
+            'received'      => $request->session()->get('received'),
+            'upload'        => $request->integer('upload') ?: null,
         ]);
     }
 
@@ -111,6 +106,8 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.index');
         }
 
+        Inertia::clearHistory();
+
         return Inertia::render('auth/ParticipantLogin', [
             'mode'           => $mode,
             'sentTo'         => $request->session()->get('participant_code.email'),
@@ -119,7 +116,7 @@ class MyTrainingsController extends Controller
         ]);
     }
 
-    /** My Trainings, My QR Code and Certificates: the same registrations, each showing its part. */
+    /** Certificates and My Account. */
     public function section(Request $request, string $section): Response|RedirectResponse
     {
         $email = $request->session()->get('participant_email');
@@ -128,11 +125,22 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.index');
         }
 
-        return Inertia::render(self::SECTIONS[$section], [
-            'registrations' => $this->presented($email),
-            'received'      => $request->session()->get('received'),
-            'upload'        => $request->integer('upload') ?: null,
-        ]);
+        return Inertia::render(self::SECTIONS[$section], $section === 'account'
+            ? ['values' => $this->accountValues($email)]
+            : ['registrations' => $this->presented($email)]);
+    }
+
+    /** @return array<string,?string> Only what the page shows: the home address and the like stay here. */
+    private function accountValues(string $email): array
+    {
+        $values = ParticipantProfile::valuesFor($email);
+
+        return [
+            'mobileno'      => $values['mobileno'] ?? null,
+            'agency_name'   => $values['agency_name'] ?? null,
+            'positiontitle' => $values['positiontitle'] ?? null,
+            'office'        => isset($values['location']) ? Office::label($values['location']) : null,
+        ];
     }
 
     /** The permanent QR code of the account, the same for every training. */
@@ -383,7 +391,7 @@ class MyTrainingsController extends Controller
 
         $this->attach($registration, $request->file('proof_file'));
 
-        return to_route('my-trainings.section', 'trainings')->with('received', $registration->id);
+        return to_route('my-trainings.index')->with('received', $registration->id);
     }
 
     public function profile(Request $request): Response|RedirectResponse

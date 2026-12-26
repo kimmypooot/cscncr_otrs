@@ -14,15 +14,6 @@ import type { Registration } from '@/types/participant';
 
 const props = defineProps<{ registrations: Registration[] }>();
 
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard() },
-            { title: 'Certificates', href: section('certificates') },
-        ],
-    },
-});
-
 const rows = computed(() =>
     props.registrations.flatMap((r) => [
         ...r.certificates.map((c) => ({
@@ -48,7 +39,7 @@ const rows = computed(() =>
 <template>
     <Head title="Certificates" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
+    <div class="flex flex-col gap-4">
         <h1 class="text-xl font-semibold tracking-tight">Certificates</h1>
 
         <Card>
