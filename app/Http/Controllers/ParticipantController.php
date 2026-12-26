@@ -243,15 +243,17 @@ class ParticipantController extends Controller
         $data = $request->validated();
         $columns = ['status', 'orno', 'ordate', 'collecting_officer'];
         $before = $participant->only($columns);
+        // Cancelling does not undo the payment: the receipt is what a refund is asked with.
+        $keeps = $data['status'] === Participant::STATUS_CANCELLED && ! $request->has('orno');
         // Changing this person back takes a slot again, which an undo would not return.
         $withdrew = WithdrawalRequest::slotReturned($participant->id);
 
         $this->participants->recordPayment(
             $participant,
             $data['status'],
-            $data['orno'] ?? null,
-            $request->receiptDate(),
-            $data['collecting_officer'] ?? null,
+            $keeps ? $before['orno'] : $data['orno'] ?? null,
+            $keeps ? $before['ordate'] : $request->receiptDate(),
+            $keeps ? $before['collecting_officer'] : $data['collecting_officer'] ?? null,
             $request->user(),
         );
 

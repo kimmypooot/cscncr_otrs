@@ -25,12 +25,21 @@ You are now withdrawn from **{{ $participant->training }}** ({{ $participant->da
 Remark: {{ $note }}
 
 @endif
+@if (trim((string) $participant->orno) !== '')
+A fee already paid is not returned automatically. You can ask for a refund in My Trainings.
+@else
 A fee already paid is not returned automatically. Please contact us about it.
+@endif
 @break
 @case(\App\Mail\ParticipantUpdate::NOT_WITHDRAWN)
 Your request to withdraw from **{{ $participant->training }}** ({{ $participant->date_training }}) was not approved. You are still registered.
 
 Reason: {{ $note }}
+@break
+@case(\App\Mail\ParticipantUpdate::REFUND)
+This is about your refund for **{{ $participant->training }}** ({{ $participant->date_training }}).
+
+{{ $note }}
 @break
 @endswitch
 

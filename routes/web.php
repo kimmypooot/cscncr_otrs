@@ -108,6 +108,10 @@ Route::middleware('maintenance')->group(function () {
             ->whereNumber('participant')
             ->middleware('throttle:100,5')
             ->name('withdraw');
+        Route::post('{participant}/refund', [MyTrainingsController::class, 'requestRefund'])
+            ->whereNumber('participant')
+            ->middleware('throttle:100,5')
+            ->name('refund');
     });
 });
 

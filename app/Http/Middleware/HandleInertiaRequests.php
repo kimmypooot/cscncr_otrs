@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\RefundStatus;
 use App\Models\ParticipantProfile;
+use App\Models\RefundRequest;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -70,6 +72,11 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+
+            // How many refunds HRD has not looked at, beside the link.
+            'refundsWaiting' => fn (): int => $request->user()?->isHrdAdmin()
+                ? RefundRequest::query()->where('status', RefundStatus::Review)->count()
+                : 0,
 
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

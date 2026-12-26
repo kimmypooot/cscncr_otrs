@@ -13,4 +13,6 @@ export type NavItem = {
     isActive?: boolean;
     /** Not also current on the pages below it. */
     exact?: boolean;
+    /** How many are waiting, shown beside the title. */
+    waiting?: number;
 };
