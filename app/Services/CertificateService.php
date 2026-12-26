@@ -80,6 +80,22 @@ class CertificateService
         return $type->provesCompletion() && ! $participant->hasPaid() && ! $this->isFree($training);
     }
 
+    /**
+     * People who finished their training and have no certificate of this type yet.
+     *
+     * @return Builder<Participant>
+     */
+    public function awaiting(CertificateType $type): Builder
+    {
+        return Participant::query()
+            ->where('status_training', Participant::TRAINING_COMPLETED)
+            ->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])
+            ->whereDoesntHave('certificates', fn (Builder $query) => $query->where('type', $type))
+            ->when($type === CertificateType::Completion, fn (Builder $query) => $query->where(fn (Builder $q) => $q
+                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhere('cert_file', 'like', self::FOLDER . '%'))
+                ->whereDoesntHave('certificates', fn (Builder $q) => $q->whereNotNull('earlier_file')));
+    }
+
     public function isFree(?Training $training): bool
     {
         return $training?->feeLabel() === 'Free';
@@ -209,14 +225,7 @@ class CertificateService
         $this->assertIssuer($actor);
         $this->assertTrainingReady($type, (string) $training->mode);
 
-        $waiting = Participant::query()
-            ->forTraining($training)
-            ->where('status_training', Participant::TRAINING_COMPLETED)
-            ->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])
-            ->whereDoesntHave('certificates', fn (Builder $query) => $query->where('type', $type))
-            ->when($type === CertificateType::Completion, fn (Builder $query) => $query->where(fn (Builder $q) => $q
-                ->whereNull('cert_file')->orWhere('cert_file', '')->orWhere('cert_file', 'like', self::FOLDER . '%'))
-                ->whereDoesntHave('certificates', fn (Builder $q) => $q->whereNotNull('earlier_file')));
+        $waiting = $this->awaiting($type)->forTraining($training);
 
         $needsPayment = $type->provesCompletion() && ! $this->isFree($training);
         $eligible = (clone $waiting)->when($needsPayment, fn (Builder $query) => $query->whereIn('status', Participant::SETTLED_STATUSES));

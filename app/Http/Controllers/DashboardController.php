@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CertificateType;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
+use App\Services\CertificateService;
 use App\Services\DatabaseBackupService;
 use App\Services\MaintenanceMode;
 use App\Services\TrainingService;
 use App\Support\Office;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +32,13 @@ class DashboardController extends Controller
     /** A backup older than this is raised as something to act on. */
     private const BACKUP_STALE_DAYS = 7;
 
-    public function __construct(private readonly TrainingService $trainings) {}
+    /** How long a finished training stays in the home page's reminders and lists. */
+    private const RECENT_DAYS = 90;
+
+    public function __construct(
+        private readonly TrainingService $trainings,
+        private readonly CertificateService $certificates,
+    ) {}
 
     public function index(Request $request, DatabaseBackupService $backups): Response
     {
@@ -59,6 +68,12 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get()
                 ->map(fn (Training $t): array => ['id' => $t->id, 'name' => $t->name, 'dateRange' => $t->dateRange()]),
+            // For the shortcuts that first ask "Which training?".
+            'choices'    => Training::query()
+                ->whereDate('end_date', '>=', $today->subDays(self::RECENT_DAYS)->toDateString())
+                ->orderBy('start_date')
+                ->get()
+                ->map(fn (Training $t): array => ['id' => $t->id, 'label' => $t->name . ', ' . $t->dateRange()]),
             'hrd'        => $isHrd ? $this->hrd($today, $backups) : null,
         ]);
     }
@@ -74,6 +89,8 @@ class DashboardController extends Controller
     private function programmes(?StaffUser $user, CarbonImmutable $today): Collection
     {
         $trainings = Training::query()->toBase()->get()->keyBy(fn (object $t) => Training::runKey($t->name, $t->start_date, $t->end_date));
+
+        $ready = $this->certificatesReady($user, $today);
 
         $count = 'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END)';
 
@@ -91,8 +108,11 @@ class DashboardController extends Controller
             ->orderByDesc('training_start_date')
             ->orderBy('training')
             ->get()
-            ->map(function (object $row) use ($trainings, $today): array {
-                $training = $trainings->get(Training::runKey($row->training, $row->training_start_date, $row->training_end_date));
+            ->map(function (object $row) use ($trainings, $ready, $today): array {
+                $key = Training::runKey($row->training, $row->training_start_date, $row->training_end_date);
+                $training = $trainings->get($key);
+                $waiting = $training ? $ready->get($key) : null;
+                $free = $this->certificates->isFree((new Training)->forceFill(['fee' => $training?->fee]));
 
                 return [
                     'id'         => $training?->id,
@@ -108,8 +128,32 @@ class DashboardController extends Controller
                     'promissory' => (int) $row->promissory,
                     'closed'     => $row->registered - $row->paid - $row->pending - $row->promissory,
                     'toReview'   => (int) $row->to_review,
+                    'certificatesReady' => (int) ($free ? $waiting?->everyone : $waiting?->paid),
                 ];
             });
+    }
+
+    /**
+     * People a certificate can be issued to now, per recent run. Whoever already
+     * holds one that proves completion, in any format, has nothing to wait for.
+     *
+     * @return Collection<string, \stdClass>
+     */
+    private function certificatesReady(?StaffUser $user, CarbonImmutable $today): Collection
+    {
+        if (! $user?->isHrdAdmin()) {
+            return collect();
+        }
+
+        return $this->certificates->awaiting(CertificateType::Completion)
+            ->whereDoesntHave('certificates', fn (Builder $query) => $query->where('type', '<>', CertificateType::Appearance))
+            ->where('training_end_date', '>=', $today->subDays(self::RECENT_DAYS)->toDateString())
+            ->toBase()
+            ->select('training', 'training_start_date', 'training_end_date')
+            ->selectRaw('COUNT(*) as everyone, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as paid', [Participant::STATUS_PAID])
+            ->groupBy('training', 'training_start_date', 'training_end_date')
+            ->get()
+            ->keyBy(fn (object $row) => Training::runKey($row->training, $row->training_start_date, $row->training_end_date));
     }
 
     /**
