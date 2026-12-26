@@ -163,6 +163,7 @@ class ParticipantController extends Controller
                 'recipients' => $t->recipients(),
             ]),
             'canTransfer'    => (bool) $user?->isHrdAdmin(),
+            'canScan'        => AttendanceService::inPerson($training),
             'trainingStatuses' => Participant::TRAINING_STATUSES,
             'transferTargets' => $user?->isHrdAdmin()
                 ? Training::query()->whereKeyNot($training->id)->orderByDesc('start_date')->orderBy('name')->get()

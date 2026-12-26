@@ -8,6 +8,7 @@ use App\Models\StaffUser;
 use App\Models\Training;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -31,9 +32,13 @@ class AttendanceService
 
     public function applies(Participant $participant, ?Training $training): bool
     {
-        return $training?->start_date !== null
-            && in_array($training->mode, ['Face to Face', 'Hybrid'], true)
+        return self::inPerson($training)
             && ! in_array($participant->status, [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED], true);
+    }
+
+    public static function inPerson(?Training $training): bool
+    {
+        return $training?->start_date !== null && in_array($training->mode, ['Face to Face', 'Hybrid'], true);
     }
 
     /** Keeps the link from being made up for someone else's id. */
@@ -115,29 +120,43 @@ class AttendanceService
         return $days;
     }
 
-    /** Marks today, or takes today's mark back when the wrong person was scanned. */
-    public function mark(Participant $participant, bool $present, StaffUser $actor): void
+    /**
+     * Marks a day, or takes its mark back when the wrong person was scanned.
+     *
+     * @param  CarbonInterface|null  $at  When they were scanned, if that was earlier: a phone without internet sends later.
+     * @param  string|null  $via  What recorded it, for the activity log.
+     * @return bool False when there was nothing to change.
+     */
+    public function mark(Participant $participant, bool $present, StaffUser $actor, ?CarbonInterface $at = null, ?string $via = null): bool
     {
         $this->participants->assertCanManage($actor, $participant);
 
         $training = $this->participants->trainingOf($participant);
-        $today = $this->applies($participant, $training)
-            ? array_search(true, array_column($this->days($participant, $training), 'today'), true)
+        $at = ($at ?? now())->copy()->setTimezone('Asia/Manila');
+        $day = $this->applies($participant, $training)
+            ? array_search($at->toDateString(), array_map(fn (CarbonInterface $date): string => $date->toDateString(), self::dates($training)), true)
             : false;
 
-        if ($today === false) {
+        if ($day === false) {
             throw ValidationException::withMessages(['present' => 'Attendance can only be recorded on the day of a face to face training.']);
         }
 
-        $column = 'day' . ($today + 1) . '_status';
-        $before = (string) $participant->{$column};
+        $column = 'day' . ($day + 1) . '_status';
 
-        // A second scan keeps the first time of arrival, but somebody marked Absent has now arrived.
-        if ($present ? in_array(self::read($before)['status'], self::ATTENDED, true) : $before === '') {
-            return;
-        }
+        return DB::transaction(function () use ($participant, $column, $present, $actor, $at, $via): bool {
+            // Locked, because two phones can send the same person at the same moment.
+            $participant->setRawAttributes(Participant::query()->lockForUpdate()->findOrFail($participant->id)->getAttributes(), true);
+            $before = $participant->{$column};
 
-        $this->save($participant, $column, $present ? 'Present ' . now('Asia/Manila')->format('h:i A') : '');
+            // A second scan keeps the first time of arrival, but somebody marked Absent has now arrived.
+            if ($present ? in_array(self::read($before)['status'], self::ATTENDED, true) : (string) $before === '') {
+                return false;
+            }
+
+            $this->save($participant, $column, $present ? 'Present ' . $at->format('h:i A') : '', $actor, $via);
+
+            return true;
+        });
     }
 
     /** Marked by hand on the participants page: any day up to today, in any mode. Null clears the day. */
@@ -165,21 +184,22 @@ class AttendanceService
         // The time is the time of arrival, which nobody knows for a day already past.
         $time = $date === $today && in_array($status, self::ATTENDED, true) ? now('Asia/Manila')->format(' h:i A') : '';
 
-        $this->save($participant, $column, $status . $time);
+        $this->save($participant, $column, $status . $time, $actor);
     }
 
-    private function save(Participant $participant, string $column, string $value): void
+    private function save(Participant $participant, string $column, string $value, StaffUser $actor, ?string $via = null): void
     {
         $before = (string) $participant->{$column};
         $participant->forceFill([$column => $value])->save();
 
-        AuditLog::recordChange(
+        AuditLog::record(
             'ATTENDANCE_RECORDED',
             'participant',
             $participant->id,
             [$column => $before],
-            [$column => $participant->{$column}],
-            detail: $participant->fullName() . ' — ' . $participant->training,
+            [$column => $value],
+            implode(' — ', array_filter([$participant->fullName(), $participant->training, $via])),
+            $actor->username,
         );
     }
 }

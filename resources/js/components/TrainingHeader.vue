@@ -65,8 +65,10 @@ const tabs = computed(() =>
     ),
 );
 
+/** The scanner belongs to attendance. */
 const isOpen = (tab: { page: string; tab?: string }) =>
-    page.component === tab.page && tab.tab === props.tab;
+    page.component.replace('scanners/Index', 'participants/Index') ===
+        tab.page && tab.tab === props.tab;
 </script>
 
 <template>

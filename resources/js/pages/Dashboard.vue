@@ -971,6 +971,11 @@ defineOptions({
                     </li>
                     <li>Open the link, then mark the day they attended.</li>
                 </ol>
+                <p>
+                    Many people, or a venue without internet? Open the
+                    training's Participants page and press
+                    <b>Set up scanner</b>.
+                </p>
             </DialogContent>
         </Dialog>
     </div>

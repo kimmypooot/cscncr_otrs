@@ -6,6 +6,7 @@ import {
     ArrowUp,
     Download,
     Printer,
+    ScanLine,
     Search,
     ShieldCheck,
     UserPlus,
@@ -50,6 +51,7 @@ import {
     trainingStatus,
     verifyDocument,
 } from '@/routes/participants';
+import { index as scannersIndex } from '@/routes/scanners';
 import type { PersonPayment, StaffEmail, TrainingHeading } from '@/types/otrs';
 
 interface Mark {
@@ -121,6 +123,8 @@ const props = defineProps<{
     officers: string[];
     emails: StaffEmail[];
     canTransfer: boolean;
+    /** Held in person, so attendance can be scanned. */
+    canScan: boolean;
     trainingStatuses: string[];
     transferTargets: { id: number; label: string; slots: number | null }[];
     officeLabel: string;
@@ -416,6 +420,15 @@ const exportUrl = computed(
             <Button class="bg-white/15 text-white hover:bg-white/25" as-child>
                 <a :href="exportUrl"
                     ><Download aria-hidden="true" />Export to Excel</a
+                >
+            </Button>
+            <Button
+                v-if="canScan"
+                class="bg-white/15 text-white hover:bg-white/25"
+                as-child
+            >
+                <Link :href="scannersIndex(training.id)"
+                    ><ScanLine aria-hidden="true" />Set up scanner</Link
                 >
             </Button>
             <Button

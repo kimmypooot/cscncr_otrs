@@ -3,9 +3,11 @@ import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     Award,
+    BadgeCheck,
     CalendarDays,
     ChartColumn,
     Database,
+    FileCheck,
     FileText,
     GraduationCap,
     History,
@@ -15,6 +17,7 @@ import {
     MailCheck,
     PenLine,
     PhilippinePeso,
+    ScanLine,
     Users,
     UserStar,
     Wallet,
@@ -36,6 +39,11 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { activityLog, dashboard } from '@/routes';
+import {
+    attendance as chooseForAttendance,
+    certificates as chooseForCertificates,
+    outputs as chooseForOutputs,
+} from '@/routes/choose';
 import { index as documentsIndex } from '@/routes/documents';
 import { manage as manageParticipants } from '@/routes/participants';
 import { index as programmesIndex } from '@/routes/programmes';
@@ -61,8 +69,9 @@ const WITHIN: [prefix: string, title: string][] = [
     ['training-names/', 'Manage Trainings'],
     ['participants/Index', 'Manage Trainings'],
     ['participants/Create', 'Manage Trainings'],
-    ['certificates/Index', 'Manage Trainings'],
-    ['outputs/Index', 'Manage Trainings'],
+    ['scanners/Index', 'Attendance scanner'],
+    ['outputs/Index', 'Training outputs'],
+    ['certificates/Index', 'Issue certificates'],
     ['participants/', 'All Participants'],
     ['email-templates/', 'Email templates'],
     ['certificates/List', 'From a list'],
@@ -97,11 +106,30 @@ const allNavItems: GatedNavItem[] = [
         icon: Users,
     },
     {
+        title: 'Attendance scanner',
+        group: 'Trainings',
+        href: chooseForAttendance(),
+        icon: ScanLine,
+    },
+    {
+        title: 'Training outputs',
+        group: 'Trainings',
+        href: chooseForOutputs(),
+        icon: FileCheck,
+    },
+    {
         title: 'Supervisory courses',
         group: 'Trainings',
         hrdOnly: true,
         href: supervisoryIndex(),
         icon: UserStar,
+    },
+    {
+        title: 'Issue certificates',
+        group: 'Certificates',
+        hrdOnly: true,
+        href: chooseForCertificates(),
+        icon: BadgeCheck,
     },
     {
         title: 'From a list',
@@ -197,13 +225,17 @@ const allNavItems: GatedNavItem[] = [
  * Hiding a link is not a permission check.
  */
 const page = usePage();
-/** A field office has neither of those two links, so Home stands for both. */
+const allowed = (item: GatedNavItem) =>
+    !item.hrdOnly || page.props.auth?.isHrdAdmin;
+/** Home stands for a link this account does not have. */
 const current = computed(() => {
     const title = WITHIN.find(([prefix]) =>
         page.component.startsWith(prefix),
     )?.[1];
 
-    return title && !page.props.auth?.isHrdAdmin ? 'Home' : title;
+    return title && !allNavItems.some((i) => i.title === title && allowed(i))
+        ? 'Home'
+        : title;
 });
 
 const navGroups = computed(() =>
@@ -211,9 +243,7 @@ const navGroups = computed(() =>
         .map((label) => ({
             label,
             items: allNavItems.filter(
-                (item) =>
-                    item.group === label &&
-                    (!item.hrdOnly || page.props.auth?.isHrdAdmin),
+                (item) => item.group === label && allowed(item),
             ),
         }))
         .filter((group) => group.items.length > 0),
