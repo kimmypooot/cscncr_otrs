@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Training;
+use App\Services\SupervisoryService;
+use App\Support\SupervisoryRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -114,7 +116,8 @@ class RegisterParticipantRequest extends FormRequest
         // redirect the registration to another programme.
         $clean['training_id'] = (int) $this->route('training');
 
-        $this->replace($clean);
+        // A file left among the text answers counts as a failed upload.
+        $this->replace(array_diff_key($clean, $this->allFiles()));
     }
 
     /** @return array<string, mixed> */
@@ -168,6 +171,9 @@ class RegisterParticipantRequest extends FormRequest
             'radioPersonal' => ['required', Rule::in(['Yes'])],
             'radioCharge'   => ['required', Rule::in(['Yes'])],
             'radioCert'     => ['required', Rule::in(['Yes'])],
+
+            // Whether it is needed depends on the course and the salary grade: see withValidator.
+            'supervisory_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:3072'],
         ];
     }
 
@@ -184,6 +190,14 @@ class RegisterParticipantRequest extends FormRequest
                 );
             }
 
+            if ($this->supervisoryRuleApplies()) {
+                if (SupervisoryRule::refuses($grade)) {
+                    $validator->errors()->add('salary_grade', 'This course is for Salary Grade ' . SupervisoryRule::minimum() . ' and above.');
+                } elseif (SupervisoryRule::needsDocument($grade) && ! $this->hasFile('supervisory_document')) {
+                    $validator->errors()->add('supervisory_document', 'Please attach a document showing that staff report to you.');
+                }
+            }
+
             // Reject anything that survived folding and still cannot be stored,
             // rather than letting the database reject the whole request.
             foreach ($this->all() as $field => $value) {
@@ -195,6 +209,13 @@ class RegisterParticipantRequest extends FormRequest
                 }
             }
         });
+    }
+
+    /** Staff adding someone by hand decide for themselves. */
+    protected function supervisoryRuleApplies(): bool
+    {
+        return SupervisoryRule::isOn()
+            && app(SupervisoryService::class)->covers(Training::query()->find($this->integer('training_id')));
     }
 
     protected function gradeRequired(): bool

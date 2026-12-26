@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     Award,
     CalendarDays,
+    ChartColumn,
     Database,
     FileText,
     GraduationCap,
@@ -12,6 +13,7 @@ import {
     PenLine,
     PhilippinePeso,
     Users,
+    UserStar,
     Wallet,
     Wrench,
 } from '@lucide/vue';
@@ -40,6 +42,8 @@ import { edit as signatoryEdit } from '@/routes/certificate-signatory';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
+import { index as reportsIndex } from '@/routes/reports';
+import { index as supervisoryIndex } from '@/routes/supervisory';
 import type { NavItem } from '@/types';
 
 type GatedNavItem = NavItem & { group: string; hrdOnly?: boolean };
@@ -84,6 +88,13 @@ const allNavItems: GatedNavItem[] = [
         icon: Users,
     },
     {
+        title: 'Supervisory courses',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: supervisoryIndex(),
+        icon: UserStar,
+    },
+    {
         title: 'From a list',
         group: 'Certificates',
         hrdOnly: true,
@@ -105,6 +116,13 @@ const allNavItems: GatedNavItem[] = [
         // subdirectory, so a literal path resolves against the domain root.
         href: documentsIndex(),
         icon: FileText,
+    },
+    {
+        title: 'Reports',
+        group: 'Records and reports',
+        hrdOnly: true,
+        href: reportsIndex(),
+        icon: ChartColumn,
     },
     {
         title: 'Collections',

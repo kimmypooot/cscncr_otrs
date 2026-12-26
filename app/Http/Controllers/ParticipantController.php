@@ -15,6 +15,8 @@ use App\Models\Training;
 use App\Services\AttendanceService;
 use App\Services\ParticipantService;
 use App\Services\SecureStorage;
+use App\Services\SupervisoryService;
+use App\Services\UndoService;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -168,9 +170,11 @@ class ParticipantController extends Controller
         return back();
     }
 
-    public function recordPayment(RecordPaymentRequest $request, Participant $participant): RedirectResponse
+    public function recordPayment(RecordPaymentRequest $request, Participant $participant, UndoService $undo): RedirectResponse
     {
         $data = $request->validated();
+        $columns = ['status', 'orno', 'ordate', 'collecting_officer'];
+        $before = $participant->only($columns);
 
         $this->participants->recordPayment(
             $participant,
@@ -181,7 +185,12 @@ class ParticipantController extends Controller
             $request->user(),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment recorded.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment recorded.', 'undo' => $undo->offer(
+            $request->user(),
+            'payment of ' . $participant->fullName(),
+            [$participant->id => $before],
+            $participant->only($columns),
+        )]);
 
         return back();
     }
@@ -233,10 +242,13 @@ class ParticipantController extends Controller
         $this->participants->assertCanManage($request->user(), $participant);
 
         // The slot names a COLUMN, from a closed list — not a path.
-        abort_unless(in_array($slot, ['proof', 'day1', 'day2', 'day3', 'day4', 'day5'], true), 404);
+        abort_unless(in_array($slot, ['proof', 'day1', 'day2', 'day3', 'day4', 'day5', 'supervisory'], true), 404);
 
-        $column = $slot === 'proof' ? 'proof_file' : $slot . '_file';
-        $stored = $participant->{$column};
+        $stored = match ($slot) {
+            'proof'       => $participant->proof_file,
+            'supervisory' => app(SupervisoryService::class)->documentOf($participant),
+            default       => $participant->{$slot . '_file'},
+        };
 
         $realPath = SecureStorage::resolveOutputPath($stored);
 
@@ -360,6 +372,16 @@ class ParticipantController extends Controller
                 // whose file has gone is shown as missing rather than as a link
                 // that 404s.
                 'available' => SecureStorage::resolveOutputPath($stored) !== null,
+            ];
+        }
+
+        $document = app(SupervisoryService::class)->documentOf($participant);
+
+        if ($document !== null) {
+            $files[] = [
+                'slot'      => 'supervisory',
+                'label'     => 'Supervisory document',
+                'available' => SecureStorage::resolveOutputPath($document) !== null,
             ];
         }
 

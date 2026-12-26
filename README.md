@@ -388,3 +388,31 @@ most `admin/` and `admin/hrd/` endpoints never call `Security::validateCsrf()`,
 because retrofitting it there needs a coordinated server-plus-client change per
 endpoint. Nothing needs retrofitting here — but equally, do not disable it for a
 "simpler" AJAX call.
+
+## Staff tools
+
+Design and reasons: `docs/superpowers/specs/2026-12-26-staff-tools-design.md`.
+
+- **Run the migration before the code goes live**: a participant's page reads `supervisory_documents`.
+- **After each update, on the server:** `php artisan otrs:check`. It says what to fix and exits with
+  an error, so a script can stop on it. It prints no secret.
+- **Reminders** are a button on Home. "Already reminded" is read from the audit log, so clearing
+  that table would let people be reminded twice.
+- **Undo** lasts 30 seconds and goes through `ParticipantService::recordPayment()` for payments.
+- **Reports** take their revenue from `CollectionsReportController`, so both always agree.
+- **Supervisory courses** are marked by name. The salary grade rule stays off until `.env` has both
+  `SUPERVISORY_MINIMUM_GRADE` (below it, refused) and `SUPERVISORY_ASSUMED_GRADE` (from it up, no
+  document asked). The old OTRS does not apply this rule.
+
+### Restoring a backup
+
+```sh
+php artisan otrs:restore                                # list the backups
+php artisan otrs:restore <name> --database=<empty one>  # practise; the live database is not touched
+php artisan otrs:restore <name>                         # replace the live database
+```
+
+The last one saves the database as it is now, then asks for its name to be typed. **Close both
+sites first**: anything registered while it runs is lost. A backup holds the database only, not
+uploaded files, certificates or QR images. Practising needs a second database that the same
+database user can open; where the host does not allow one, use `scripts/verify-restore.php`.

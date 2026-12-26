@@ -64,9 +64,10 @@ class DatabaseBackupService
     /**
      * Write a dump and return what happened.
      *
+     * @param  string|null  $keep  A backup about to be restored, which must not be cleaned up now.
      * @return array{filename:string,path:string,bytes:int,tables:int,rows:array<string,int>,checksum:string}
      */
-    public function create(string $actor): array
+    public function create(string $actor, ?string $keep = null): array
     {
         $connection = $this->dumpConnection();
         $tables = $this->tables($connection);
@@ -123,7 +124,7 @@ class DatabaseBackupService
         $bytes = filesize($target) ?: 0;
         $checksum = hash_file('sha256', $target) ?: 'unavailable';
 
-        $this->prune();
+        $this->prune($keep);
 
         AuditLog::record('BACKUP_CREATED', 'backup', $filename, after: [
             'bytes'    => $bytes,
@@ -259,11 +260,13 @@ class DatabaseBackupService
     }
 
     /** Drop everything past the retention limit, newest kept. */
-    private function prune(): void
+    private function prune(?string $keep): void
     {
         try {
             foreach (array_slice($this->list(), self::RETENTION) as $old) {
-                SecureStorage::deleteBackup($old['name']);
+                if ($old['name'] !== $keep) {
+                    SecureStorage::deleteBackup($old['name']);
+                }
             }
         } catch (Throwable $e) {
             // Retention is housekeeping. Failing to prune must not fail a

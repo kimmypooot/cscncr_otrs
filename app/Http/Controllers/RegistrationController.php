@@ -7,12 +7,16 @@ use App\Mail\RegistrationReceived;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Services\RegistrationService;
+use App\Services\SupervisoryService;
+use App\Support\SupervisoryRule;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
@@ -25,7 +29,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class RegistrationController extends Controller
 {
-    public function __construct(private readonly RegistrationService $registrations) {}
+    public function __construct(
+        private readonly RegistrationService $registrations,
+        private readonly SupervisoryService $supervisory,
+    ) {}
 
     /** The form, for one published programme. */
     public function create(Training $training): SymfonyResponse
@@ -78,6 +85,9 @@ class RegistrationController extends Controller
             ],
             'options' => RegisterParticipantRequest::options(),
             'account' => ['email' => $email, 'values' => $values],
+            'supervisory' => SupervisoryRule::isOn() && $this->supervisory->covers($training)
+                ? ['minimum' => SupervisoryRule::minimum(), 'assumed' => SupervisoryRule::assumed()]
+                : null,
         ])->toResponse(request());
     }
 
@@ -110,7 +120,22 @@ class RegistrationController extends Controller
             ['email' => $account, 'age' => ParticipantProfile::ageFrom($request->validated('birthdate'))],
         );
 
-        $result = $this->registrations->register($data);
+        try {
+            // Together, so a document that could not be saved leaves no registration without it.
+            $result = DB::transaction(function () use ($data, $request): array {
+                $result = $this->registrations->register($data);
+
+                if ($result['success'] && $request->hasFile('supervisory_document')) {
+                    $this->supervisory->attach($result['participant'], $request->file('supervisory_document'));
+                }
+
+                return $result;
+            });
+        } catch (FileException $e) {
+            Log::error('[registration] supervisory document not saved', ['error' => $e->getMessage()]);
+
+            return back()->withErrors(['supervisory_document' => 'Your document could not be saved, so you are not registered yet. Please try again.']);
+        }
 
         if (! $result['success']) {
             // A capacity or duplicate refusal is a legitimate outcome, not a

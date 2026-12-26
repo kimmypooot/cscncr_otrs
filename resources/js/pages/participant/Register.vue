@@ -32,6 +32,8 @@ const props = defineProps<{
         locations: string[];
     };
     account: { email: string; values: Record<string, string | number | null> };
+    /** The salary grade rule, for a supervisory course only. */
+    supervisory: { minimum: number; assumed: number } | null;
 }>();
 
 const facts = computed(() =>
@@ -61,6 +63,7 @@ const facts = computed(() =>
                 :initial="account.values"
                 :locked-email="account.email"
                 name-locked
+                :supervisory="supervisory"
                 summary
             />
         </div>

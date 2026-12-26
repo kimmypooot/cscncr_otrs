@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     Award,
+    BellRing,
     CalendarPlus,
     ChartColumn,
     ChevronRight,
@@ -18,6 +19,7 @@ import {
     UserPlus,
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
+import { toast } from 'vue-sonner';
 import ChooseTraining from '@/components/ChooseTraining.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SunRays from '@/components/SunRays.vue';
@@ -28,6 +30,7 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
@@ -58,6 +61,7 @@ import {
     index as programmesIndex,
 } from '@/routes/programmes';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
+import { remind } from '@/routes/trainings';
 
 interface Programme {
     id: number | null;
@@ -91,6 +95,13 @@ const props = defineProps<{
     programmes: Programme[];
     upcoming: { id: number; name: string; dateRange: string }[];
     choices: { id: number; label: string }[];
+    reminders: {
+        id: number;
+        name: string;
+        dates: string;
+        waiting: number;
+        reminded: number;
+    }[];
     hrd: {
         siteClosed: boolean;
         published: number;
@@ -170,9 +181,34 @@ interface Task {
     run?: () => void;
 }
 
+const reminding = ref<(typeof props.reminders)[number] | null>(null);
+const sending = ref(false);
+const sendReminders = () =>
+    router.post(
+        remind(reminding.value!.id).url,
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => (sending.value = true),
+            onError: (errors) => toast.error(Object.values(errors)[0]),
+            onFinish: () => {
+                sending.value = false;
+                reminding.value = null;
+            },
+        },
+    );
+
 /** Only what somebody can act on; an entry disappears once it is dealt with. */
 const tasks = computed<Task[]>(() => {
     const list: (Task & { show: boolean })[] = [
+        ...props.reminders.map((training) => ({
+            show: true,
+            icon: BellRing,
+            count: training.waiting,
+            text: `participants to remind: ${training.name}, ${training.dates}`,
+            action: 'Send reminders',
+            run: () => (reminding.value = training),
+        })),
         {
             show: props.totals.toReview > 0,
             icon: ReceiptText,
@@ -348,6 +384,46 @@ defineOptions({
 
 <template>
     <Head title="Home" />
+
+    <!-- Kept open while sending: closing it would hide that emails are going out. -->
+    <Dialog
+        :open="reminding !== null"
+        @update:open="(open) => !open && !sending && (reminding = null)"
+    >
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Send reminders</DialogTitle>
+                <DialogDescription v-if="reminding">
+                    This emails
+                    {{ n(Math.min(reminding.waiting, 50)) }} participant(s) of
+                    {{ reminding.name }}, {{ reminding.dates }}, straight away.
+                    <template v-if="reminding.waiting > 50">
+                        Emails go out 50 at a time, so press it again for the
+                        rest.
+                    </template>
+                    <template v-if="reminding.reminded">
+                        {{ n(reminding.reminded) }} already reminded will not be
+                        emailed again.
+                    </template>
+                </DialogDescription>
+            </DialogHeader>
+            <p v-if="sending" class="text-muted-foreground" role="status">
+                Sending emails. This can take a minute or two; please keep this
+                page open.
+            </p>
+            <DialogFooter>
+                <Button
+                    variant="outline"
+                    :disabled="sending"
+                    @click="reminding = null"
+                    >Cancel</Button
+                >
+                <Button :disabled="sending" @click="sendReminders"
+                    >Send reminders</Button
+                >
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 
     <div class="grow space-y-8 p-4 sm:p-6">
         <PageHeader :title="greeting" :text="`${scope}, as of ${asOf}`">

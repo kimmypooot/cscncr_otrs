@@ -26,19 +26,20 @@ people, find anyone quickly, take back a slip, and recover from a bad update.
 5. **Restore and settings check.** `otrs:restore` and `otrs:check`, no web button. Restore
    practises on an empty database. On the live one it takes a fresh backup first and asks for
    the database name to be typed. The check exits with an error so an update can stop on it.
-6. **Supervisory courses.** HRD marks a training as supervisory. A list shows who attended
+6. **Supervisory courses.** HRD marks a course by name, which covers every run of it, past and
+   future. A list shows who attended
    which. The salary grade rule (refuse below one grade, ask for a document below another) is
    off until NCR's two numbers are in `.env`. "N/A" is never refused. Staff adding someone by
    hand are not stopped.
 
 ## Approaches
 
-| Decision     | Chosen                                    | Not chosen                                                          |
-| ------------ | ----------------------------------------- | ------------------------------------------------------------------- |
-| Reminders    | A button on Home                          | A scheduled job: needs hosting setup, and fails without telling anyone |
-| Undo         | Held in the staff member's own session    | A history table: more to keep for 30 seconds of use                   |
-| Restore      | Read the dump in PHP                      | The `mysql` program, as csc-tims does: the live server blocks it    |
-| Supervisory  | Two small new tables                      | New columns on `trainings` and `participants`, shared with the old OTRS |
+| Decision    | Chosen                                 | Not chosen                                                              |
+| ----------- | -------------------------------------- | ----------------------------------------------------------------------- |
+| Reminders   | A button on Home                       | A scheduled job: needs hosting setup, and fails without telling anyone  |
+| Undo        | Held in the staff member's own session | A history table: more to keep for 30 seconds of use                     |
+| Restore     | Read the dump in PHP                   | The `mysql` program, as csc-tims does: the live server blocks it        |
+| Supervisory | Two small new tables                   | New columns on `trainings` and `participants`, shared with the old OTRS |
 
 ## Not included
 
