@@ -30,12 +30,13 @@ class UpdateParticipantRequest extends FormRequest
         return [
             // Column widths mirror the legacy schema; exceeding one would be
             // silently truncated by MySQL in non-strict mode.
-            'fname'             => ['required', 'string', 'max:64'],
+            // `sometimes`: the form sends what changed, so a bad old value elsewhere blocks nothing.
+            'fname'             => ['sometimes', 'required', 'string', 'max:64'],
             'mname'             => ['nullable', 'string', 'max:64'],
-            'lname'             => ['required', 'string', 'max:64'],
-            'email'             => ['required', 'email', 'max:64'],
+            'lname'             => ['sometimes', 'required', 'string', 'max:64'],
+            'email'             => ['sometimes', 'required', 'email', 'max:64'],
             'gender'            => ['nullable', Rule::in(Registration::GENDERS)],
-            'age'               => ['required', 'integer', 'min:16', 'max:99'],
+            'age'               => ['sometimes', 'required', 'integer', 'min:16', 'max:99'],
             'civilstatus'       => ['nullable', Rule::in(Registration::CIVIL_STATUSES)],
             'mobileno'          => ['nullable', 'string', 'max:16'],
             'positiontitle'     => ['nullable', 'string', 'max:254'],

@@ -46,6 +46,11 @@ class ChooseTrainingController extends Controller
         return $this->page('evaluations', $this->trainings(), fn (Training $t): ?string => in_array($t->id, $ready) ? 'Speakers set' : null);
     }
 
+    public function participants(): Response
+    {
+        return $this->page('participants', $this->trainings());
+    }
+
     /** @return Collection<int, Training> The one nearest to today first. */
     private function trainings(): Collection
     {

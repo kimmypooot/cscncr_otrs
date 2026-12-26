@@ -3,9 +3,20 @@ import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Download, TriangleAlert } from '@lucide/vue';
+import { Download, Pencil, Plus, Trash2, TriangleAlert } from '@lucide/vue';
 import DataPagination from '@/components/DataPagination.vue';
+import EditParticipant from '@/components/EditParticipant.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +41,12 @@ import {
 import { downloadCsv } from '@/lib/csv';
 import { statusVariant } from '@/lib/status';
 import { dashboard } from '@/routes';
-import { manage, show as participantShow } from '@/routes/participants';
+import { participants as chooseForParticipants } from '@/routes/choose';
+import {
+    destroy as participantDestroy,
+    manage,
+    show as participantShow,
+} from '@/routes/participants';
 
 interface Person {
     id: number;
@@ -48,9 +64,15 @@ interface Person {
         status: string;
         statusTraining: string | null;
         email: string | null;
+        position: string | null;
         agency: string | null;
     }[];
 }
+
+type Editing = Pick<
+    InstanceType<typeof EditParticipant>['$props'],
+    'id' | 'record' | 'choices' | 'person' | 'training'
+>;
 
 const props = defineProps<{
     participants: {
@@ -64,6 +86,8 @@ const props = defineProps<{
     };
     filters: { q: string; office: string };
     offices: { code: string; label: string }[];
+    /** Only when asked for: one registration's full details. */
+    editing?: Editing;
 }>();
 
 defineOptions({
@@ -90,11 +114,55 @@ watch(search, () => {
 });
 
 const open = ref(false);
-const person = ref<Person | null>(null);
+/**
+ * The open person's registrations. A person has no id of their own, and the
+ * row's id is their latest registration, which may be the one deleted.
+ */
+const registrations = ref<number[]>([]);
+const person = computed(
+    () =>
+        props.participants.data.find((row) =>
+            row.trainings.some((t) => registrations.value.includes(t.id)),
+        ) ?? null,
+);
+// Their last registration was deleted, or an edit took them off this list.
+watch(person, (now) => {
+    if (now === null) open.value = false;
+});
 
 function view(row: Person) {
-    person.value = row;
+    registrations.value = row.trainings.map((t) => t.id);
     open.value = true;
+}
+
+// A copy: the prop is gone after a save is refused, and the form must stay.
+const editing = ref<Editing | null>(null);
+
+/** One registration, or the person on all of theirs. */
+function edit(id: number, person = false) {
+    router.reload({
+        only: ['editing'],
+        data: { edit: id, person: person ? 1 : undefined },
+        preserveUrl: true,
+        onSuccess: () => (editing.value = props.editing ?? null),
+    });
+}
+
+const deleting = ref<Person['trainings'][number] | null>(null);
+const confirmingDelete = ref(false);
+
+function confirmDelete(registration: Person['trainings'][number]) {
+    deleting.value = registration;
+    confirmingDelete.value = true;
+}
+
+function deleteRegistration() {
+    if (deleting.value === null) return;
+
+    router.delete(
+        participantDestroy(deleting.value.id, { query: { stay: 1 } }).url,
+        { preserveScroll: true, preserveState: true },
+    );
 }
 
 const contact = computed((): [string, string | null | undefined][] => [
@@ -124,6 +192,7 @@ function exportTrainings() {
             'Payment Status',
             'Training Status',
             'Email',
+            'Position',
             'Agency',
         ],
         ...person.value.trainings.map((t) => [
@@ -133,6 +202,7 @@ function exportTrainings() {
             t.status,
             t.statusTraining,
             t.email,
+            t.position,
             t.agency,
         ]),
     ]);
@@ -142,11 +212,21 @@ function exportTrainings() {
 <template>
     <Head title="All participants" />
 
-    <div class="grow space-y-6 p-4 sm:p-6">
+    <!-- One size smaller than the other pages. -->
+    <div
+        class="grow space-y-6 p-4 text-[14px] [--text-sm:13px] sm:p-6 [&_h1]:text-[19px] sm:[&_table]:text-[14px]!"
+    >
         <PageHeader
             title="All participants"
-            text="Everyone who has registered for any training. Open a person to see all their trainings."
-        />
+            text="Everyone who has registered for any training. Edit corrects a person on all their trainings; Details shows each training, to edit or delete on its own."
+        >
+            <Button as-child>
+                <Link :href="chooseForParticipants()">
+                    <Plus aria-hidden="true" />
+                    Add a participant
+                </Link>
+            </Button>
+        </PageHeader>
 
         <ListCard
             v-model:search="search"
@@ -175,49 +255,47 @@ function exportTrainings() {
                 <TableHeader>
                     <TableRow>
                         <TableHead>Name</TableHead>
+                        <TableHead class="max-md:hidden">Position</TableHead>
+                        <TableHead class="max-md:hidden">Agency</TableHead>
                         <TableHead class="max-lg:hidden">Office</TableHead>
-                        <TableHead>Payment</TableHead>
                         <TableHead class="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     <TableEmpty
                         v-if="participants.data.length === 0"
-                        :colspan="4"
+                        :colspan="5"
                         >No participants match.</TableEmpty
                     >
                     <TableRow v-for="row in participants.data" :key="row.id">
-                        <TableCell>
+                        <TableCell class="whitespace-normal">
                             <b class="font-semibold">{{ row.name }}</b>
-                            <span class="block text-sm text-muted-foreground">{{
-                                row.positiontitle || '—'
-                            }}</span>
                         </TableCell>
+                        <TableCell class="whitespace-normal max-md:hidden">{{
+                            row.positiontitle || '—'
+                        }}</TableCell>
+                        <TableCell class="whitespace-normal max-md:hidden">{{
+                            row.agency || '—'
+                        }}</TableCell>
                         <TableCell class="max-lg:hidden">{{
                             row.office || '—'
                         }}</TableCell>
-                        <TableCell>
-                            <Badge
-                                v-if="row.trainings.length"
-                                :variant="
-                                    statusVariant(row.trainings[0].status)
-                                "
-                                >{{ row.trainings[0].status }}</Badge
-                            >
-                            <span
-                                v-if="row.trainings.length > 1"
-                                class="mt-1 block text-sm text-muted-foreground"
-                                >Latest of
-                                {{ row.trainings.length }} trainings</span
-                            >
-                        </TableCell>
-                        <TableCell class="text-right">
+                        <TableCell
+                            class="space-y-1 space-x-2 text-right whitespace-normal sm:whitespace-nowrap"
+                        >
                             <Button
                                 variant="outline"
                                 size="sm"
-                                :aria-label="'Open ' + row.name"
+                                :aria-label="'Details of ' + row.name"
                                 @click="view(row)"
-                                >Open</Button
+                                >Details</Button
+                            >
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                :aria-label="'Edit ' + row.name"
+                                @click="edit(row.id, true)"
+                                >Edit</Button
                             >
                         </TableCell>
                     </TableRow>
@@ -229,7 +307,9 @@ function exportTrainings() {
         </ListCard>
 
         <Dialog v-model:open="open">
-            <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-5xl">
+            <DialogContent
+                class="max-h-[85vh] overflow-y-auto text-[14px] [--text-sm:13px] sm:max-w-5xl"
+            >
                 <DialogHeader>
                     <DialogTitle
                         >List of Attended Trainings -
@@ -264,42 +344,84 @@ function exportTrainings() {
                         different people.
                     </AlertDescription>
                 </Alert>
-                <Table>
-                    <TableHeader>
+                <!-- Too many columns for a small screen: there, each training is a list of its labels and values. -->
+                <Table class="max-lg:block [&_th]:whitespace-normal">
+                    <TableHeader class="max-lg:hidden">
                         <TableRow>
                             <TableHead>Name of Training</TableHead>
                             <TableHead>Date of Training</TableHead>
                             <TableHead>Reg Time and Date</TableHead>
                             <TableHead>Payment Status</TableHead>
                             <TableHead>Training Status</TableHead>
-                            <TableHead>Email / Agency</TableHead>
+                            <TableHead>Email / Position / Agency</TableHead>
+                            <TableHead class="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="t in person?.trainings" :key="t.id">
-                            <TableCell class="whitespace-normal">
+                    <TableBody
+                        class="max-lg:block max-lg:[&_td]:flex max-lg:[&_td]:justify-between max-lg:[&_td]:gap-4 max-lg:[&_td]:py-1.5 max-lg:[&_td]:text-right max-lg:[&_td]:before:shrink-0 max-lg:[&_td]:before:text-left max-lg:[&_td]:before:text-muted-foreground max-lg:[&_td]:before:content-[attr(data-label)]"
+                    >
+                        <TableRow
+                            v-for="t in person?.trainings"
+                            :key="t.id"
+                            class="max-lg:block max-lg:py-2"
+                        >
+                            <TableCell data-label="Training">
                                 <Link
                                     :href="participantShow(t.id)"
                                     class="font-medium hover:underline"
                                     >{{ t.training }}</Link
                                 >
                             </TableCell>
-                            <TableCell class="whitespace-normal">{{
+                            <TableCell data-label="Date">{{
                                 t.date || '—'
                             }}</TableCell>
-                            <TableCell class="tabular-nums">{{
-                                t.registered || '—'
-                            }}</TableCell>
                             <TableCell
+                                data-label="Registered"
+                                class="tabular-nums lg:min-w-28"
+                                >{{ t.registered || '—' }}</TableCell
+                            >
+                            <TableCell data-label="Payment"
                                 ><Badge :variant="statusVariant(t.status)">{{
                                     t.status
                                 }}</Badge></TableCell
                             >
-                            <TableCell>{{ t.statusTraining || '—' }}</TableCell>
+                            <TableCell data-label="Training status">{{
+                                t.statusTraining || '—'
+                            }}</TableCell>
                             <TableCell
-                                class="text-xs whitespace-normal text-muted-foreground"
+                                data-label="Email, position, agency"
+                                class="text-xs wrap-anywhere text-muted-foreground lg:min-w-44"
                             >
-                                {{ t.email || '—' }}<br />{{ t.agency || '—' }}
+                                <span
+                                    >{{ t.email || '—' }}<br />{{
+                                        t.position || '—'
+                                    }}<br />{{ t.agency || '—' }}</span
+                                >
+                            </TableCell>
+                            <TableCell
+                                data-label="Actions"
+                                class="text-right whitespace-nowrap"
+                            >
+                                <span>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        :aria-label="'Edit ' + t.training"
+                                        title="Edit this training"
+                                        @click="edit(t.id)"
+                                    >
+                                        <Pencil aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        :aria-label="'Delete ' + t.training"
+                                        title="Delete this training"
+                                        @click="confirmDelete(t)"
+                                    >
+                                        <Trash2 aria-hidden="true" />
+                                    </Button>
+                                </span>
                             </TableCell>
                         </TableRow>
                     </TableBody>
@@ -311,7 +433,43 @@ function exportTrainings() {
                     </Button>
                     <Button @click="open = false">Close</Button>
                 </DialogFooter>
+
+                <AlertDialog v-model:open="confirmingDelete">
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle
+                                >Delete this registration?</AlertDialogTitle
+                            >
+                            <AlertDialogDescription>
+                                {{ person?.name }} will be removed from
+                                {{ deleting?.training }} ({{
+                                    deleting?.date || 'no date'
+                                }}, {{ deleting?.email || 'no email' }}). Their
+                                other trainings are not changed.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction @click="deleteRegistration"
+                                >Delete</AlertDialogAction
+                            >
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </DialogContent>
         </Dialog>
+
+        <EditParticipant
+            v-if="editing"
+            :id="editing.id"
+            :key="editing.id"
+            auto-open
+            :record="editing.record"
+            :choices="editing.choices"
+            :offices="offices"
+            :person="editing.person"
+            :training="editing.training"
+            @close="editing = null"
+        />
     </div>
 </template>

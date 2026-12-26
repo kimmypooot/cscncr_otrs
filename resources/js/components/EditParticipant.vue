@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { computed, onMounted, ref, watch } from 'vue';
+import { Link, useForm } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import {
     NativeSelect,
     NativeSelectOption,
 } from '@/components/ui/native-select';
-import { update } from '@/routes/participants';
+import { show, update, updatePerson } from '@/routes/participants';
 
 type Values = Record<string, string | number | null>;
 
@@ -29,7 +29,31 @@ const props = defineProps<{
     choices: Record<string, string[]>;
     /** Empty for a field office, which cannot move someone to another office. */
     offices: { code: string; label: string }[];
+    /** Opens at once, without its own button. */
+    autoOpen?: boolean;
+    /** Set when the form corrects the person on all these trainings, not one. */
+    person?: {
+        email: string;
+        trainings: number;
+        finished: number;
+        others: number;
+    };
+    /** Set when the form is about this one training, not the person. */
+    training?: { name: string; date: string | null };
 }>();
+const emit = defineEmits<{ close: [] }>();
+
+/** The same list as ParticipantService::CORRECTIONS. */
+const CORRECTIONS = ['fname', 'mname', 'lname', 'email', 'mobileno'];
+
+const PER_TRAINING = [
+    'status_training',
+    'prime_hrm_discount',
+    'email',
+    'positiontitle',
+    'agency_name',
+    'remarks',
+];
 
 const REQUIRED = ['fname', 'lname', 'email', 'age'];
 
@@ -78,6 +102,23 @@ const fields = computed<
     },
 ]);
 
+const shown = computed(() => {
+    if (props.training) {
+        return PER_TRAINING.map((name) =>
+            fields.value.find((field) => field.name === name)!,
+        );
+    }
+
+    // Finished trainings take corrections only, so with nothing else there is no more to show.
+    return fields.value.filter(
+        ({ name }) =>
+            !props.person ||
+            (name in props.record &&
+                (props.person.finished < props.person.trainings ||
+                    CORRECTIONS.includes(name))),
+    );
+});
+
 const open = ref(false);
 const form = useForm<Values>({});
 
@@ -108,17 +149,18 @@ function edit() {
     open.value = true;
 }
 
+onMounted(() => props.autoOpen && edit());
+watch(open, (isOpen) => !isOpen && emit('close'));
+
 function submit() {
     // Only what changed: an old value no longer on a list must not block the rest.
     form.transform(() =>
         Object.fromEntries(
             Object.entries(values.value).filter(
-                ([key, value]) =>
-                    REQUIRED.includes(key) ||
-                    String(value) !== String(original.value[key]),
+                ([key, value]) => String(value) !== String(original.value[key]),
             ),
         ),
-    ).put(update(props.id).url, {
+    ).put((props.person ? updatePerson : update)(props.id).url, {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
     });
@@ -126,7 +168,7 @@ function submit() {
 </script>
 
 <template>
-    <Button variant="outline" @click="edit">
+    <Button v-if="!autoOpen" variant="outline" @click="edit">
         <Pencil aria-hidden="true" />
         Edit details
     </Button>
@@ -134,15 +176,42 @@ function submit() {
     <Dialog v-model:open="open">
         <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
             <DialogHeader>
-                <DialogTitle>Update Participant</DialogTitle>
-                <DialogDescription
-                    >Payment details are updated in the Payment
-                    section.</DialogDescription
+                <DialogTitle class="wrap-anywhere">{{
+                    training ? `Edit ${training.name}` : 'Update Participant'
+                }}</DialogTitle>
+                <DialogDescription v-if="person">
+                    <template v-if="person.trainings === 1"
+                        >Changes this person's one training</template
+                    ><template v-else
+                        >Changes all {{ person.trainings }} trainings of this
+                        person</template
+                    >{{ person.email ? ` under ${person.email}` : '' }}.
+                    <template v-if="person.finished">
+                        {{
+                            person.finished === person.trainings
+                                ? 'All are finished, so only the name, email and contact number can be corrected here.'
+                                : `${person.finished} finished: only the name, email and contact number change there.`
+                        }}
+                    </template>
+                    <template v-if="person.others">
+                        {{ person.others }} more under this name used another
+                        email address and will not change. To correct those,
+                        open Details and click the training's name.
+                    </template>
+                </DialogDescription>
+                <DialogDescription v-else-if="training">
+                    {{ record.lname }}, {{ record.fname
+                    }}{{ training.date ? `, ${training.date}` : '' }}. Changes
+                    this training only.
+                </DialogDescription>
+                <DialogDescription v-else
+                    >Payment details are updated in the Payment section of the
+                    participant's record.</DialogDescription
                 >
             </DialogHeader>
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
                 <div
-                    v-for="field in fields"
+                    v-for="field in shown"
                     :key="field.name"
                     class="grid content-start gap-1.5"
                 >
@@ -184,7 +253,7 @@ function submit() {
                 </div>
 
                 <div
-                    v-if="offices.length"
+                    v-if="offices.length && !person"
                     class="grid content-start gap-1.5 sm:col-span-2"
                 >
                     <Label for="edit_location">CSC Field Office</Label>
@@ -206,6 +275,16 @@ function submit() {
                     </NativeSelect>
                     <InputError :message="form.errors.location" />
                 </div>
+
+                <p
+                    v-if="training"
+                    class="text-sm text-muted-foreground sm:col-span-2"
+                >
+                    To change the payment, open the
+                    <Link :href="show(id)" class="text-primary underline"
+                        >full record</Link
+                    >.
+                </p>
 
                 <DialogFooter class="sm:col-span-2">
                     <Button

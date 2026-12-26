@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\MyTrainingsController;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Mail\ParticipantNotice;
 use App\Mail\SignInCode;
 use App\Models\EmailTemplate;
@@ -608,6 +609,107 @@ class ParticipantManagementTest extends TestCase
                 ->where('participants.total', 1)
                 ->has('participants.data.0.trainings', 2));
         }
+    }
+
+    public function test_a_registration_is_edited_and_deleted_from_the_list_of_all_participants(): void
+    {
+        $training = $this->training();
+        $kept = $this->participant(['training' => 'Deleted Course']);
+        $p = $this->participant(['home_address' => '12 Private Street', 'positiontitle' => 'Clerk']);
+        $list = route('participants.manage', ['q' => 'santos']);
+        $asked = fn (int $id) => $this->get(route('participants.manage', ['edit' => $id]), [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => (string) app(HandleInertiaRequests::class)->version(request()),
+            'X-Inertia-Partial-Component' => 'participants/Manage',
+            'X-Inertia-Partial-Data'      => 'editing',
+        ]);
+
+        $this->actingAs($this->fieldOffice('MANILA'));
+        $asked($p->id)->assertForbidden();
+        $this->get(route('choose.participants'))->assertForbidden();
+
+        $this->actingAs($this->hrdAdmin());
+        $this->get($list)->assertInertia(fn ($page) => $page->missing('editing')
+            ->where('participants.data.0.trainings.0.position', 'Clerk'));
+        $asked($p->id)->assertOk()
+            ->assertJsonPath('props.editing.id', $p->id)
+            ->assertJsonPath('props.editing.training', ['name' => 'Records Management Course', 'date' => 'March 02-04, 2026'])
+            ->assertJsonPath('props.editing.record.positiontitle', 'Clerk')
+            ->assertJsonPath('props.editing.record.status_training', Participant::TRAINING_NOT_COMPLETED)
+            ->assertDontSee('12 Private Street');
+        $asked(999999)->assertNotFound();
+
+        $this->from($list)->delete(route('participants.destroy', [$p, 'stay' => 1]))->assertRedirect($list);
+        $this->assertNull(Participant::find($p->id));
+        $this->assertNotNull(Participant::find($kept->id));
+        $this->assertSame(6, $training->refresh()->slots);
+    }
+
+    public function test_editing_a_person_corrects_all_their_trainings_but_no_namesake(): void
+    {
+        $this->travelTo('2026-03-01');
+        $open = ['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04'];
+        $over = ['training_start_date' => '2025-03-02', 'training_end_date' => '2025-03-04', 'training' => 'Old Course'];
+
+        $current = $this->participant($open + ['remarks' => 'Keep', 'agency_unit' => 'Records']);
+        $second = $this->participant($open + ['training' => 'Second Course', 'email' => 'JUAN@example.ph', 'agency_unit' => 'Legal']);
+        // Later and unfinished, but another address: never what the form is filled from.
+        $namesake = $this->participant($open + ['training' => 'Third Course', 'email' => 'other@example.ph']);
+        // The latest of the row, yet finished: the form is filled from an unfinished one.
+        $finished = $this->participant($over);
+
+        $form = [
+            'fname' => 'Juanito', 'lname' => 'SANTOS', 'email' => 'new@example.ph', 'age' => 34,
+            'agency_unit' => 'Legal', 'agency_name' => 'Department of Justice', 'remarks' => 'Not here', 'location' => 'MANILA',
+        ];
+
+        $this->actingAs($this->fieldOffice('DOH'))->put(route('participants.update-person', $current), $form)->assertForbidden();
+        $this->actingAs($this->hrdAdmin());
+
+        $this->get(route('participants.manage', ['edit' => $finished->id, 'person' => 1]), [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => (string) app(HandleInertiaRequests::class)->version(request()),
+            'X-Inertia-Partial-Component' => 'participants/Manage',
+            'X-Inertia-Partial-Data'      => 'editing',
+        ])->assertOk()
+            ->assertJsonPath('props.editing.id', $second->id)
+            ->assertJsonPath('props.editing.person', ['email' => 'JUAN@example.ph', 'trainings' => 3, 'finished' => 1, 'others' => 1])
+            ->assertJsonMissingPath('props.editing.record.remarks');
+
+        // agency_unit is what $second already has, so $current keeps its own.
+        $this->put(route('participants.update-person', $second), $form)->assertSessionHasNoErrors();
+
+        foreach ([$current, $second, $finished] as $p) {
+            $this->assertSame(['JUANITO', 'new@example.ph', 'DOH'], array_values($p->refresh()->only(['fname', 'email', 'location'])));
+        }
+        $this->assertSame(['Department of Justice', 'Records', 'Keep'], array_values($current->only(['agency_name', 'agency_unit', 'remarks'])));
+        $this->assertSame('Department of Justice', $second->agency_name);
+        $this->assertSame('Department of Health', $finished->agency_name);
+        $this->assertSame(['JUAN', 'other@example.ph'], array_values($namesake->refresh()->only(['fname', 'email'])));
+        $this->assertSame(3, DB::table('audit_log')->where('action', 'PARTICIPANT_UPDATED')->count());
+    }
+
+    public function test_a_bad_old_value_elsewhere_does_not_block_an_edit(): void
+    {
+        $p = $this->participant(['age' => 0]);
+        $this->actingAs($this->hrdAdmin());
+
+        $this->put('/participants/' . $p->id, ['status_training' => Participant::TRAINING_COMPLETED])->assertSessionHasNoErrors();
+        $this->assertSame(Participant::TRAINING_COMPLETED, $p->refresh()->status_training);
+
+        // Emptied is still refused.
+        $this->put('/participants/' . $p->id, ['lname' => ''])->assertSessionHasErrors('lname');
+    }
+
+    public function test_adding_a_participant_starts_with_choosing_a_training(): void
+    {
+        $this->travelTo('2026-03-01');
+        $training = $this->training();
+
+        $this->actingAs($this->hrdAdmin())->get(route('choose.participants'))->assertInertia(fn ($page) => $page
+            ->component('choose/Training')
+            ->where('for', 'participants')
+            ->where('trainings.0.id', $training->id));
     }
 
     // =====================================================================
