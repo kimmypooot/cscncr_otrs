@@ -118,6 +118,7 @@ Route::middleware('maintenance')->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('search', SearchController::class)->name('search');
+    Route::inertia('help', 'Help')->name('help');
     Route::post('undo', UndoController::class)->name('undo');
     Route::post('trainings/{training}/remind', TrainingReminderController::class)
         ->whereNumber('training')
@@ -309,6 +310,10 @@ Route::get('verify/{token}', VerificationController::class)
 Route::middleware(['auth', 'hrd'])->group(function () {
     // Every person across all offices, so HRD only, unlike participants.index.
     Route::get('participants', ManageParticipantsController::class)->name('participants.manage');
+    Route::get('participants/create', [ChooseTrainingController::class, 'participants'])->name('choose.participants');
+    Route::put('participants/{participant}/person', [ParticipantController::class, 'updatePerson'])
+        ->whereNumber('participant')
+        ->name('participants.update-person');
 
     Route::get('training-names', [TrainingNameController::class, 'index'])->name('training-names.index');
     Route::post('training-names', [TrainingNameController::class, 'store'])->name('training-names.store');

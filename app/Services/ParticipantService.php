@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\ParticipantUpdate;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Models\WithdrawalRequest;
@@ -37,6 +38,16 @@ use RuntimeException;
  */
 class ParticipantService
 {
+    /** Corrected on every registration of a person, finished trainings included. */
+    public const CORRECTIONS = ['fname', 'mname', 'lname', 'email', 'mobileno'];
+
+    /** The rest is a record of its time: a finished training keeps what it has. */
+    public const PERSONAL = [
+        ...self::CORRECTIONS,
+        'age', 'gender', 'civilstatus', 'positiontitle', 'position_level', 'employment_status', 'sector',
+        'agency_name', 'agency_unit', 'agency_address', 'home_address', 'food_restrictions',
+    ];
+
     /**
      * May this account act on this participant?
      *
@@ -94,6 +105,74 @@ class ParticipantService
         );
 
         return $participant->refresh();
+    }
+
+    /**
+     * Everything registered under this person's full name AND email address.
+     *
+     * The name alone is not a person: namesakes share it. Without an address
+     * nothing tells them apart, so that registration stands on its own.
+     *
+     * @return Builder<Participant>
+     */
+    public function registrationsOf(Participant $participant): Builder
+    {
+        $email = mb_strtolower(trim((string) $participant->email));
+
+        return $email === ''
+            ? Participant::query()->whereKey($participant->id)
+            : Participant::query()->registeredWith($email)->where($participant->only(ParticipantProfile::NAMES));
+    }
+
+    /**
+     * Correct a person on all their registrations at once.
+     *
+     * Only what differs from the registration the form was filled from is
+     * written, so details that vary between trainings are left alone.
+     *
+     * @param  array<string,mixed>  $attributes  Already validated and allowlisted.
+     * @return int How many registrations changed.
+     */
+    public function updatePerson(Participant $participant, array $attributes, StaffUser $actor): int
+    {
+        abort_unless($actor->isHrdAdmin(), 403);
+
+        $changes = array_filter(
+            array_intersect_key($attributes, array_flip(self::PERSONAL)),
+            fn (mixed $value, string $key): bool => (string) $value !== (string) $participant->{$key},
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        $before = [];
+        $changed = DB::transaction(function () use ($participant, $changes, &$before): array {
+            $changed = [];
+
+            foreach ($this->registrationsOf($participant)->lockForUpdate()->get() as $registration) {
+                $own = $this->isOver($registration) ? array_intersect_key($changes, array_flip(self::CORRECTIONS)) : $changes;
+
+                if ($own !== []) {
+                    $before[$registration->id] = $registration->only(array_keys($own));
+                    $registration->forceFill($own)->save();
+                    $changed[] = $registration;
+                }
+            }
+
+            return $changed;
+        });
+
+        // After the commit: an audit entry outlives a rollback.
+        foreach ($changed as $registration) {
+            AuditLog::recordChange(
+                'PARTICIPANT_UPDATED',
+                'participant',
+                $registration->id,
+                $before[$registration->id],
+                $registration->only(array_keys($before[$registration->id])),
+                'Updated ' . $registration->fullName(),
+            );
+        }
+
+        return count($changed);
     }
 
     /**
@@ -159,7 +238,7 @@ class ParticipantService
     }
 
     /** Old records get corrected too, and that must not write to anybody. */
-    private function isOver(Participant $participant): bool
+    public function isOver(Participant $participant): bool
     {
         $end = $participant->training_end_date?->toDateString();
 

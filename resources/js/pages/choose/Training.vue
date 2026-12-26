@@ -9,11 +9,17 @@ import { dashboard } from '@/routes';
 import { index as certificatesIndex } from '@/routes/certificates';
 import { index as evaluationsIndex } from '@/routes/evaluations';
 import { index as outputsIndex } from '@/routes/outputs';
+import { create as participantCreate } from '@/routes/participants';
 import { index as scannersIndex } from '@/routes/scanners';
 
 /** Where a sidebar link leads when the work belongs to one training. */
 const props = defineProps<{
-    for: 'attendance' | 'outputs' | 'evaluations' | 'certificates';
+    for:
+        | 'attendance'
+        | 'outputs'
+        | 'evaluations'
+        | 'certificates'
+        | 'participants';
     trainings: {
         id: number;
         name: string;
@@ -48,6 +54,12 @@ const PAGES = {
         text: 'Choose a training to issue or download the certificates of those who completed it.',
         none: 'No training from the last 90 days or coming up.',
         open: certificatesIndex,
+    },
+    participants: {
+        title: 'Add a participant',
+        text: 'Choose the training to register them for.',
+        none: 'No training from the last 90 days or coming up.',
+        open: participantCreate,
     },
 };
 const current = computed(() => PAGES[props.for]);

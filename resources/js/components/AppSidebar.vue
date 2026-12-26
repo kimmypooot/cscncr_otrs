@@ -6,6 +6,7 @@ import {
     BadgeCheck,
     CalendarDays,
     ChartColumn,
+    CircleQuestionMark,
     Database,
     FileCheck,
     FileText,
@@ -41,7 +42,7 @@ import {
     SidebarMenuItem,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { activityLog, dashboard } from '@/routes';
+import { activityLog, dashboard, help } from '@/routes';
 import {
     attendance as chooseForAttendance,
     certificates as chooseForCertificates,
@@ -97,6 +98,12 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: calendarIndex(),
         icon: CalendarDays,
+    },
+    {
+        title: 'Help',
+        group: '',
+        href: help(),
+        icon: CircleQuestionMark,
     },
     {
         title: 'Manage Trainings',

@@ -6,6 +6,7 @@ use App\Http\Requests\RecordPaymentRequest;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Http\Requests\TransferParticipantsRequest;
 use App\Http\Requests\UpdateParticipantRequest;
+use App\Http\Requests\UpdatePersonRequest;
 use App\Models\CollectingOfficer;
 use App\Models\EmailTemplate;
 use App\Models\Participant;
@@ -238,6 +239,16 @@ class ParticipantController extends Controller
         return back();
     }
 
+    /** The person, on all their registrations. HRD only, by route and in the service. */
+    public function updatePerson(UpdatePersonRequest $request, Participant $participant): RedirectResponse
+    {
+        $count = $this->participants->updatePerson($participant, $request->attributesToUpdate(), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $count === 0 ? 'Nothing was changed.' : "Participant updated on {$count} training(s)."]);
+
+        return back();
+    }
+
     public function recordPayment(RecordPaymentRequest $request, Participant $participant, UndoService $undo): RedirectResponse
     {
         $data = $request->validated();
@@ -332,6 +343,11 @@ class ParticipantController extends Controller
         $this->participants->delete($participant, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Participant deleted successfully']);
+
+        // Deleted from the list of all participants, which is still there.
+        if ($request->boolean('stay')) {
+            return back();
+        }
 
         // Not back(): this participant's own page no longer exists.
         return $training === null ? to_route('dashboard') : to_route('participants.index', $training);
