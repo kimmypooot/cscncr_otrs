@@ -178,6 +178,7 @@ function decide(decision: 'approve' | 'decline') {
                 <NativeSelect
                     id="collecting_officer"
                     v-model="form.collecting_officer"
+                    class="w-full"
                 >
                     <option value="">Select</option>
                     <option v-for="name in officers" :key="name" :value="name">

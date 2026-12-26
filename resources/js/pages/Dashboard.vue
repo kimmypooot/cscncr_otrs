@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     Award,
     CalendarPlus,
@@ -20,6 +20,7 @@ import {
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
 import ChooseTraining from '@/components/ChooseTraining.vue';
+import DateMark from '@/components/DateMark.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SunRays from '@/components/SunRays.vue';
 import TrendChart from '@/components/TrendChart.vue';
@@ -91,7 +92,12 @@ const props = defineProps<{
     withdrawals: { count: number; oldest: string | null };
     trend: { label: string; count: number }[];
     programmes: Programme[];
-    upcoming: { id: number; name: string; dateRange: string }[];
+    upcoming: {
+        id: number;
+        name: string;
+        start: string | null;
+        end: string | null;
+    }[];
     choices: { id: number; label: string }[];
     hrd: {
         siteClosed: boolean;
@@ -117,6 +123,7 @@ const props = defineProps<{
     } | null;
 }>();
 
+const page = usePage();
 const n = (value: number) => value.toLocaleString('en-US');
 const peso = (value: number) =>
     '₱' + value.toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -275,7 +282,7 @@ const allOffices = ref(false);
 const offices = computed(() =>
     allOffices.value
         ? (props.hrd?.offices ?? [])
-        : (props.hrd?.offices.slice(0, 8) ?? []),
+        : (props.hrd?.offices.slice(0, 5) ?? []),
 );
 const mostPending = computed(() =>
     Math.max(1, ...(props.hrd?.offices.map((o) => o.pending) ?? [])),
@@ -361,7 +368,10 @@ defineOptions({
     <Head title="Home" />
 
     <div class="grow space-y-8 p-4 sm:p-6">
-        <PageHeader :title="greeting" :text="`${scope}, as of ${asOf}`">
+        <PageHeader
+            :title="`${greeting}, ${String(page.props.auth.user.type).toUpperCase()}`"
+            :text="`${scope}, as of ${asOf}`"
+        >
             <Button variant="outline" :disabled="refreshing" @click="refresh">
                 <RefreshCw
                     :class="{ 'animate-spin': refreshing }"
@@ -448,41 +458,52 @@ defineOptions({
                 <CircleCheck class="size-5 text-ok" aria-hidden="true" />Nothing
                 is waiting for you.
             </p>
-            <ul v-else class="divide-y rounded-2xl border bg-card px-6">
-                <li
-                    v-for="task in tasks"
-                    :key="task.text"
-                    class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4"
-                >
-                    <span
-                        class="grid size-10 shrink-0 place-items-center rounded-xl bg-sun text-deep"
-                        ><component
-                            :is="task.icon"
-                            class="size-5"
-                            aria-hidden="true"
-                    /></span>
-                    <p class="min-w-48 flex-1">
-                        <b v-if="task.count" class="tabular-nums">{{
-                            n(task.count)
-                        }}</b>
-                        {{ task.text }}
-                    </p>
-                    <Button v-if="task.href" variant="outline" as-child>
-                        <Link :href="task.href"
-                            >{{ task.action }}<ChevronRight aria-hidden="true"
-                        /></Link>
-                    </Button>
-                    <Button
-                        v-else-if="task.run"
-                        variant="outline"
-                        @click="task.run"
-                        >{{ task.action }}<ChevronRight aria-hidden="true"
-                    /></Button>
+            <ul v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <li v-for="task in tasks" :key="task.text">
+                    <component
+                        :is="task.href ? Link : 'button'"
+                        v-bind="
+                            task.href
+                                ? { href: task.href }
+                                : { type: 'button', onClick: task.run }
+                        "
+                        class="group flex h-full w-full items-start gap-4 rounded-2xl border bg-card p-6 text-left hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span
+                            class="grid size-11 shrink-0 place-items-center rounded-xl"
+                            :class="
+                                task.icon === ReceiptText
+                                    ? 'bg-sun text-deep'
+                                    : task.icon === Award
+                                      ? 'bg-success text-success-foreground'
+                                      : 'bg-info text-info-foreground'
+                            "
+                            ><component
+                                :is="task.icon"
+                                class="size-5"
+                                aria-hidden="true"
+                        /></span>
+                        <span class="min-w-0 flex-1">
+                            <b class="block leading-snug font-semibold"
+                                ><template v-if="task.count">{{
+                                    n(task.count) + ' '
+                                }}</template
+                                >{{ task.text }}</b
+                            >
+                            <span
+                                class="mt-3 inline-flex items-center gap-1 font-semibold text-primary group-hover:underline"
+                                >{{ task.action
+                                }}<ChevronRight
+                                    class="size-4"
+                                    aria-hidden="true"
+                            /></span>
+                        </span>
+                    </component>
                 </li>
             </ul>
         </section>
 
-        <div class="grid gap-6 xl:grid-cols-3">
+        <div class="grid grid-flow-dense gap-6 xl:grid-cols-3">
             <section
                 class="relative isolate flex flex-col overflow-hidden rounded-2xl bg-seal p-6 text-white sm:p-7 xl:col-span-2"
             >
@@ -532,84 +553,7 @@ defineOptions({
                 </dl>
             </section>
 
-            <section class="flex flex-col rounded-2xl border bg-card p-6">
-                <h2 class="text-base font-semibold">Coming up</h2>
-                <p v-if="!upcoming.length" class="mt-3 text-muted-foreground">
-                    No trainings are scheduled from today onward.
-                </p>
-                <ul class="mt-2 divide-y">
-                    <li
-                        v-for="training in upcoming"
-                        :key="training.id"
-                        class="py-3"
-                    >
-                        <Link
-                            :href="participantsIndex(training.id)"
-                            class="font-medium hover:underline"
-                            >{{ training.name }}</Link
-                        >
-                        <p class="text-muted-foreground">
-                            {{ training.dateRange }}
-                        </p>
-                    </li>
-                </ul>
-                <Link
-                    v-if="hrd"
-                    :href="calendarIndex()"
-                    class="mt-auto pt-3 font-medium text-primary hover:underline"
-                    >Open the calendar</Link
-                >
-            </section>
-
-            <section class="rounded-2xl border bg-card p-6 xl:col-span-2">
-                <h2 class="text-base font-semibold">
-                    Registrations each month
-                </h2>
-                <p class="text-muted-foreground">
-                    Last 12 months, by the date each person registered
-                </p>
-                <TrendChart
-                    class="mt-4"
-                    :points="trend"
-                    caption="Registrations per month"
-                />
-            </section>
-
             <section v-if="hrd" class="rounded-2xl border bg-card p-6">
-                <h2 class="text-base font-semibold">Recent activity</h2>
-                <p
-                    v-if="!hrd.activity.length"
-                    class="mt-3 text-muted-foreground"
-                >
-                    Nothing recorded yet.
-                </p>
-                <ul class="mt-2 divide-y">
-                    <li
-                        v-for="entry in hrd.activity"
-                        :key="entry.id"
-                        class="py-2"
-                    >
-                        <p class="wrap-anywhere">
-                            <b class="font-medium">{{ entry.action }}</b
-                            >{{ ' ' }}
-                            <span class="text-muted-foreground">{{
-                                entry.subject
-                            }}</span>
-                        </p>
-                        <p class="text-sm text-muted-foreground">
-                            {{ entry.actor ?? 'Unknown' }}, {{ entry.at }}
-                        </p>
-                    </li>
-                </ul>
-                <Button variant="outline" class="mt-3 w-full" as-child>
-                    <Link :href="activityLog()">Open the activity log</Link>
-                </Button>
-            </section>
-
-            <section
-                v-if="hrd"
-                class="rounded-2xl border bg-card p-6 xl:col-span-3"
-            >
                 <h2 class="text-base font-semibold">
                     Pending payments by office
                 </h2>
@@ -628,7 +572,7 @@ defineOptions({
                         <tr v-for="office in offices" :key="office.office">
                             <th
                                 scope="row"
-                                class="w-28 py-1.5 pr-3 text-left font-medium"
+                                class="w-20 py-1.5 pr-3 text-left font-medium"
                             >
                                 {{ office.office }}
                             </th>
@@ -639,7 +583,7 @@ defineOptions({
                                         :style="{
                                             width:
                                                 (office.pending / mostPending) *
-                                                    80 +
+                                                    70 +
                                                 '%',
                                         }"
                                         aria-hidden="true"
@@ -650,7 +594,7 @@ defineOptions({
                                 </div>
                             </td>
                             <td
-                                class="w-32 py-1.5 text-right text-muted-foreground tabular-nums"
+                                class="w-24 py-1.5 text-right text-muted-foreground tabular-nums"
                             >
                                 {{ share(office.paid, office.registered) }}
                                 paid
@@ -659,7 +603,7 @@ defineOptions({
                     </tbody>
                 </table>
                 <Button
-                    v-if="hrd.offices.length > 8"
+                    v-if="hrd.offices.length > 5"
                     variant="ghost"
                     size="sm"
                     class="mt-2"
@@ -670,6 +614,88 @@ defineOptions({
                             ? 'Show fewer'
                             : 'Show all ' + hrd.offices.length + ' offices'
                     }}
+                </Button>
+            </section>
+
+            <section
+                class="flex flex-col rounded-2xl border bg-card p-6"
+                :class="hrd ? 'xl:col-span-2' : 'xl:col-span-3'"
+            >
+                <h2 class="text-base font-semibold">
+                    Registrations each month
+                </h2>
+                <p class="text-muted-foreground">
+                    Last 12 months, by the date each person registered
+                </p>
+                <TrendChart
+                    class="mt-4 flex-1"
+                    :points="trend"
+                    caption="Registrations per month"
+                />
+            </section>
+
+            <section class="flex flex-col rounded-2xl border bg-card p-6">
+                <h2 class="text-base font-semibold">Coming up</h2>
+                <p v-if="!upcoming.length" class="mt-3 text-muted-foreground">
+                    No trainings are scheduled from today onward.
+                </p>
+                <ul class="mt-2 divide-y">
+                    <li
+                        v-for="training in upcoming"
+                        :key="training.id"
+                        class="flex items-start gap-4 py-4"
+                    >
+                        <DateMark
+                            class="w-28 shrink-0 text-primary [&_b]:text-3xl [&_span]:text-base"
+                            :start="training.start"
+                            :end="training.end"
+                        />
+                        <Link
+                            :href="participantsIndex(training.id)"
+                            class="inline-block py-0.5 font-medium hover:underline"
+                            >{{ training.name }}</Link
+                        >
+                    </li>
+                </ul>
+                <Link
+                    v-if="hrd"
+                    :href="calendarIndex()"
+                    class="mt-auto pt-3 font-medium text-primary hover:underline"
+                    >Open the calendar</Link
+                >
+            </section>
+
+            <section
+                v-if="hrd"
+                class="rounded-2xl border bg-card p-6 xl:col-span-3"
+            >
+                <h2 class="text-base font-semibold">Recent activity</h2>
+                <p
+                    v-if="!hrd.activity.length"
+                    class="mt-3 text-muted-foreground"
+                >
+                    Nothing recorded yet.
+                </p>
+                <ul class="mt-2 grid gap-x-10 md:grid-cols-2">
+                    <li
+                        v-for="entry in hrd.activity"
+                        :key="entry.id"
+                        class="border-b py-2.5"
+                    >
+                        <p class="wrap-anywhere">
+                            <b class="font-medium">{{ entry.action }}</b
+                            >{{ ' ' }}
+                            <span class="text-muted-foreground">{{
+                                entry.subject
+                            }}</span>
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                            {{ entry.actor ?? 'Unknown' }}, {{ entry.at }}
+                        </p>
+                    </li>
+                </ul>
+                <Button variant="outline" class="mt-4" as-child>
+                    <Link :href="activityLog()">Open the activity log</Link>
                 </Button>
             </section>
         </div>
@@ -740,7 +766,7 @@ defineOptions({
                             <Link
                                 v-if="programme.id"
                                 :href="rosterOf(programme)"
-                                class="font-medium hover:underline"
+                                class="inline-block py-0.5 font-medium hover:underline"
                             >
                                 {{ programme.name }}
                             </Link>
@@ -751,7 +777,7 @@ defineOptions({
                                         query: { q: programme.name },
                                     })
                                 "
-                                class="font-medium hover:underline"
+                                class="inline-block py-0.5 font-medium hover:underline"
                             >
                                 {{ programme.name }}
                             </Link>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Check } from '@lucide/vue';
+import { Check, Laptop, MapPin, Shuffle } from '@lucide/vue';
 import SunRays from '@/components/SunRays.vue';
 import DateMark from '@/components/DateMark.vue';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,8 @@ const props = defineProps<{
     entries: RegisterEntry[];
     /** The ones this account is already registered for. */
     registeredIds?: number[];
+    /** Inside a card that already has its own border. */
+    bare?: boolean;
 }>();
 
 const isRegistered = (entry: RegisterEntry) =>
@@ -34,9 +36,12 @@ const chosen = defineModel<RegisterEntry | null>('chosen', { default: null });
 
 const isFull = (entry: RegisterEntry) => (entry.slots ?? 0) <= 0;
 
-/** Red only inside the last fortnight: if every date shouted, none would. */
+const modeIcon = (mode: string) =>
+    ({ Online: Laptop, 'Face to Face': MapPin })[mode] ?? Shuffle;
+
+/** Red only inside the last week: if every date shouted, none would. */
 const isNear = (entry: RegisterEntry) =>
-    entry.days_until_deadline !== null && entry.days_until_deadline <= 14;
+    entry.days_until_deadline !== null && entry.days_until_deadline <= 7;
 
 function deadlineText(entry: RegisterEntry): string {
     const days = entry.days_until_deadline;
@@ -44,12 +49,10 @@ function deadlineText(entry: RegisterEntry): string {
     if (entry.registration_closed) return 'Registration closed';
     if (entry.late_registration) return 'Late registration accepted';
     if (days === null) return '';
-    if (days === 0) return 'Registration closes today';
-    if (days === 1) return 'Registration closes tomorrow';
+    if (days === 0) return 'Closes today';
+    if (days === 1) return 'Closes tomorrow';
 
-    return days <= 14
-        ? `Registration closes in ${days} days`
-        : `Register until ${entry.deadline_label}`;
+    return `Closes in ${days} days`;
 }
 
 const details = (entry: RegisterEntry): [string, string | number | null][] => [
@@ -79,7 +82,7 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
     </div>
 
     <template v-else>
-        <ul class="divide-y rounded-2xl border bg-card">
+        <ul class="divide-y" :class="bare ? '' : 'rounded-2xl border bg-card'">
             <li
                 v-for="entry in entries"
                 :key="entry.id"
@@ -100,25 +103,43 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                             {{ entry.name }}
                         </button>
                     </h3>
-                    <p class="mt-1 text-muted-foreground">
-                        {{
-                            [entry.location, entry.level]
-                                .filter(Boolean)
-                                .join(', ')
-                        }}
+                    <p
+                        class="mt-1 line-clamp-2 max-w-[75ch] text-muted-foreground"
+                    >
+                        {{ entry.description || entry.level }}
                     </p>
                     <p class="mt-2 flex flex-wrap items-center gap-2">
-                        <Badge v-if="entry.mode" variant="secondary">{{
-                            entry.mode
-                        }}</Badge>
+                        <Badge
+                            v-if="entry.mode"
+                            variant="secondary"
+                            class="rounded-md py-1 text-[13px]"
+                            ><component
+                                :is="modeIcon(entry.mode)"
+                                aria-hidden="true"
+                            />{{ entry.mode }}</Badge
+                        >
                         <b>{{ entry.fee_label }}</b>
+                        <span
+                            v-if="entry.location"
+                            class="text-muted-foreground"
+                            >{{ entry.location }}</span
+                        >
                     </p>
                 </div>
                 <p class="text-[15px] sm:col-start-2 lg:col-start-auto">
                     <span
-                        class="block"
-                        :class="isNear(entry) ? 'font-semibold text-late' : ''"
+                        class="block font-semibold"
+                        :class="isNear(entry) ? 'text-late' : ''"
                         >{{ deadlineText(entry) }}</span
+                    >
+                    <span
+                        v-if="
+                            entry.deadline_label &&
+                            !entry.registration_closed &&
+                            !entry.late_registration
+                        "
+                        class="block text-sm text-muted-foreground"
+                        >Register by {{ entry.deadline_label }}</span
                     >
                     <span
                         v-if="!isFull(entry)"

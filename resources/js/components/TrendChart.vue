@@ -14,15 +14,15 @@ const peak = computed(() =>
 </script>
 
 <template>
-    <div>
+    <div class="flex flex-col">
         <div
-            class="flex h-52 items-end gap-1 border-b pt-6 sm:gap-3"
+            class="flex min-h-52 flex-1 items-stretch gap-1 border-b pt-6 sm:gap-3"
             aria-hidden="true"
         >
             <div
                 v-for="(point, i) in points"
                 :key="point.label"
-                class="group relative flex h-full flex-1 items-end justify-center"
+                class="group relative flex flex-1 items-end justify-center"
             >
                 <div
                     class="relative w-full rounded-t-md group-hover:bg-sun"

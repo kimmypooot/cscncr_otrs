@@ -3,9 +3,9 @@ import { computed, reactive, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
 import DataPagination from '@/components/DataPagination.vue';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -92,131 +92,132 @@ const words = (change: Entry['changes'][number]) =>
             text="Who changed what, here and in the old OTRS. Newest first."
         />
 
-        <div class="flex flex-wrap items-end gap-3">
-            <div class="grid min-w-56 flex-1 gap-1 sm:max-w-sm">
-                <Label for="q">Search</Label>
-                <div class="relative">
-                    <Search
-                        class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-                        aria-hidden="true"
-                    />
-                    <Input
-                        id="q"
-                        v-model="filters.q"
-                        type="search"
-                        class="pl-8"
-                        placeholder="Name, user or record number"
-                    />
-                </div>
-            </div>
-            <div class="grid gap-1">
-                <Label for="action">Action</Label>
-                <NativeSelect id="action" v-model="filters.action">
-                    <option value="">All actions</option>
-                    <option
-                        v-for="action in actions"
-                        :key="action.value"
-                        :value="action.value"
+        <ListCard>
+            <template #tools>
+                <div class="flex flex-wrap items-end gap-3">
+                    <div class="grid min-w-56 flex-1 gap-1 sm:max-w-sm">
+                        <Label for="q">Search</Label>
+                        <div class="relative">
+                            <Search
+                                class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                id="q"
+                                v-model="filters.q"
+                                type="search"
+                                class="pl-8"
+                                placeholder="Name, user or record number"
+                            />
+                        </div>
+                    </div>
+                    <div class="grid gap-1">
+                        <Label for="action">Action</Label>
+                        <NativeSelect id="action" v-model="filters.action">
+                            <option value="">All actions</option>
+                            <option
+                                v-for="action in actions"
+                                :key="action.value"
+                                :value="action.value"
+                            >
+                                {{ action.label }}
+                            </option>
+                        </NativeSelect>
+                    </div>
+                    <div class="grid gap-1">
+                        <Label for="actor">User</Label>
+                        <NativeSelect id="actor" v-model="filters.actor">
+                            <option value="">All users</option>
+                            <option
+                                v-for="actor in actors"
+                                :key="actor"
+                                :value="actor"
+                            >
+                                {{ actor }}
+                            </option>
+                        </NativeSelect>
+                    </div>
+                    <div class="grid gap-1">
+                        <Label for="from">From</Label>
+                        <Input id="from" v-model="filters.from" type="date" />
+                    </div>
+                    <div class="grid gap-1">
+                        <Label for="to">To</Label>
+                        <Input id="to" v-model="filters.to" type="date" />
+                    </div>
+                    <Button
+                        v-if="filtered"
+                        variant="outline"
+                        @click="Object.assign(filters, EMPTY)"
+                        >Clear</Button
                     >
-                        {{ action.label }}
-                    </option>
-                </NativeSelect>
-            </div>
-            <div class="grid gap-1">
-                <Label for="actor">User</Label>
-                <NativeSelect id="actor" v-model="filters.actor">
-                    <option value="">All users</option>
-                    <option v-for="actor in actors" :key="actor" :value="actor">
-                        {{ actor }}
-                    </option>
-                </NativeSelect>
-            </div>
-            <div class="grid gap-1">
-                <Label for="from">From</Label>
-                <Input id="from" v-model="filters.from" type="date" />
-            </div>
-            <div class="grid gap-1">
-                <Label for="to">To</Label>
-                <Input id="to" v-model="filters.to" type="date" />
-            </div>
-            <Button
-                v-if="filtered"
-                variant="outline"
-                @click="Object.assign(filters, EMPTY)"
-                >Clear</Button
-            >
-        </div>
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>When</TableHead>
-                            <TableHead>User</TableHead>
-                            <TableHead>What</TableHead>
-                            <TableHead>Change</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty
-                            v-if="entries.data.length === 0"
-                            :colspan="4"
-                        >
-                            Nothing matches.
-                        </TableEmpty>
-                        <TableRow
-                            v-for="entry in entries.data"
-                            :key="entry.id"
-                            class="align-top"
-                        >
-                            <TableCell class="whitespace-nowrap tabular-nums">{{
-                                entry.at
-                            }}</TableCell>
-                            <TableCell class="whitespace-nowrap">{{
-                                entry.actor ?? 'Unknown'
-                            }}</TableCell>
-                            <TableCell class="min-w-64 whitespace-normal">
-                                <p class="font-medium">{{ entry.action }}</p>
-                                <p
-                                    class="text-sm wrap-anywhere text-muted-foreground"
+                </div>
+            </template>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>When</TableHead>
+                        <TableHead>User</TableHead>
+                        <TableHead>What</TableHead>
+                        <TableHead>Change</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="entries.data.length === 0" :colspan="4">
+                        Nothing matches.
+                    </TableEmpty>
+                    <TableRow
+                        v-for="entry in entries.data"
+                        :key="entry.id"
+                        class="align-top"
+                    >
+                        <TableCell class="whitespace-nowrap tabular-nums">{{
+                            entry.at
+                        }}</TableCell>
+                        <TableCell class="whitespace-nowrap">{{
+                            entry.actor ?? 'Unknown'
+                        }}</TableCell>
+                        <TableCell class="min-w-64 whitespace-normal">
+                            <p class="font-medium">{{ entry.action }}</p>
+                            <p
+                                class="text-sm wrap-anywhere text-muted-foreground"
+                            >
+                                {{ entry.detail || entry.subject }}
+                            </p>
+                            <p
+                                v-if="entry.detail && entry.subject"
+                                class="text-sm text-muted-foreground"
+                            >
+                                {{ entry.subject }}
+                            </p>
+                        </TableCell>
+                        <TableCell class="min-w-64 whitespace-normal">
+                            <ul v-if="entry.changes.length">
+                                <li
+                                    v-for="change in entry.changes"
+                                    :key="change.field"
+                                    class="wrap-anywhere"
                                 >
-                                    {{ entry.detail || entry.subject }}
-                                </p>
-                                <p
-                                    v-if="entry.detail && entry.subject"
-                                    class="text-sm text-muted-foreground"
-                                >
-                                    {{ entry.subject }}
-                                </p>
-                            </TableCell>
-                            <TableCell class="min-w-64 whitespace-normal">
-                                <ul v-if="entry.changes.length">
-                                    <li
-                                        v-for="change in entry.changes"
-                                        :key="change.field"
-                                        class="wrap-anywhere"
-                                    >
-                                        <span class="text-muted-foreground"
-                                            >{{ change.field }}:</span
-                                        >
-                                        {{ words(change) }}
-                                    </li>
-                                </ul>
-                                <p v-else-if="entry.recorded.length">
                                     <span class="text-muted-foreground"
-                                        >The record held:</span
+                                        >{{ change.field }}:</span
                                     >
-                                    {{ entry.recorded.join(', ') }}
-                                </p>
-                                <template v-else>—</template>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
-
-        <DataPagination :meta="entries" />
+                                    {{ words(change) }}
+                                </li>
+                            </ul>
+                            <p v-else-if="entry.recorded.length">
+                                <span class="text-muted-foreground"
+                                    >The record held:</span
+                                >
+                                {{ entry.recorded.join(', ') }}
+                            </p>
+                            <template v-else>—</template>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template v-if="entries.total" #footer
+                ><DataPagination :meta="entries"
+            /></template>
+        </ListCard>
     </div>
 </template>

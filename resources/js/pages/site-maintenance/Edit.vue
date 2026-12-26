@@ -2,8 +2,8 @@
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
+import { Globe } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -15,10 +15,9 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { dashboard } from '@/routes';
 import { update } from '@/routes/site-maintenance';
@@ -35,7 +34,6 @@ const props = defineProps<{
 }>();
 
 const form = useForm({
-    enabled: props.settings.enabled,
     title: props.settings.title,
     message: props.settings.message,
     eta: props.settings.eta,
@@ -43,17 +41,11 @@ const form = useForm({
 
 const confirming = ref(false);
 
-/** Only opening or closing the site needs confirming; editing the wording does not. */
-function submit() {
-    if (form.enabled !== props.settings.enabled) {
-        confirming.value = true;
-    } else {
-        save();
-    }
-}
-
-function save() {
-    form.put(update().url, { preserveScroll: true });
+/** Opening or closing the site also saves the message, so visitors never see an old one. */
+function save(enabled: boolean) {
+    form.transform((data) => ({ ...data, enabled })).put(update().url, {
+        preserveScroll: true,
+    });
 }
 
 defineOptions({
@@ -64,38 +56,64 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="System Maintenance" />
+    <Head title="System maintenance" />
 
-    <div class="max-w-4xl grow space-y-6 p-4 sm:p-6">
+    <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="System Maintenance"
-            text="Closes the public pages of both the old and the new OTRS. Staff can still sign in, and document verification stays open."
+            title="System maintenance"
+            text="Close the public pages of both the old and the new OTRS while you work on them. Staff can still log in, and documents can still be verified."
         />
 
-        <Alert :variant="settings.enabled ? 'destructive' : 'default'">
-            <AlertTitle
-                >The public site is
-                {{ settings.enabled ? 'closed' : 'open' }}</AlertTitle
+        <section
+            class="flex flex-wrap items-center gap-5 rounded-2xl p-6"
+            :class="
+                settings.enabled
+                    ? 'bg-warning text-warning-foreground'
+                    : 'bg-success text-success-foreground'
+            "
+        >
+            <Globe class="size-10" stroke-width="1.5" aria-hidden="true" />
+            <div class="mr-auto">
+                <h2 class="text-xl font-semibold">
+                    The public site is
+                    {{ settings.enabled ? 'closed' : 'open' }}
+                </h2>
+                <p>
+                    {{
+                        settings.enabled
+                            ? 'Visitors see the message below.'
+                            : 'Anyone can see trainings and register.'
+                    }}
+                </p>
+                <p v-if="settings.updatedAt" class="text-sm">
+                    Last changed {{ settings.updatedAt }}
+                    <template v-if="settings.updatedBy"
+                        >by {{ settings.updatedBy }}</template
+                    >
+                </p>
+            </div>
+            <Button
+                size="lg"
+                class="bg-[#14173a] text-white hover:bg-[#2a2e5c]"
+                :disabled="form.processing"
+                @click="confirming = true"
+                >{{ settings.enabled ? 'Reopen site' : 'Close site' }}</Button
             >
-            <AlertDescription v-if="settings.updatedAt">
-                Last changed {{ settings.updatedAt }}
-                <template v-if="settings.updatedBy"
-                    >by {{ settings.updatedBy }}</template
-                >
-            </AlertDescription>
-        </Alert>
+        </section>
 
-        <Card>
+        <Card class="max-w-3xl">
+            <CardHeader
+                ><CardTitle class="text-base"
+                    >Message shown while closed</CardTitle
+                ></CardHeader
+            >
             <CardContent>
-                <form class="flex flex-col gap-5" @submit.prevent="submit">
-                    <div class="flex items-center gap-3">
-                        <Switch id="enabled" v-model="form.enabled" />
-                        <Label for="enabled"
-                            >Maintenance Mode (closes the public site)</Label
-                        >
-                    </div>
+                <form
+                    class="flex flex-col gap-5"
+                    @submit.prevent="save(settings.enabled)"
+                >
                     <div class="grid gap-2">
-                        <Label for="title">Maintenance Title</Label>
+                        <Label for="title">Title</Label>
                         <Input
                             id="title"
                             v-model="form.title"
@@ -104,7 +122,7 @@ defineOptions({
                         <InputError :message="form.errors.title" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="message">Maintenance Message</Label>
+                        <Label for="message">Message</Label>
                         <Textarea
                             id="message"
                             v-model="form.message"
@@ -114,9 +132,7 @@ defineOptions({
                         <InputError :message="form.errors.message" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="eta"
-                            >Estimated Restoration (optional)</Label
-                        >
+                        <Label for="eta">Expected back (optional)</Label>
                         <Input
                             id="eta"
                             v-model="form.eta"
@@ -127,7 +143,7 @@ defineOptions({
                     </div>
                     <div>
                         <Button type="submit" :disabled="form.processing"
-                            >Save Changes</Button
+                            >Save message</Button
                         >
                     </div>
                 </form>
@@ -139,23 +155,23 @@ defineOptions({
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {{
-                            form.enabled
-                                ? 'Close the public site?'
-                                : 'Reopen the public site?'
+                            settings.enabled
+                                ? 'Reopen the public site?'
+                                : 'Close the public site?'
                         }}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {{
-                            form.enabled
-                                ? 'Visitors will see the maintenance page at once, and nobody can register until you reopen it.'
-                                : 'Visitors will be able to use the site and register again at once.'
+                            settings.enabled
+                                ? 'Visitors will be able to use the site and register again at once.'
+                                : 'Visitors will see the maintenance page at once, and nobody can register until you reopen it.'
                         }}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="save">
-                        {{ form.enabled ? 'Close site' : 'Reopen site' }}
+                    <AlertDialogAction @click="save(!settings.enabled)">
+                        {{ settings.enabled ? 'Reopen site' : 'Close site' }}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

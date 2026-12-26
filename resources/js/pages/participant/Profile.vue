@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
+import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/PageHeader.vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
 import { section } from '@/routes/my-trainings';
@@ -17,11 +18,15 @@ defineProps<{
 </script>
 
 <template>
-    <Head :title="newAccount ? 'Create Your Account' : 'Profile Information'" />
+    <Head
+        :title="newAccount ? 'Create your account' : 'Edit your information'"
+    />
 
     <div class="flex flex-col gap-4">
         <PageHeader
-            :title="newAccount ? 'Create Your Account' : 'Profile Information'"
+            :title="
+                newAccount ? 'Create your account' : 'Edit your information'
+            "
             :back="
                 newAccount
                     ? undefined
@@ -54,7 +59,7 @@ defineProps<{
             >
         </p>
 
-        <div class="max-w-5xl rounded-2xl border bg-card p-6">
+        <div class="max-w-4xl">
             <RegistrationForm
                 profile
                 :new-account="newAccount"
@@ -63,7 +68,11 @@ defineProps<{
                 :options="options"
                 :initial="values"
                 :locked-email="email"
-            />
+            >
+                <Button v-if="!newAccount" variant="outline" size="lg" as-child
+                    ><Link :href="section('account')">Cancel</Link></Button
+                >
+            </RegistrationForm>
         </div>
     </div>
 </template>

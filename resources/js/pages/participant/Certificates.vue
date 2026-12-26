@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { Award, Clock } from '@lucide/vue';
+import { Award, Clock, Eye } from '@lucide/vue';
+import CertificatePreview from '@/components/CertificatePreview.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { certificate, file, offered } from '@/routes/my-trainings';
@@ -14,6 +15,7 @@ const rows = computed(() =>
         ...r.certificates.map((c) => ({
             ...r,
             key: 'c' + c.id,
+            kind: c.label,
             label: c.number ? c.label + ' · ' + c.number : c.label,
             url: certificate(c.id).url,
         })),
@@ -22,6 +24,7 @@ const rows = computed(() =>
                   {
                       ...r,
                       key: 'r' + r.id,
+                      kind: 'Certificate',
                       label: 'Certificate',
                       url: file([r.id, 'earlier-certificate']).url,
                   },
@@ -74,30 +77,31 @@ const waiting = computed(() =>
     </div>
     <template v-else>
         <h2 class="sr-only">Issued certificates</h2>
-        <ul class="mt-6 divide-y rounded-2xl border bg-card px-6">
+        <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <li
                 v-for="r in rows"
                 :key="r.key"
-                class="flex flex-wrap items-center gap-x-4 gap-y-3 py-5"
+                class="flex flex-col rounded-2xl border bg-card p-4"
             >
-                <Award
-                    class="size-7 shrink-0 text-primary"
-                    stroke-width="1.5"
-                    aria-hidden="true"
-                />
-                <div class="min-w-0 flex-1 basis-52">
-                    <h3 class="font-semibold wrap-anywhere">
-                        {{ r.training }}
-                    </h3>
-                    <p class="text-sm">{{ r.label }}</p>
-                    <p class="text-sm text-muted-foreground">
-                        {{ r.name }}, {{ r.dates }}
-                    </p>
+                <div class="rounded-xl bg-secondary p-5">
+                    <CertificatePreview
+                        :kind="r.kind"
+                        :name="r.name"
+                        :training="r.training"
+                    />
                 </div>
-                <Button as-child>
+                <h3 class="mt-4 font-semibold wrap-anywhere">
+                    {{ r.training }}
+                </h3>
+                <p class="text-sm">{{ r.label }}</p>
+                <p class="mb-4 text-sm text-muted-foreground">
+                    {{ r.name }}, {{ r.dates }}
+                </p>
+                <Button class="mt-auto w-full" as-child>
                     <a :href="r.url" target="_blank" rel="noopener"
-                        >View certificate<span class="sr-only">
-                            : {{ r.label }}, {{ r.training }}</span
+                        ><Eye aria-hidden="true" />View certificate<span
+                            class="sr-only"
+                            >: {{ r.label }}, {{ r.training }}</span
                         ></a
                     >
                 </Button>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
+import Notice from '@/components/Notice.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { KeyRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import {
     Dialog,
     DialogContent,
@@ -37,7 +39,19 @@ interface Account {
     changedAt: string | null;
 }
 
-defineProps<{ accounts: Account[]; minLength: number }>();
+const props = defineProps<{ accounts: Account[]; minLength: number }>();
+
+const search = ref('');
+const shown = computed(() => {
+    const term = search.value.trim().toLowerCase();
+
+    return props.accounts.filter((account) =>
+        [account.username, account.name, account.office]
+            .join(' ')
+            .toLowerCase()
+            .includes(term),
+    );
+});
 
 const open = ref(false);
 const target = ref<Account | null>(null);
@@ -72,61 +86,84 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Password Management" />
+    <Head title="Office passwords" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Password Management for CSC Field Offices"
-            text='Set a new password when an office is locked out. An office with no email on file cannot use "Forgot password", so this is its only way back in.'
+            title="Office passwords"
+            text="Set a new password when a field office is locked out."
         />
 
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Username</TableHead>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Password last changed</TableHead>
-                            <TableHead></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty v-if="accounts.length === 0" :colspan="5">
-                            No field office accounts.
-                        </TableEmpty>
-                        <TableRow v-for="account in accounts" :key="account.id">
-                            <TableCell class="font-medium">{{
-                                account.username
-                            }}</TableCell>
-                            <TableCell>
-                                {{ account.name }}
-                                <p class="text-sm text-muted-foreground">
-                                    {{ account.office }}
-                                </p>
-                            </TableCell>
-                            <TableCell class="text-muted-foreground">
-                                {{ account.hasEmail ? 'Yes' : 'None' }}
-                            </TableCell>
-                            <TableCell class="text-muted-foreground">
-                                {{ account.changedAt ?? 'Not recorded' }}
-                            </TableCell>
-                            <TableCell class="text-right">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    @click="choose(account)"
-                                >
-                                    <KeyRound class="size-3.5" />
-                                    Set password
-                                </Button>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+        <ListCard
+            v-model:search="search"
+            placeholder="Office or username"
+            label="Search offices"
+        >
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Office</TableHead>
+                        <TableHead class="max-lg:hidden"
+                            >Email on file</TableHead
+                        >
+                        <TableHead class="max-lg:hidden"
+                            >Password last changed</TableHead
+                        >
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="shown.length === 0" :colspan="4">
+                        {{
+                            accounts.length
+                                ? 'No office matches that search.'
+                                : 'No field office accounts.'
+                        }}
+                    </TableEmpty>
+                    <TableRow v-for="account in shown" :key="account.id">
+                        <TableCell>
+                            <b class="font-semibold">{{ account.office }}</b>
+                            <p class="text-sm text-muted-foreground">
+                                {{ account.username }}, {{ account.name }}
+                            </p>
+                        </TableCell>
+                        <TableCell class="max-lg:hidden"
+                            ><Badge
+                                :variant="
+                                    account.hasEmail ? 'success' : 'warning'
+                                "
+                                >{{ account.hasEmail ? 'Yes' : 'None' }}</Badge
+                            ></TableCell
+                        >
+                        <TableCell class="max-lg:hidden">{{
+                            account.changedAt ?? 'Not recorded'
+                        }}</TableCell>
+                        <TableCell class="text-right">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                :aria-label="
+                                    'Set a password for ' + account.office
+                                "
+                                @click="choose(account)"
+                            >
+                                <KeyRound class="size-3.5" />
+                                Set password
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template #footer
+                >Showing {{ shown.length }} of
+                {{ accounts.length }} offices</template
+            >
+        </ListCard>
+
+        <Notice>
+            An office with no email on file cannot use "Forgot password", so
+            this page is its only way back in.
+        </Notice>
 
         <Dialog v-model:open="open">
             <DialogContent>

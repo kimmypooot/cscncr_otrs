@@ -6,7 +6,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import TrainingHeader from '@/components/TrainingHeader.vue';
 import type { TrainingHeading } from '@/types/otrs';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import InputError from '@/components/InputError.vue';
@@ -162,9 +162,9 @@ function submit() {
         <PageHeader
             v-else
             title="Add training"
-            text="A new training is saved hidden. Nobody sees it on the website until you select Show to public in the list."
+            text="A new training is saved hidden. Nobody sees it on the website until you select Show in Manage Trainings."
             :back="{
-                title: 'Back to Manage Trainings',
+                title: 'Manage Trainings',
                 href: programmesIndex().url,
             }"
         />
@@ -177,169 +177,149 @@ function submit() {
             }}
         </p>
 
-        <Card>
-            <CardContent>
-                <!--
-                    Stated here, not just in the audit log: a reschedule leaves every
-                    existing registration holding the dates it was taken under, because
-                    those rows are the record of what each person signed up for.
-                -->
-                <Alert v-if="isEdit && registrations > 0" class="mb-5">
-                    <TriangleAlert class="size-4" />
-                    <AlertTitle>
-                        {{ registrations.toLocaleString() }} registration(s) are
-                        linked to this training</AlertTitle
-                    >
-                    <AlertDescription>
-                        They are matched by training name, so the name is
-                        locked. Changing the dates here does not change the
-                        dates stored on those registrations — they keep what
-                        they were registered under.
-                    </AlertDescription>
-                </Alert>
+        <!--
+            Stated here, not just in the audit log: a reschedule leaves every
+            existing registration holding the dates it was taken under, because
+            those rows are the record of what each person signed up for.
+        -->
+        <Alert v-if="isEdit && registrations > 0">
+            <TriangleAlert class="size-4" />
+            <AlertTitle>
+                {{ registrations.toLocaleString() }} registration(s) are linked
+                to this training</AlertTitle
+            >
+            <AlertDescription>
+                They are matched by training name, so the name is locked.
+                Changing the dates here does not change the dates stored on
+                those registrations — they keep what they were registered under.
+            </AlertDescription>
+        </Alert>
 
-                <form class="flex flex-col gap-5" @submit.prevent="submit">
-                    <!-- Same two columns and order as the legacy Edit Training window. -->
-                    <div
-                        class="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2"
-                    >
-                        <div class="flex flex-col gap-5">
-                            <div class="grid gap-2">
-                                <Label for="name">
-                                    Name of Training
-                                    <Lock
-                                        v-if="nameLocked"
-                                        class="ml-1 inline size-3 text-muted-foreground"
-                                    />
-                                </Label>
-                                <!--
+        <form class="grid gap-6" @submit.prevent="submit">
+            <div class="grid items-start gap-6 xl:grid-cols-2">
+                <Card
+                    ><CardHeader
+                        ><CardTitle class="text-base"
+                            >What and when</CardTitle
+                        ></CardHeader
+                    ><CardContent class="grid gap-5 *:min-w-0 sm:grid-cols-2">
+                        <div class="grid content-start gap-2 sm:col-span-2">
+                            <Label for="name">
+                                Name of Training
+                                <Lock
+                                    v-if="nameLocked"
+                                    class="ml-1 inline size-3 text-muted-foreground"
+                                />
+                            </Label>
+                            <!--
                                     Suggestions, not a closed list: 16 of the 90 existing
                                     trainings carry a name that is not in otrs_list_trainings,
                                     so enforcing that table would make them uneditable.
                                 -->
-                                <SuggestionCombobox
-                                    id="name"
-                                    v-model="form.name"
-                                    :options="nameSuggestions"
-                                    :disabled="nameLocked"
-                                    :invalid="!!form.errors.name"
-                                    empty-text="Not on the list. The name will be saved as typed."
-                                    required
-                                />
-                                <p
-                                    v-if="nameLocked"
-                                    class="text-sm text-muted-foreground"
-                                >
-                                    Renaming would detach the registrations
-                                    already made under this name. Create a new
-                                    training for a renamed course.
-                                </p>
-                                <InputError :message="form.errors.name" />
-                            </div>
-                            <div class="grid gap-2">
-                                <Label for="location">Location</Label>
-                                <Input
-                                    id="location"
-                                    v-model="form.location"
-                                    required
-                                />
-                                <InputError :message="form.errors.location" />
-                            </div>
-                            <div class="grid items-start gap-4 sm:grid-cols-2">
-                                <div class="grid gap-2">
-                                    <Label for="start_date">Start Date</Label>
-                                    <Input
-                                        id="start_date"
-                                        v-model="form.start_date"
-                                        type="date"
-                                        required
-                                    />
-                                    <InputError
-                                        :message="form.errors.start_date"
-                                    />
-                                </div>
-                                <div class="grid gap-2">
-                                    <Label for="end_date">End Date</Label>
-                                    <Input
-                                        id="end_date"
-                                        v-model="form.end_date"
-                                        type="date"
-                                        required
-                                    />
-                                    <InputError
-                                        :message="form.errors.end_date"
-                                    />
-                                </div>
-                            </div>
-                            <div class="grid items-start gap-4 sm:grid-cols-2">
-                                <div class="grid gap-2">
-                                    <Label for="mode">Mode of Training</Label>
-                                    <Select v-model="form.mode">
-                                        <SelectTrigger id="mode"
-                                            ><SelectValue
-                                        /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem
-                                                v-for="mode in vocabulary.modes"
-                                                :key="mode"
-                                                :value="mode"
-                                            >
-                                                {{ mode }}
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError :message="form.errors.mode" />
-                                </div>
-                                <div class="grid gap-2">
-                                    <Label for="fee"
-                                        >Registration Fee (₱)</Label
+                            <SuggestionCombobox
+                                id="name"
+                                v-model="form.name"
+                                :options="nameSuggestions"
+                                :disabled="nameLocked"
+                                :invalid="!!form.errors.name"
+                                empty-text="Not on the list. The name will be saved as typed."
+                                required
+                            />
+                            <p
+                                v-if="nameLocked"
+                                class="text-sm text-muted-foreground"
+                            >
+                                Renaming would detach the registrations already
+                                made under this name. Create a new training for
+                                a renamed course.
+                            </p>
+                            <InputError :message="form.errors.name" />
+                        </div>
+                        <div class="grid content-start gap-2">
+                            <Label for="start_date">Start Date</Label>
+                            <Input
+                                id="start_date"
+                                v-model="form.start_date"
+                                type="date"
+                                required
+                            />
+                            <InputError :message="form.errors.start_date" />
+                        </div>
+
+                        <div class="grid content-start gap-2">
+                            <Label for="end_date">End Date</Label>
+                            <Input
+                                id="end_date"
+                                v-model="form.end_date"
+                                type="date"
+                                required
+                            />
+                            <InputError :message="form.errors.end_date" />
+                        </div>
+
+                        <div class="grid content-start gap-2">
+                            <Label for="mode">Mode of Training</Label>
+                            <Select v-model="form.mode">
+                                <SelectTrigger id="mode"
+                                    ><SelectValue
+                                /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        v-for="mode in vocabulary.modes"
+                                        :key="mode"
+                                        :value="mode"
                                     >
-                                    <Input
-                                        id="fee"
-                                        v-model="form.fee"
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        required
-                                    />
-                                    <p class="text-sm text-muted-foreground">
-                                        0 for no fee.
-                                    </p>
-                                    <InputError :message="form.errors.fee" />
-                                </div>
-                            </div>
-                            <div class="grid gap-2">
-                                <Label for="status_trng"
-                                    >Status of the Training</Label
-                                >
-                                <Select v-model="form.status_trng">
-                                    <SelectTrigger id="status_trng"
-                                        ><SelectValue
-                                    /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem
-                                            v-for="cycle in vocabulary.cycles"
-                                            :key="cycle"
-                                            :value="cycle"
-                                        >
-                                            {{ cycle }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <!--
-                                    Worth spelling out on the form itself: this label is shown
-                                    ON a published training and publishes nothing by itself.
-                                -->
-                                <p class="text-sm text-muted-foreground">
-                                    Where the training is in its own cycle. This
-                                    does not control whether the public can see
-                                    it.
-                                </p>
-                                <InputError
-                                    :message="form.errors.status_trng"
-                                />
-                            </div>
-                            <div class="grid gap-2">
+                                        {{ mode }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <InputError :message="form.errors.mode" />
+                        </div>
+
+                        <div class="grid content-start gap-2">
+                            <Label for="location">Venue or platform</Label>
+                            <Input
+                                id="location"
+                                v-model="form.location"
+                                required
+                            />
+                            <InputError :message="form.errors.location" />
+                        </div>
+                        <div class="grid content-start gap-2 sm:col-span-2">
+                            <Label for="description">Description</Label>
+                            <Textarea
+                                id="description"
+                                v-model="form.description"
+                                rows="5"
+                                required
+                            />
+                            <InputError :message="form.errors.description" />
+                        </div>
+
+                        <div class="flex items-center gap-2 sm:col-span-2">
+                            <Checkbox
+                                id="special_event"
+                                :model-value="form.special_event"
+                                @update:model-value="
+                                    (v) => (form.special_event = v === true)
+                                "
+                            />
+                            <Label for="special_event" class="font-normal">
+                                Mark as a special event on the website
+                            </Label>
+                        </div>
+                    </CardContent></Card
+                >
+                <div class="grid gap-6">
+                    <Card
+                        ><CardHeader
+                            ><CardTitle class="text-base"
+                                >Registration</CardTitle
+                            ></CardHeader
+                        ><CardContent
+                            class="grid gap-5 *:min-w-0 sm:grid-cols-2"
+                        >
+                            <div class="grid content-start gap-2 sm:col-span-2">
                                 <Label for="deadline"
                                     >Registration Deadline</Label
                                 >
@@ -395,21 +375,96 @@ function submit() {
                                     registration is closed.
                                 </p>
                             </div>
-                        </div>
-                        <div class="flex flex-col gap-5">
-                            <div class="grid gap-2">
-                                <Label for="target">Target Participants</Label>
-                                <Textarea
-                                    id="target"
-                                    v-model="form.target"
-                                    rows="5"
+                            <div class="grid content-start gap-2">
+                                <Label for="slots">Slots</Label>
+                                <Input
+                                    id="slots"
+                                    v-model="form.slots"
+                                    type="number"
+                                    min="1"
                                     required
                                 />
-                                <InputError :message="form.errors.target" />
+                                <InputError :message="form.errors.slots" />
                             </div>
+
+                            <div class="grid content-start gap-2">
+                                <Label for="fee">Registration Fee (₱)</Label>
+                                <Input
+                                    id="fee"
+                                    v-model="form.fee"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    required
+                                />
+                                <p class="text-sm text-muted-foreground">
+                                    0 for no fee.
+                                </p>
+                                <InputError :message="form.errors.fee" />
+                            </div>
+
+                            <div class="grid content-start gap-2 sm:col-span-2">
+                                <Label for="status_trng"
+                                    >Status of the Training</Label
+                                >
+                                <Select v-model="form.status_trng">
+                                    <SelectTrigger id="status_trng"
+                                        ><SelectValue
+                                    /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="cycle in vocabulary.cycles"
+                                            :key="cycle"
+                                            :value="cycle"
+                                        >
+                                            {{ cycle }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <!--
+                                    Worth spelling out on the form itself: this label is shown
+                                    ON a published training and publishes nothing by itself.
+                                -->
+                                <p class="text-sm text-muted-foreground">
+                                    Where the training is in its own cycle. This
+                                    does not control whether the public can see
+                                    it.
+                                </p>
+                                <InputError
+                                    :message="form.errors.status_trng"
+                                />
+                            </div> </CardContent
+                    ></Card>
+                    <Card
+                        ><CardHeader
+                            ><CardTitle class="text-base"
+                                >Who it is for</CardTitle
+                            ></CardHeader
+                        ><CardContent
+                            class="grid gap-5 *:min-w-0 sm:grid-cols-2"
+                        >
+                            <div class="grid content-start gap-2">
+                                <Label for="level">Curriculum Area</Label>
+                                <Select v-model="form.level">
+                                    <SelectTrigger id="level"
+                                        ><SelectValue
+                                    /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="level in vocabulary.levels"
+                                            :key="level"
+                                            :value="level"
+                                        >
+                                            {{ level }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError :message="form.errors.level" />
+                            </div>
+
                             <div
                                 v-if="vocabulary.pillars.length > 0"
-                                class="grid gap-2"
+                                class="grid content-start gap-2"
                             >
                                 <Label for="pillar">Training Pillar</Label>
                                 <Select v-model="form.pillar">
@@ -429,76 +484,28 @@ function submit() {
                                 </Select>
                                 <InputError :message="form.errors.pillar" />
                             </div>
-                            <div
-                                class="grid items-start gap-4 sm:grid-cols-[3fr_1fr]"
-                            >
-                                <div class="grid gap-2">
-                                    <Label for="level">Curriculum Area</Label>
-                                    <Select v-model="form.level">
-                                        <SelectTrigger id="level"
-                                            ><SelectValue
-                                        /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem
-                                                v-for="level in vocabulary.levels"
-                                                :key="level"
-                                                :value="level"
-                                            >
-                                                {{ level }}
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError :message="form.errors.level" />
-                                </div>
-                                <div class="grid gap-2">
-                                    <Label for="slots">Slots</Label>
-                                    <Input
-                                        id="slots"
-                                        v-model="form.slots"
-                                        type="number"
-                                        min="1"
-                                        required
-                                    />
-                                    <InputError :message="form.errors.slots" />
-                                </div>
-                            </div>
-                            <div class="grid gap-2">
-                                <Label for="description">Description</Label>
+
+                            <div class="grid content-start gap-2 sm:col-span-2">
+                                <Label for="target">Target Participants</Label>
                                 <Textarea
-                                    id="description"
-                                    v-model="form.description"
-                                    rows="8"
+                                    id="target"
+                                    v-model="form.target"
+                                    rows="3"
                                     required
                                 />
-                                <InputError
-                                    :message="form.errors.description"
-                                />
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <Checkbox
-                                    id="special_event"
-                                    :model-value="form.special_event"
-                                    @update:model-value="
-                                        (v) => (form.special_event = v === true)
-                                    "
-                                />
-                                <Label for="special_event" class="font-normal">
-                                    Mark as a special event on the website
-                                </Label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2">
-                        <Button variant="outline" as-child>
-                            <Link :href="programmesIndex()">Cancel</Link>
-                        </Button>
-                        <Button type="submit" :disabled="form.processing">
-                            {{ isEdit ? 'Save Changes' : 'Add Training' }}
-                        </Button>
-                    </div>
-                </form>
-            </CardContent>
-        </Card>
+                                <InputError :message="form.errors.target" />
+                            </div> </CardContent
+                    ></Card>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <Button type="submit" size="lg" :disabled="form.processing">{{
+                    isEdit ? 'Save changes' : 'Add training'
+                }}</Button>
+                <Button variant="outline" size="lg" as-child
+                    ><Link :href="programmesIndex()">Cancel</Link></Button
+                >
+            </div>
+        </form>
     </div>
 </template>

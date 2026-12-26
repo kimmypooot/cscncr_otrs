@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { ClipboardCheck, Download, Search, TriangleAlert } from '@lucide/vue';
+import { Download, TriangleAlert } from '@lucide/vue';
 import DataPagination from '@/components/DataPagination.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -16,7 +16,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
@@ -98,6 +97,13 @@ function view(row: Person) {
     open.value = true;
 }
 
+const contact = computed((): [string, string | null | undefined][] => [
+    ['Position', person.value?.positiontitle],
+    ['Agency', person.value?.agency],
+    ['Mobile number', person.value?.mobileno],
+    ['Email', person.value?.email],
+]);
+
 const emails = computed(
     () =>
         new Set(
@@ -139,14 +145,23 @@ function exportTrainings() {
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
             title="All participants"
-            text="Everyone who has registered, across all trainings. People are matched by name."
+            text="Everyone who has registered for any training. Open a person to see all their trainings."
         />
 
-        <div class="flex flex-wrap items-end gap-3">
-            <div class="grid gap-1">
-                <Label for="office">Filter by</Label>
-                <NativeSelect id="office" v-model="office" @change="reload">
-                    <option value="">Consolidated Data</option>
+        <ListCard
+            v-model:search="search"
+            placeholder="Name, email, agency, OR No., or training"
+            label="Search participants"
+        >
+            <template #tools>
+                <Label for="office">Office</Label>
+                <NativeSelect
+                    id="office"
+                    v-model="office"
+                    class="max-w-60"
+                    @change="reload"
+                >
+                    <option value="">All offices</option>
                     <option
                         v-for="item in offices"
                         :key="item.code"
@@ -155,90 +170,63 @@ function exportTrainings() {
                         {{ item.label }}
                     </option>
                 </NativeSelect>
-            </div>
-            <div class="relative min-w-56 flex-1 sm:max-w-md">
-                <Search
-                    class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    v-model="search"
-                    class="pl-8"
-                    placeholder="Name, email, agency, OR No., or training"
-                    aria-label="Search participants"
-                />
-            </div>
-        </div>
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name of Participant</TableHead>
-                            <TableHead>Position Title</TableHead>
-                            <TableHead>Mobile No.</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Agency</TableHead>
-                            <TableHead>FO</TableHead>
-                            <TableHead class="text-right">Action</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty
-                            v-if="participants.data.length === 0"
-                            :colspan="7"
-                        >
-                            No participants match.
-                        </TableEmpty>
-                        <TableRow
-                            v-for="row in participants.data"
-                            :key="row.id"
-                        >
-                            <TableCell class="font-medium whitespace-normal">{{
-                                row.name
-                            }}</TableCell>
-                            <TableCell
-                                class="whitespace-normal text-muted-foreground"
-                                >{{ row.positiontitle || '—' }}</TableCell
+            </template>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead class="max-lg:hidden">Office</TableHead>
+                        <TableHead>Payment</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty
+                        v-if="participants.data.length === 0"
+                        :colspan="4"
+                        >No participants match.</TableEmpty
+                    >
+                    <TableRow v-for="row in participants.data" :key="row.id">
+                        <TableCell>
+                            <b class="font-semibold">{{ row.name }}</b>
+                            <span class="block text-sm text-muted-foreground">{{
+                                row.positiontitle || '—'
+                            }}</span>
+                        </TableCell>
+                        <TableCell class="max-lg:hidden">{{
+                            row.office || '—'
+                        }}</TableCell>
+                        <TableCell>
+                            <Badge
+                                v-if="row.trainings.length"
+                                :variant="
+                                    statusVariant(row.trainings[0].status)
+                                "
+                                >{{ row.trainings[0].status }}</Badge
                             >
-                            <TableCell
-                                class="text-muted-foreground tabular-nums"
-                                >{{ row.mobileno || '—' }}</TableCell
+                            <span
+                                v-if="row.trainings.length > 1"
+                                class="mt-1 block text-sm text-muted-foreground"
+                                >Latest of
+                                {{ row.trainings.length }} trainings</span
                             >
-                            <TableCell class="text-muted-foreground">{{
-                                row.email || '—'
-                            }}</TableCell>
-                            <TableCell
-                                class="whitespace-normal text-muted-foreground"
-                                >{{ row.agency || '—' }}</TableCell
+                        </TableCell>
+                        <TableCell class="text-right">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                :aria-label="'Open ' + row.name"
+                                @click="view(row)"
+                                >Open</Button
                             >
-                            <TableCell class="text-muted-foreground">{{
-                                row.office || '—'
-                            }}</TableCell>
-                            <TableCell class="text-right">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    title="View Attended Trainings"
-                                    :aria-label="
-                                        'View Attended Trainings of ' + row.name
-                                    "
-                                    @click="view(row)"
-                                >
-                                    <ClipboardCheck class="size-4" />
-                                    <span class="tabular-nums">{{
-                                        row.trainings.length
-                                    }}</span>
-                                </Button>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
-
-        <DataPagination :meta="participants" unit="participant" />
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template v-if="participants.total" #footer>
+                <DataPagination :meta="participants" unit="participant" />
+            </template>
+        </ListCard>
 
         <Dialog v-model:open="open">
             <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-5xl">
@@ -252,6 +240,22 @@ function exportTrainings() {
                         its status.
                     </DialogDescription>
                 </DialogHeader>
+                <dl
+                    class="grid gap-x-8 gap-y-4 rounded-xl bg-secondary p-4 sm:grid-cols-2"
+                >
+                    <div
+                        v-for="[label, value] in contact"
+                        :key="label"
+                        class="min-w-0"
+                    >
+                        <dt class="text-sm text-muted-foreground">
+                            {{ label }}
+                        </dt>
+                        <dd class="font-medium wrap-anywhere">
+                            {{ value || '—' }}
+                        </dd>
+                    </div>
+                </dl>
                 <Alert v-if="emails > 1">
                     <TriangleAlert class="size-4" />
                     <AlertDescription>

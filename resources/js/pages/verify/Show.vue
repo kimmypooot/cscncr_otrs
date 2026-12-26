@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import PageBanner from '@/components/public/PageBanner.vue';
 import VerifyResult from '@/components/public/VerifyResult.vue';
+import { Button } from '@/components/ui/button';
+import { about } from '@/routes/verification';
 import { Archive, BadgeCheck, Ban, FileText } from '@lucide/vue';
 
 /**
@@ -39,7 +41,7 @@ const presentation = computed(() => {
             return {
                 icon: BadgeCheck,
                 tone: 'good' as const,
-                title: 'This document is authentic',
+                title: 'This document is genuine and active',
                 description:
                     'This record was issued by the office named below and is currently valid.',
                 alert: null,
@@ -103,7 +105,9 @@ const fields = computed(() => [
 <template>
     <Head title="Document Verification" />
 
-    <PageBanner title="Verify a document" />
+    <PageBanner title="Document verification">
+        Compare these details with the document you have.
+    </PageBanner>
     <VerifyResult
         :icon="presentation.icon"
         :tone="presentation.tone"
@@ -118,5 +122,8 @@ const fields = computed(() => [
             This page confirms only that the record exists and its current
             status. It does not provide the document's contents or file.
         </p>
+        <Button size="lg" variant="outline" class="mt-3" as-child
+            ><Link :href="about()">Verify another</Link></Button
+        >
     </VerifyResult>
 </template>

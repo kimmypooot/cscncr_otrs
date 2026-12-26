@@ -42,6 +42,7 @@ class CertificateController extends Controller
             ->forTraining($training)
             ->visibleTo($user)
             ->where('status_training', Participant::TRAINING_COMPLETED)
+            ->search($request->string('q')->toString())
             ->with('certificates')
             ->inRosterOrder()
             ->paginate(50)
@@ -66,6 +67,7 @@ class CertificateController extends Controller
                 'level'     => $training->level,
             ],
             'participants' => $rows,
+            'filters'      => ['q' => $request->string('q')->toString()],
             'types'        => array_values(array_map(
                 fn (CertificateType $type): array => ['value' => $type->value, 'label' => $type->label()],
                 array_filter(CertificateType::cases(), fn (CertificateType $type): bool => $type->allowedFor((string) $training->mode)),

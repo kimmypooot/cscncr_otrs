@@ -40,7 +40,7 @@ defineProps<{
             submission ? 'Submitted for HRD review' : 'Nothing to show here'
         "
     />
-    <div class="page-width py-10">
+    <div class="relative page-width -mt-14 pb-20">
         <div class="max-w-4xl rounded-2xl border bg-card p-5 sm:p-7">
             <template v-if="submission">
                 <p class="font-semibold">

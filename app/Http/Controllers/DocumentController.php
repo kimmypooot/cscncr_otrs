@@ -6,8 +6,10 @@ use App\Exceptions\SequenceNumberTakenException;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\HrdDocument;
+use App\Services\AuditLog;
 use App\Services\DocumentService;
 use App\Services\SecureStorage;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -67,6 +69,10 @@ class DocumentController extends Controller
     {
         abort_if($document->deleted_at !== null, 404);
 
+        // These times are written by the database, in its own time zone.
+        $offset = AuditLog::clockOffset();
+        $stats = $this->documents->verificationStats($document->id);
+
         return Inertia::render('documents/Show', [
             'document' => array_merge($this->presentRow($document), [
                 'remarks'            => $document->remarks,
@@ -85,9 +91,14 @@ class DocumentController extends Controller
                 'actor'      => $entry->actor,
                 'detail'     => $entry->detail,
                 'ip_address' => $entry->ip_address,
-                'created_at' => $entry->created_at?->toIso8601String(),
+                'created_at' => $entry->created_at?->subMinutes($offset)->toIso8601String(),
             ]),
-            'verificationStats' => $this->documents->verificationStats($document->id),
+            'verificationStats' => [
+                ...$stats,
+                'last_verified_at' => $stats['last_verified_at']
+                    ? CarbonImmutable::parse($stats['last_verified_at'])->subMinutes($offset)->toIso8601String()
+                    : null,
+            ],
 
             // Present exactly once, immediately after creation. Null on every
             // later visit — only the hash is stored, so it cannot be recovered.

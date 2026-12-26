@@ -126,9 +126,9 @@ function submit() {
 </script>
 
 <template>
-    <Button size="sm" @click="edit">
-        <Pencil class="size-4" />
-        Update Participant
+    <Button variant="outline" @click="edit">
+        <Pencil aria-hidden="true" />
+        Edit details
     </Button>
 
     <Dialog v-model:open="open">

@@ -54,7 +54,7 @@ const facts = computed(() =>
     />
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <div class="min-w-0 rounded-2xl border bg-card p-6">
+        <div class="min-w-0">
             <RegistrationForm
                 :action="registrationStore(training.id).url"
                 :options="options"

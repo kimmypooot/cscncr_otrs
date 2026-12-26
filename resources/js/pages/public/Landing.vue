@@ -190,12 +190,19 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
 
             <div
                 v-if="next"
-                class="ticket w-full max-w-2xl justify-self-end rounded-2xl bg-white text-[#14173a]"
+                class="ticket w-full max-w-2xl justify-self-end rounded-2xl bg-white text-[#14173a] lg:rotate-1"
                 style="--cut: 68%"
             >
                 <div class="grid grid-cols-[68%_32%]">
                     <div class="min-w-0 p-5 sm:p-6">
-                        <p class="font-semibold text-[#b4121b]">
+                        <p
+                            class="font-semibold"
+                            :class="
+                                (next.days_until_deadline ?? 99) <= 7
+                                    ? 'text-[#b4121b]'
+                                    : ''
+                            "
+                        >
                             {{ closes(next) }}
                         </p>
                         <DateMark
