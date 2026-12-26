@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use App\Mail\ParticipantNotice;
+use App\Models\EmailLog;
+use App\Models\EmailTemplate;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /** Sends one of the staff emails to selected participants of one training. */
@@ -22,7 +23,7 @@ class ParticipantNoticeService
      * @param  list<UploadedFile>  $files
      * @return array{sent:int, failed:list<string>, skipped:int}
      */
-    public function send(string $type, Training $training, array $ids, StaffUser $actor, ?string $zoomLink = null, array $files = []): array
+    public function send(EmailTemplate $template, Training $training, array $ids, StaffUser $actor, ?string $zoomLink = null, array $files = []): array
     {
         // Ids of another office, another training or the wrong payment status
         // simply do not match; they are counted as skipped.
@@ -30,7 +31,7 @@ class ParticipantNoticeService
             ->forTraining($training)
             ->visibleTo($actor)
             ->whereKey($ids)
-            ->whereIn('status', ParticipantNotice::RECIPIENTS[$type])
+            ->whereIn('status', $template->recipients())
             ->inRosterOrder()
             ->get();
 
@@ -50,8 +51,11 @@ class ParticipantNoticeService
             }
 
             try {
-                Mail::to($participant->email)
-                    ->send(new ParticipantNotice($type, $participant, $training, $zoomLink, $files));
+                EmailLog::send(
+                    $participant->email,
+                    new ParticipantNotice($template->key(), $participant, $training, $zoomLink, $files, $template),
+                    $participant,
+                );
                 $sent[] = $participant->id;
                 $streak = 0;
             } catch (Throwable $e) {
@@ -66,8 +70,8 @@ class ParticipantNoticeService
                 'PARTICIPANT_EMAIL_SENT',
                 'training',
                 $training->id,
-                after: ['type' => $type, 'sent' => $sent, 'failed' => array_keys($failed)],
-                detail: sprintf('%s: %d sent, %d failed — %s', ParticipantNotice::LABELS[$type], count($sent), count($failed), $training->name),
+                after: ['type' => $template->key(), 'sent' => $sent, 'failed' => array_keys($failed)],
+                detail: sprintf('%s: %d sent, %d failed — %s', $template->name, count($sent), count($failed), $training->name),
             );
         }
 

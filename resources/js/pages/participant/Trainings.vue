@@ -16,6 +16,7 @@ import {
 import BankDetails from '@/components/BankDetails.vue';
 import DateMark from '@/components/DateMark.vue';
 import FileDrop from '@/components/FileDrop.vue';
+import MyOutputs from '@/components/MyOutputs.vue';
 import MyQrCode from '@/components/MyQrCode.vue';
 import SunRays from '@/components/SunRays.vue';
 import { Badge } from '@/components/ui/badge';
@@ -576,6 +577,13 @@ const badge =
                         >
                     </div>
 
+                    <MyOutputs
+                        v-if="r.outputs"
+                        :registration="r.id"
+                        :training="r.training"
+                        :days="r.outputs"
+                    />
+
                     <details class="mt-4 border-t pt-3">
                         <summary
                             class="cursor-pointer py-1.5 font-medium text-primary"
@@ -681,6 +689,13 @@ const badge =
                             ><Award aria-hidden="true" />View certificate</a
                         >
                     </Button>
+                    <MyOutputs
+                        v-if="r.outputs"
+                        class="basis-full"
+                        :registration="r.id"
+                        :training="r.training"
+                        :days="r.outputs"
+                    />
                 </li>
             </ul>
         </section>

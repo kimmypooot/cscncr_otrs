@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SendParticipantNoticeRequest;
-use App\Mail\ParticipantNotice;
+use App\Models\EmailTemplate;
 use App\Models\Training;
 use App\Services\ParticipantNoticeService;
 use Illuminate\Http\RedirectResponse;
@@ -14,9 +14,11 @@ class ParticipantNoticeController extends Controller
     public function __invoke(SendParticipantNoticeRequest $request, Training $training, ParticipantNoticeService $notices): RedirectResponse
     {
         $data = $request->validated();
+        $template = EmailTemplate::findByKey($data['type']);
+        abort_if($template === null, 404);
 
         $result = $notices->send(
-            $data['type'],
+            $template,
             $training,
             $data['ids'],
             $request->user(),
@@ -24,7 +26,7 @@ class ParticipantNoticeController extends Controller
             array_values(array_filter([$data['advisory'] ?? null, $data['background'] ?? null])),
         );
 
-        $message = ParticipantNotice::LABELS[$data['type']] . ' sent to ' . $result['sent'] . ' participant(s).';
+        $message = $template->name . ' sent to ' . $result['sent'] . ' participant(s).';
 
         if ($result['skipped'] > 0) {
             $message .= ' ' . $result['skipped'] . ' skipped.';

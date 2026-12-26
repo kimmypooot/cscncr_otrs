@@ -1,3 +1,5 @@
+import type { OutputDay } from '@/lib/outputs';
+
 /** One of the participant's own registrations. See MyTrainingsController::present(). */
 export interface Registration {
     id: number;
@@ -36,6 +38,8 @@ export interface Registration {
     earlierCertificate: boolean;
     /** Null unless the training is face to face. */
     attendance: { date: string; today: boolean; time: string | null }[] | null;
+    /** Null unless outputs are collected from this participant. */
+    outputs: OutputDay[] | null;
 }
 
 /** Still owed something by the participant. */

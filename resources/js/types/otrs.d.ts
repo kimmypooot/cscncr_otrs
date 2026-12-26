@@ -42,6 +42,16 @@ export interface TrainingHeading {
     mode: string | null;
     location: string | null;
     fee: string;
+    /** Whether participants upload a file for each day. */
+    outputs: boolean;
+}
+
+/** An email staff can send to participants: a built-in one, or a template HRD added. */
+export interface StaffEmail {
+    key: string;
+    name: string;
+    /** Payment statuses it may go to; the server enforces the same list. */
+    recipients: string[];
 }
 
 /** ParticipantController::payment(). */
