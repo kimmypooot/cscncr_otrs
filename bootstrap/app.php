@@ -31,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // A pasted list of names: trimming would drop an empty first cell and shift the others.
+        $middleware->trimStrings(except: ['people']);
+
         // Sign out every other session when an account's password changes, from
         // either app. The counterpart of the legacy enforcePasswordEpoch().
         $middleware->authenticateSessions();

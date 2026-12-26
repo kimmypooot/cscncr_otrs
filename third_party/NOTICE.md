@@ -20,9 +20,7 @@ including commercial, with no restriction.
     FPDF 1.86 parses JPEG and PNG itself — including the alpha channel of a
     colour-type-6 PNG, which it extracts with `gzcompress` rather than GD. Only
     GIF support needs GD, and nothing here uses GIF. See
-    `CertificateServiceTest::test_fpdf_embeds_a_png_with_an_alpha_channel_without_gd`,
-    which asserts that property so a future image in the layout cannot quietly
-    break it.
+    `CertificatePdfTest`, which draws the artwork and the signature with GD absent.
 
 Loaded by `App\Support\CertificatePdf`. Do not edit the vendored source; if it
 ever needs patching, record the patch here.
@@ -32,3 +30,10 @@ ever needs patching, record the patch here.
 Byte-identical copy of the legacy app's `phpqrcode/`. Only its encoder is used,
 by `App\Services\QrCodeService`, so this app does not need the legacy folder to
 draw a QR code. Do not edit it.
+
+## resources/fonts/fpdf/ — Carlito and Roboto, converted for FPDF
+
+Carlito (SIL Open Font License, `Carlito-OFL.txt`) has the same letter widths as
+Calibri, which cannot be published here. Roboto 2.138 is Apache 2.0
+(`Roboto-LICENSE.txt`). Each `.php` and `.z` pair is the output of FPDF 1.86's own
+`makefont.php <font>.ttf cp1252 1 1`: Western European letters only.

@@ -8,6 +8,8 @@ import {
     FileText,
     KeyRound,
     LayoutGrid,
+    PenLine,
+    ScrollText,
     PhilippinePeso,
     Users,
     Wallet,
@@ -33,6 +35,8 @@ import { index as programmesIndex } from '@/routes/programmes';
 import { index as collectingOfficersIndex } from '@/routes/collecting-officers';
 import { index as backupsIndex } from '@/routes/backups';
 import { index as collectionsIndex } from '@/routes/collections';
+import { index as certificateListsIndex } from '@/routes/certificate-lists';
+import { edit as signatoryEdit } from '@/routes/certificate-signatory';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
@@ -83,6 +87,20 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: collectingOfficersIndex(),
         icon: Wallet,
+    },
+    {
+        title: 'Certificates from a List',
+        group: 'Manage',
+        hrdOnly: true,
+        href: certificateListsIndex(),
+        icon: ScrollText,
+    },
+    {
+        title: 'Certificate Signatory',
+        group: 'Manage',
+        hrdOnly: true,
+        href: signatoryEdit(),
+        icon: PenLine,
     },
     {
         title: 'Report of Collections',

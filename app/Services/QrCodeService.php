@@ -76,13 +76,18 @@ class QrCodeService
     /** Builds the SVG markup for a URL. Without the seal it is a fraction of the size. */
     public function buildSvg(string $verifyUrl, bool $logo = true): string
     {
+        return $this->buildSvgFromMatrix($this->matrix($verifyUrl, 'H'), $logo);
+    }
+
+    /**
+     * @param  string  $level  'H' where a logo covers the centre. 'M' is enough without one, and its larger squares scan better.
+     * @return array<int, string> One string of 0s and 1s per row, without the quiet zone.
+     */
+    public function matrix(string $url, string $level): array
+    {
         $this->loadEncoder();
 
-        // Level H: the highest error correction phpqrcode offers, needed to
-        // absorb the centre logo overlay.
-        $matrix = \QRcode::text($verifyUrl, false, 'H', 1, 0);
-
-        return $this->buildSvgFromMatrix($matrix, $logo);
+        return \QRcode::text($url, false, $level, 1, 0);
     }
 
     /**

@@ -310,6 +310,25 @@ on every single request. Revisit if the app ever runs on more than one host.
   queued later needs an hPanel cron hitting `artisan schedule:run` / `queue:work --once`.
 - Shared hosting: no root, no systemd, no Redis assumed.
 
+## Certificates
+
+Five formats, drawn by `App\Support\CertificatePdf` from the certificate's own row. Design and
+reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
+
+- **Two new tables**, `issued_certificates` and `certificate_batches`. Run the migration before
+  or with the code: `/verify/{token}` and the participants' pages read them.
+- **Only HRD issues.** Field offices view and download those of their own participants.
+- **Held until Paid.** A promissory note does not count. A Certificate of Appearance and a
+  training with no fee are not held. `CertificateService::heldForPayment()` is the rule.
+- **Nothing is issued until** `.env` has `CERTIFICATE_BACKGROUND` (the path of the artwork, a
+  JPEG outside the web root) and `CERTIFICATE_OFFICE_ADDRESS`, and HRD has saved the Regional
+  Director's name under Certificate Signatory. Online trainings need the signature too.
+- **This repository is public. Never commit the artwork, a signature, or a sample that shows
+  either.** Whoever has both can forge a certificate.
+- `participants.cert_file` still names the newest certificate that proves completion. Files
+  issued in the earlier format stay where they are and still open.
+- Needs PHP's `zip` extension for Download ZIP.
+
 ## Data that must not move into this tree
 
 Participant proof-of-payment scans, training outputs, certificates and document attachments live

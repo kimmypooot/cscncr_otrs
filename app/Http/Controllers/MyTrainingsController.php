@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\SignInCode;
+use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
@@ -59,6 +60,7 @@ class MyTrainingsController extends Controller
     public function __construct(
         private readonly ParticipantService $participants,
         private readonly AttendanceService $attendance,
+        private readonly CertificateService $certificates,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -152,7 +154,7 @@ class MyTrainingsController extends Controller
     /** @return Collection<int,array<string,mixed>> */
     private function presented(string $email): Collection
     {
-        return $this->registrations($email)->orderByDesc('id')->get()->map($this->present(...))->toBase();
+        return $this->registrations($email)->with('certificates')->orderByDesc('id')->get()->map($this->present(...))->toBase();
     }
 
     public function sendCode(Request $request): RedirectResponse
@@ -465,9 +467,32 @@ class MyTrainingsController extends Controller
 
         $registration = $this->registrations($email)->findOrFail($participant);
 
-        $path = $file === 'proof'
-            ? SecureStorage::resolveOutputPath($registration->proof_file)
-            : SecureStorage::resolveCertificatePath($registration->cert_file);
+        $path = match ($file) {
+            'proof'               => SecureStorage::resolveOutputPath($registration->proof_file),
+            'earlier-certificate' => $this->certificates->earlierFile($registration),
+            default               => SecureStorage::resolveCertificatePath($registration->cert_file),
+        };
+
+        return $this->privateFile($path);
+    }
+
+    public function certificate(Request $request, int $certificate): SymfonyResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $mine = IssuedCertificate::query()
+            ->whereIn('participant_id', $this->registrations($email)->select('id'))
+            ->findOrFail($certificate);
+
+        return $this->privateFile(SecureStorage::resolveCertificatePath($mine->file_path));
+    }
+
+    private function privateFile(?string $path): SymfonyResponse
+    {
         abort_if($path === null, 404, 'That file is no longer available.');
         $response = response()->file($path, [
             'Content-Type'           => SecureStorage::mimeTypeFor($path),
@@ -502,6 +527,8 @@ class MyTrainingsController extends Controller
             'hasProof'       => (string) $p->proof_file !== '',
             'canUpload'      => $this->canUpload($p),
             'hasCertificate' => SecureStorage::resolveCertificatePath($p->cert_file) !== null,
+            'certificates'   => $p->certificates->map->summary()->all(),
+            'earlierCertificate' => $this->certificates->hasEarlier($p),
             'attendance'     => $inPerson ? $this->attendance->days($p, $training) : null,
         ];
     }
