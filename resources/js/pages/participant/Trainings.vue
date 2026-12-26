@@ -22,8 +22,24 @@ import SunRays from '@/components/SunRays.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { longDay, sentence, steps } from '@/lib/registration';
-import { file, offered, proof, qr as qrImage } from '@/routes/my-trainings';
+import {
+    file,
+    offered,
+    proof,
+    qr as qrImage,
+    withdraw,
+} from '@/routes/my-trainings';
 import { hasQr, type Registration } from '@/types/participant';
 
 const props = defineProps<{
@@ -159,7 +175,11 @@ const ICONS: Record<Registration['state'], typeof Info> = {
     contact: Info,
 };
 const iconOf = (r: Registration) =>
-    r.state === 'ready' && r.attendance ? MapPin : ICONS[r.state];
+    r.withdrawing
+        ? Clock
+        : r.state === 'ready' && r.attendance
+          ? MapPin
+          : ICONS[r.state];
 
 /** Only facts that exist; an online training has no use for a blank OR number. */
 const facts = (r: Registration) =>
@@ -199,6 +219,24 @@ async function choose(id: number) {
 
 function submit(id: number) {
     form.post(proof(id).url, { onSuccess: empty });
+}
+
+const leaving = ref<Registration | null>(null);
+const leave = useForm({ reason: '' });
+
+function askToWithdraw(r: Registration) {
+    leave.reason = '';
+    leave.clearErrors();
+    leaving.value = r;
+}
+
+function sendWithdrawal() {
+    if (leaving.value === null) return;
+
+    leave.post(withdraw(leaving.value.id).url, {
+        preserveScroll: true,
+        onSuccess: () => (leaving.value = null),
+    });
 }
 
 const HOW = [
@@ -490,7 +528,11 @@ const badge =
 
                     <div class="mt-4 flex flex-wrap gap-2 empty:hidden">
                         <Button
-                            v-if="r.state === 'pay' && focus?.id !== r.id"
+                            v-if="
+                                r.state === 'pay' &&
+                                !r.withdrawing &&
+                                focus?.id !== r.id
+                            "
                             @click="choose(r.id)"
                             >Pay for this training</Button
                         >
@@ -526,6 +568,13 @@ const badge =
                                 >View certificate</a
                             >
                         </Button>
+                        <Button
+                            v-if="r.canWithdraw"
+                            variant="ghost"
+                            :aria-label="'Withdraw from ' + r.training"
+                            @click="askToWithdraw(r)"
+                            >Withdraw</Button
+                        >
                     </div>
 
                     <MyOutputs
@@ -652,4 +701,49 @@ const badge =
         </section>
     </div>
     <MyQrCode v-model:open="qr" />
+    <Dialog
+        :open="leaving !== null"
+        @update:open="(open) => !open && (leaving = null)"
+    >
+        <DialogContent>
+            <form class="space-y-4" @submit.prevent="sendWithdrawal">
+                <DialogHeader>
+                    <DialogTitle>Ask to withdraw</DialogTitle>
+                    <DialogDescription>
+                        {{ leaving?.training }}. Your slot is kept until the
+                        office replies by email. A fee already paid is not
+                        returned automatically.
+                    </DialogDescription>
+                </DialogHeader>
+                <div class="grid gap-1.5">
+                    <Label for="reason">Why do you want to withdraw?</Label>
+                    <Textarea
+                        id="reason"
+                        v-model="leave.reason"
+                        maxlength="500"
+                        rows="4"
+                        required
+                    />
+                    <p
+                        v-if="leave.errors.reason"
+                        class="text-sm text-late"
+                        role="alert"
+                    >
+                        {{ leave.errors.reason }}
+                    </p>
+                </div>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="leaving = null"
+                        >Keep my slot</Button
+                    >
+                    <Button type="submit" :disabled="leave.processing"
+                        >Send request</Button
+                    >
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
 </template>

@@ -39,7 +39,12 @@ const props = defineProps<{
     };
     filters: { month: number | null; year: number | null };
     years: number[];
-    notes: { promissory: number; discounted: number; withoutFee: number };
+    notes: {
+        promissory: number;
+        discounted: number;
+        discountAmount: number;
+        withoutFee: number;
+    };
 }>();
 
 const MONTHS = [
@@ -192,7 +197,9 @@ defineOptions({
                     </li>
                     <li v-if="notes.discounted">
                         {{ notes.discounted.toLocaleString() }} participants
-                        with the PRIME-HRM discount are counted at the full fee.
+                        with the PRIME-HRM discount are counted at 80% of the
+                        fee, {{ peso(notes.discountAmount) }} less in total. The
+                        old OTRS report counts the full fee.
                     </li>
                 </ul>
             </AlertDescription>

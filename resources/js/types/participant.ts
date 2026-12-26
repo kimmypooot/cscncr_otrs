@@ -29,6 +29,9 @@ export interface Registration {
     statusTraining: string | null;
     hasProof: boolean;
     canUpload: boolean;
+    /** Asked to withdraw; the office has not answered yet. */
+    withdrawing: boolean;
+    canWithdraw: boolean;
     hasCertificate: boolean;
     certificates: { id: number; label: string; number: string | null }[];
     /** One issued before the current formats, kept as a file only. */

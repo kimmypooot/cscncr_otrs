@@ -348,6 +348,12 @@ class Training extends Model
         return (float) preg_replace('/[^0-9.]/', '', (string) $fee);
     }
 
+    /** What these people owe or paid. The PRIME-HRM discount is 20% of the fee. */
+    public static function amountDue(float $fee, int $people, int $discounted): float
+    {
+        return round($fee * ($people - 0.2 * $discounted), 2);
+    }
+
     /**
      * The top of every staff page about this training.
      *

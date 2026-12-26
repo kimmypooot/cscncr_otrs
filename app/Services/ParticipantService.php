@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Mail\ParticipantUpdate;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
+use App\Models\WithdrawalRequest;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -124,9 +126,18 @@ class ParticipantService
             'collecting_officer' => (string) $collectingOfficer,
         ];
 
-        $before = $participant->only(array_keys($changes));
+        $before = DB::transaction(function () use ($participant, $changes): array {
+            $locked = Participant::query()->lockForUpdate()->findOrFail($participant->id);
 
-        $participant->forceFill($changes)->save();
+            if (in_array($changes['status'], Participant::HOLDS_SLOT, true) && WithdrawalRequest::slotReturned($locked->id)) {
+                $this->takeSlotAgain($locked);
+            }
+
+            $before = $locked->only(array_keys($changes));
+            $locked->forceFill($changes)->save();
+
+            return $before;
+        });
 
         AuditLog::recordChange(
             'PAYMENT_STATUS_CHANGED',
@@ -137,7 +148,39 @@ class ParticipantService
             'Payment record updated for ' . $participant->fullName(),
         );
 
-        return $participant->refresh();
+        $participant->refresh();
+
+        if ($status === Participant::STATUS_PAID && $before['status'] !== $status && ! $this->isOver($participant)) {
+            ParticipantUpdate::sendLater($participant, ParticipantUpdate::PAID);
+        }
+
+        return $participant;
+    }
+
+    /** Old records get corrected too, and that must not write to anybody. */
+    private function isOver(Participant $participant): bool
+    {
+        $end = $participant->training_end_date?->toDateString();
+
+        return $end !== null && $end < now('Asia/Manila')->toDateString();
+    }
+
+    /** Someone whose withdrawal gave the slot back is taking part after all. */
+    private function takeSlotAgain(Participant $participant): void
+    {
+        $training = Training::query()->lockForUpdate()->find($this->trainingOf($participant)?->id);
+
+        if ($training?->slots !== null) {
+            if ($training->slots <= 0) {
+                throw ValidationException::withMessages([
+                    'status' => 'This person withdrew and the training has no slots left. Add a slot first.',
+                ]);
+            }
+
+            $training->decrement('slots');
+        }
+
+        $participant->withdrawals()->update(['slot_returned' => false]);
     }
 
     /** Mark attendance as completed, or walk it back. */
@@ -266,7 +309,7 @@ class ParticipantService
     }
 
     /** Detaches the proof of payment. The file stays in storage, with its path in the audit entry. */
-    public function deleteProof(Participant $participant, StaffUser $actor): void
+    public function deleteProof(Participant $participant, string $reason, StaffUser $actor): void
     {
         $this->assertCanManage($actor, $participant);
 
@@ -280,9 +323,14 @@ class ParticipantService
             'participant',
             $participant->id,
             before: ['proof_file' => $before],
-            after: ['proof_file' => ''],
+            after: ['proof_file' => '', 'reason' => $reason],
             detail: 'Proof of payment deleted for ' . $participant->fullName(),
         );
+
+        // Somebody already Paid has nothing to send again.
+        if (in_array($participant->status, [Participant::STATUS_PENDING, Participant::STATUS_PROMISSORY_NOTE], true) && ! $this->isOver($participant)) {
+            ParticipantUpdate::sendLater($participant, ParticipantUpdate::RECEIPT_REFUSED, $reason);
+        }
     }
 
     /**
@@ -310,7 +358,13 @@ class ParticipantService
         $run = $this->trainingOf($participant);
 
         DB::transaction(function () use ($participant, $run): void {
+            Participant::query()->lockForUpdate()->find($participant->id);
+            $returned = WithdrawalRequest::slotReturned($participant->id);
             $participant->delete();
+
+            if ($returned) {
+                return;
+            }
 
             // Return the seat to that run only: other runs share the name.
             Training::query()
@@ -364,6 +418,7 @@ class ParticipantService
                 ->get();
 
             $moved = 0;
+            $seats = 0;
             // By run, not name: moving someone between two runs of one course is a real transfer.
             $runOf = fn (Participant $p): string => Training::runKey(
                 $p->training,
@@ -377,7 +432,10 @@ class ParticipantService
                     continue; // already there
                 }
 
-                if ($target->slots !== null && $target->slots - $moved <= 0) {
+                // Somebody withdrawn holds no seat to move.
+                $seated = ! WithdrawalRequest::slotReturned($participant->id);
+
+                if ($seated && $target->slots !== null && $target->slots - $seats <= 0) {
                     throw ValidationException::withMessages([
                         'newTrainingId' => 'That training has no remaining slots.',
                     ]);
@@ -406,10 +464,13 @@ class ParticipantService
                     'training_end_date'   => $targetEnd,
                 ])->save();
 
-                // The seat moves: the origin gets one back, the target gives one up.
-                Training::query()->whereKey($originRun?->id)->whereNotNull('slots')->increment('slots');
-                Training::query()->whereKey($target->id)->whereNotNull('slots')
-                    ->where('slots', '>', 0)->decrement('slots');
+                if ($seated) {
+                    // The seat moves: the origin gets one back, the target gives one up.
+                    Training::query()->whereKey($originRun?->id)->whereNotNull('slots')->increment('slots');
+                    Training::query()->whereKey($target->id)->whereNotNull('slots')
+                        ->where('slots', '>', 0)->decrement('slots');
+                    $seats++;
+                }
 
                 AuditLog::recordChange(
                     'PARTICIPANT_TRANSFERRED',

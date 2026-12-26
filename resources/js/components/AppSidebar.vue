@@ -7,6 +7,7 @@ import {
     Database,
     FileText,
     GraduationCap,
+    History,
     KeyRound,
     House,
     Mail,
@@ -30,7 +31,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { activityLog, dashboard } from '@/routes';
 import { index as documentsIndex } from '@/routes/documents';
 import { manage as manageParticipants } from '@/routes/participants';
 import { index as programmesIndex } from '@/routes/programmes';
@@ -145,6 +146,13 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: staffPasswordsIndex(),
         icon: KeyRound,
+    },
+    {
+        title: 'Activity log',
+        group: 'System',
+        hrdOnly: true,
+        href: activityLog(),
+        icon: History,
     },
     {
         title: 'Backup',

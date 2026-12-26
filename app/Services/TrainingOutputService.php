@@ -160,6 +160,7 @@ class TrainingOutputService
             before: [$column => $previous],
             after: [$column => $folder . $name],
             detail: "Day {$day} output " . ($previous === '' ? 'uploaded' : 'replaced') . ' by the participant, for ' . $participant->fullName(),
+            actor: 'participant',
         );
     }
 

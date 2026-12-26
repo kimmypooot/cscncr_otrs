@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,6 +11,17 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import InputError from '@/components/InputError.vue';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import PageHeader from '@/components/PageHeader.vue';
 import PaymentPanel from '@/components/PaymentPanel.vue';
 import type { PersonPayment } from '@/types/otrs';
@@ -77,9 +88,15 @@ const props = defineProps<{
 
 const confirmingProof = ref(false);
 
+const proofForm = useForm({ reason: '' });
+
 function deleteProof() {
-    router.delete(destroyProof(props.participant.id).url, {
+    proofForm.delete(destroyProof(props.participant.id).url, {
         preserveScroll: true,
+        onSuccess: () => {
+            confirmingProof.value = false;
+            proofForm.reason = '';
+        },
     });
 }
 
@@ -319,22 +336,48 @@ defineOptions({
             </AlertDialogContent>
         </AlertDialog>
 
-        <AlertDialog v-model:open="confirmingProof">
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Proof of Payment</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {{ participant.name }} will need to upload it again. The
-                        payment status is not changed.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="deleteProof"
-                        >Yes, delete it!</AlertDialogAction
-                    >
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <Dialog v-model:open="confirmingProof">
+            <DialogContent>
+                <form class="space-y-4" @submit.prevent="deleteProof">
+                    <DialogHeader>
+                        <DialogTitle>Delete Proof of Payment</DialogTitle>
+                        <DialogDescription>
+                            {{ participant.name }} will need to upload it again.
+                            The payment status is not changed.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div class="grid gap-1.5">
+                        <Label for="proof-reason">Reason</Label>
+                        <Textarea
+                            id="proof-reason"
+                            v-model="proofForm.reason"
+                            maxlength="300"
+                            rows="3"
+                            required
+                            placeholder="For example: The amount cannot be read."
+                        />
+                        <p class="text-sm text-muted-foreground">
+                            Emailed to the participant, unless they are already
+                            Paid or the training is over.
+                        </p>
+                        <InputError :message="proofForm.errors.reason" />
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="confirmingProof = false"
+                            >Cancel</Button
+                        >
+                        <Button
+                            type="submit"
+                            variant="destructive"
+                            :disabled="proofForm.processing"
+                            >Yes, delete it!</Button
+                        >
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>

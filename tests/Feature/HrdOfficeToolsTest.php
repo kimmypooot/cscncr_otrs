@@ -119,13 +119,13 @@ final class HrdOfficeToolsTest extends TestCase
                 ->has('rows', 3)
                 ->where('rows.2.training', 'Ethics')
                 ->where('rows.2.dates', '03/02/2026 - 03/03/2026')
-                ->where('rows.2.paidAmount', 6400)
+                ->where('rows.2.paidAmount', 5760)
                 ->where('rows.2.pendingAmount', 3200)
                 ->where('rows.1.paid', 1)
                 ->where('rows.1.paidAmount', 400)
                 ->where('rows.0.feeKnown', false)
-                ->where('totals', ['pending' => 2, 'pendingAmount' => 3200, 'paid' => 3, 'paidAmount' => 6800])
-                ->where('notes', ['promissory' => 1, 'discounted' => 1, 'withoutFee' => 1])
+                ->where('totals', ['pending' => 2, 'pendingAmount' => 3200, 'paid' => 3, 'paidAmount' => 6160])
+                ->where('notes', ['promissory' => 1, 'discounted' => 1, 'discountAmount' => 640, 'withoutFee' => 1])
         );
     }
 
@@ -148,8 +148,8 @@ final class HrdOfficeToolsTest extends TestCase
             ->assertDownload('report-of-collections-2026.csv')
             ->streamedContent();
 
-        $this->assertStringContainsString('Ethics,"03/02/2026 - 03/03/2026",1,3200.00,2,6400.00', $csv);
-        $this->assertStringContainsString('TOTAL,,2,3200.00,3,6800.00', $csv);
+        $this->assertStringContainsString('Ethics,"03/02/2026 - 03/03/2026",1,3200.00,2,5760.00', $csv);
+        $this->assertStringContainsString('TOTAL,,2,3200.00,3,6160.00', $csv);
     }
 
     // -------------------------------------------------------------- passwords

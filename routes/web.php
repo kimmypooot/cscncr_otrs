@@ -100,6 +100,10 @@ Route::middleware('maintenance')->group(function () {
             ->where('day', '[1-5]')
             ->middleware('throttle:100,5')
             ->name('output');
+        Route::post('{participant}/withdraw', [MyTrainingsController::class, 'withdraw'])
+            ->whereNumber('participant')
+            ->middleware('throttle:100,5')
+            ->name('withdraw');
     });
 });
 
@@ -201,6 +205,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('participants/{participant}/payment', [ParticipantController::class, 'recordPayment'])
         ->whereNumber('participant')
         ->name('participants.payment');
+
+    Route::post('participants/{participant}/withdrawal', [ParticipantController::class, 'decideWithdrawal'])
+        ->whereNumber('participant')
+        ->name('participants.withdrawal');
 
     Route::delete('participants/{participant}/proof', [ParticipantController::class, 'destroyProof'])
         ->whereNumber('participant')

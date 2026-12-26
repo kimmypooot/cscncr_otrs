@@ -365,6 +365,23 @@ reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
   for that exact file and training. `dayN_status` is attendance, not the review.
 - Uploads are up to 10 MB: `upload_max_filesize` and `post_max_size` must allow it.
 
+## Payments, withdrawals and the activity log
+
+Design and reasons: `docs/superpowers/specs/2026-12-26-small-additions-design.md`.
+
+- **One new table**, `withdrawal_requests`. Run the migration before the code goes live, or every
+  participant page fails.
+- **A slot is given back once.** Approving a withdrawal returns it and sets `slot_returned`. Deleting or
+  transferring that person skips it, and making them Paid, Pending or Promissory Note takes one again.
+  The old OTRS does not know the table: deleting a withdrawn person there returns the slot twice.
+- `ParticipantUpdate::sendLater()` emails after the page has answered. Changing to Paid sends one email;
+  a training that is over, or a record with no address, sends none.
+- **PRIME-HRM counts at 80%** (`Training::amountDue()`) in Collections and on Home. The old report counts
+  the full fee, so the two totals differ by the amount the page states.
+- The activity log reads `audit_log` and never writes to it. Personal fields show only that they changed.
+- `SecurityHeaders` runs on every response. There is no content security policy yet: it needs a trial on
+  the live site first.
+
 ## Data that must not move into this tree
 
 Participant proof-of-payment scans, training outputs, certificates and document attachments live

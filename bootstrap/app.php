@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureHrdAdmin;
 use App\Http\Middleware\ExpireStaffSession;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -39,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sign out every other session when an account's password changes, from
         // either app. The counterpart of the legacy enforcePasswordEpoch().
         $middleware->authenticateSessions();
+
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
             ExpireStaffSession::class,

@@ -12,9 +12,11 @@ use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\StaffUser;
 use App\Models\Training;
+use App\Models\WithdrawalRequest;
 use App\Services\AttendanceService;
 use App\Services\ParticipantService;
 use App\Services\SecureStorage;
+use App\Services\WithdrawalService;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -66,6 +68,7 @@ class ParticipantController extends Controller
             ->search($request->string('q')->toString())
             ->withPaymentStatus($request->string('status')->toString())
             ->withExclusiveFlag()
+            ->withExists(['withdrawals as withdrawing' => fn (Builder $query) => $query->where('status', WithdrawalRequest::PENDING)])
             ->inRosterOrder()
             ->paginate(50)
             ->withQueryString()
@@ -192,9 +195,34 @@ class ParticipantController extends Controller
 
     public function destroyProof(Request $request, Participant $participant): RedirectResponse
     {
-        $this->participants->deleteProof($participant, $request->user());
+        // Before the form is checked, or its messages would answer another office.
+        $this->participants->assertCanManage($request->user(), $participant);
+
+        $reason = $request->validate(
+            ['reason' => ['required', 'string', 'max:300']],
+            ['reason.required' => 'Please say why, so the participant knows what to fix.'],
+        )['reason'];
+
+        $this->participants->deleteProof($participant, $reason, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'The proof of payment has been deleted.']);
+
+        return back();
+    }
+
+    public function decideWithdrawal(Request $request, Participant $participant, WithdrawalService $withdrawals): RedirectResponse
+    {
+        $this->participants->assertCanManage($request->user(), $participant);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,decline'],
+            'remark'   => ['nullable', 'required_if:decision,decline', 'string', 'max:500'],
+        ], ['remark.required_if' => 'Please say why, so the participant knows.']);
+        $approve = $data['decision'] === 'approve';
+
+        $withdrawals->decide($participant, $approve, $data['remark'] ?? null, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $approve ? 'Withdrawal approved.' : 'Withdrawal declined.']);
 
         return back();
     }
@@ -270,6 +298,7 @@ class ParticipantController extends Controller
     private function payment(Participant $participant): array
     {
         $file = SecureStorage::resolveOutputPath($participant->proof_file);
+        $withdrawal = $participant->withdrawals()->pending()->first();
 
         return [
             'id'                 => $participant->id,
@@ -283,6 +312,10 @@ class ParticipantController extends Controller
             'proof'              => empty($participant->proof_file) ? null : [
                 'url'   => $file === null ? null : route('participants.file', [$participant, 'proof']),
                 'image' => str_starts_with(SecureStorage::mimeTypeFor((string) $participant->proof_file), 'image/'),
+            ],
+            'withdrawal'         => $withdrawal === null ? null : [
+                'reason' => $withdrawal->reason,
+                'at'     => $withdrawal->created_at->timezone('Asia/Manila')->format('j M Y, g:i A'),
             ],
             'officers'           => CollectingOfficer::query()
                 ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
@@ -335,6 +368,8 @@ class ParticipantController extends Controller
             // selected it — see Participant::scopeWithExclusiveFlag().
             'primeHrm'        => $participant->hasPrimeHrmDiscount(),
             'isExclusive'     => $participant->isExclusiveRegistration(),
+            // Selected for the roster only; the record page has it in `payment`.
+            'withdrawing'     => (bool) ($participant->getAttributes()['withdrawing'] ?? false),
         ];
     }
 
