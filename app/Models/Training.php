@@ -254,7 +254,7 @@ class Training extends Model
         if ($this->deadline === null) {
             $blockers[] = 'It has no registration deadline.';
         } elseif ($this->registrationClosed()) {
-            $blockers[] = 'Its registration deadline has already passed. To publish it anyway, edit it '
+            $blockers[] = 'Its registration deadline has already passed. To show it anyway, edit it '
                 . 'and allow registration after the deadline (possible until its start date).';
         }
 

@@ -2,15 +2,11 @@
 import { computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import PageHeader from '@/components/PageHeader.vue';
+import TrainingHeader from '@/components/TrainingHeader.vue';
+import type { TrainingHeading } from '@/types/otrs';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import InputError from '@/components/InputError.vue';
@@ -24,7 +20,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Globe, Lock, TriangleAlert } from '@lucide/vue';
+import { Lock, TriangleAlert } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import {
     index as programmesIndex,
@@ -53,6 +49,8 @@ interface ProgrammeForEdit {
 }
 
 const props = defineProps<{
+    /** Not sent for a new training. */
+    heading?: TrainingHeading;
     programme: ProgrammeForEdit | null;
     /** Registrations linked to this programme by name. Freezes the name at 1. */
     registrations: number;
@@ -68,7 +66,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -159,37 +157,27 @@ function submit() {
 <template>
     <Head :title="isEdit ? 'Edit Training' : 'Add Training'" />
 
-    <div class="flex h-full flex-1 flex-col gap-4 p-4">
-        <Button variant="ghost" size="sm" class="self-start" as-child>
-            <Link :href="programmesIndex()">
-                <ArrowLeft class="size-4" />
-                Back to Manage Trainings
-            </Link>
-        </Button>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <TrainingHeader v-if="heading" :heading="heading" />
+        <PageHeader
+            v-else
+            title="Add training"
+            text="A new training is saved hidden. Nobody sees it on the website until you select Show to public in the list."
+            :back="{
+                title: 'Back to Manage Trainings',
+                href: programmesIndex().url,
+            }"
+        />
 
-        <Card class="max-w-6xl">
-            <CardHeader>
-                <CardTitle class="flex items-center gap-2">
-                    {{ isEdit ? 'Edit Training' : 'Add Training' }}
-                    <Badge v-if="programme?.is_published" class="ml-1">
-                        <Globe class="size-3" />
-                        Displayed to the public
-                    </Badge>
-                </CardTitle>
-                <CardDescription>
-                    <template v-if="isEdit">
-                        Saving changes does not publish or withdraw anything —
-                        the public register is controlled from the training
-                        list.
-                    </template>
-                    <template v-else>
-                        A new training is saved unpublished. Nothing appears on
-                        the public register until you publish it from the
-                        training list.
-                    </template>
-                </CardDescription>
-            </CardHeader>
+        <p v-if="isEdit" class="text-muted-foreground">
+            {{
+                programme?.is_published
+                    ? 'This training is shown to the public, so changes appear on the website as soon as you save.'
+                    : 'This training is hidden. Saving changes does not show it to the public.'
+            }}
+        </p>
 
+        <Card>
             <CardContent>
                 <!--
                     Stated here, not just in the audit log: a reschedule leaves every
@@ -200,8 +188,8 @@ function submit() {
                     <TriangleAlert class="size-4" />
                     <AlertTitle>
                         {{ registrations.toLocaleString() }} registration(s) are
-                        linked to this training
-                    </AlertTitle>
+                        linked to this training</AlertTitle
+                    >
                     <AlertDescription>
                         They are matched by training name, so the name is
                         locked. Changing the dates here does not change the
@@ -240,7 +228,7 @@ function submit() {
                                 />
                                 <p
                                     v-if="nameLocked"
-                                    class="text-xs text-muted-foreground"
+                                    class="text-sm text-muted-foreground"
                                 >
                                     Renaming would detach the registrations
                                     already made under this name. Create a new
@@ -314,7 +302,7 @@ function submit() {
                                         step="1"
                                         required
                                     />
-                                    <p class="text-xs text-muted-foreground">
+                                    <p class="text-sm text-muted-foreground">
                                         0 for no fee.
                                     </p>
                                     <InputError :message="form.errors.fee" />
@@ -342,7 +330,7 @@ function submit() {
                                     Worth spelling out on the form itself: this label is shown
                                     ON a published training and publishes nothing by itself.
                                 -->
-                                <p class="text-xs text-muted-foreground">
+                                <p class="text-sm text-muted-foreground">
                                     Where the training is in its own cycle. This
                                     does not control whether the public can see
                                     it.
@@ -361,7 +349,7 @@ function submit() {
                                     type="date"
                                     required
                                 />
-                                <p class="text-xs text-muted-foreground">
+                                <p class="text-sm text-muted-foreground">
                                     One week before the Start Date, unless you
                                     change it.
                                 </p>
@@ -388,7 +376,7 @@ function submit() {
                                             deadline
                                         </Label>
                                         <p
-                                            class="text-xs text-muted-foreground"
+                                            class="text-sm text-muted-foreground"
                                         >
                                             For management approval.
                                             Registration then stays open until
@@ -401,7 +389,7 @@ function submit() {
                                         deadlinePassed &&
                                         !form.allow_late_registration
                                     "
-                                    class="text-xs font-medium text-destructive"
+                                    class="text-sm font-medium text-destructive"
                                 >
                                     This deadline has already passed, so
                                     registration is closed.
@@ -495,8 +483,7 @@ function submit() {
                                     "
                                 />
                                 <Label for="special_event" class="font-normal">
-                                    Flag as a special event on the public
-                                    register
+                                    Mark as a special event on the website
                                 </Label>
                             </div>
                         </div>

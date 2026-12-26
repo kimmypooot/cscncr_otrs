@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
     AlertDialog,
@@ -102,7 +103,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -178,7 +179,6 @@ const byYear = computed(() =>
         .filter((group) => group.rows.length > 0),
 );
 
-/** Completed reads as settled; Cancelled as a problem; the rest as in-flight. */
 // ------------------------------------------------------------- publish gate
 
 const publishing = ref<ProgrammeRow | null>(null);
@@ -258,7 +258,7 @@ function confirmApply() {
 /** Why the Delete button is off, in the order the server checks them. */
 function deleteBlockedReason(p: ProgrammeRow): string {
     if (p.is_published) {
-        return 'Withdraw it from the public catalogue first.';
+        return 'Hide it from the public first.';
     }
 
     return `${p.registrations.toLocaleString()} registration(s) are linked to this training by name.`;
@@ -268,32 +268,25 @@ function deleteBlockedReason(p: ProgrammeRow): string {
 <template>
     <Head title="Manage Trainings" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    Manage Trainings
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    List of CSC NCR - Learning and Development Offered Training
-                    Programs. Publishing a training displays it to the public
-                    and opens registration.
-                </p>
-            </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Manage Trainings"
+            text="Select Show to public to put a training on the website and open its registration."
+        >
             <div class="flex gap-2">
-                <Button as-child size="sm" variant="outline">
+                <Button as-child variant="outline">
                     <Link :href="trainingNamesIndex()"
                         >Manage Training Names</Link
                     >
                 </Button>
-                <Button as-child size="sm">
+                <Button as-child>
                     <Link :href="programmeCreate()">
                         <Plus class="size-4" />
                         Add Training
                     </Link>
                 </Button>
             </div>
-        </div>
+        </PageHeader>
 
         <!--
             The state of the live site today: 90 trainings, none published. Worth
@@ -302,11 +295,10 @@ function deleteBlockedReason(p: ProgrammeRow): string {
         -->
         <Alert v-if="publishedCount === 0 && programmes.length > 0">
             <TriangleAlert class="size-4" />
-            <AlertTitle>No training is displayed to the public</AlertTitle>
+            <AlertTitle>No training is shown to the public</AlertTitle>
             <AlertDescription>
-                None of the {{ programmes.length }} trainings is published, so
-                the public catalogue shows no courses and no one can register.
-                Publish a training to make it visible.
+                All {{ programmes.length }} trainings are hidden, so nobody can
+                register. Select Show to public on the ones that are ready.
             </AlertDescription>
         </Alert>
 
@@ -331,10 +323,10 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             <TabsList>
                 <TabsTrigger value="ALL">All ({{ tabCounts.ALL }})</TabsTrigger>
                 <TabsTrigger value="PUBLISHED">
-                    Active Trainings ({{ tabCounts.PUBLISHED }})
+                    Shown to public ({{ tabCounts.PUBLISHED }})
                 </TabsTrigger>
                 <TabsTrigger value="UNPUBLISHED">
-                    Inactive Trainings ({{ tabCounts.UNPUBLISHED }})
+                    Hidden ({{ tabCounts.UNPUBLISHED }})
                 </TabsTrigger>
             </TabsList>
         </Tabs>
@@ -347,6 +339,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                 <Input
                     v-model="search"
                     placeholder="Name, place, or curriculum area"
+                    aria-label="Search trainings"
                     class="pl-8"
                 />
             </div>
@@ -367,7 +360,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             </Select>
 
             <Select v-model="levelFilter">
-                <SelectTrigger class="w-56"
+                <SelectTrigger class="w-56" aria-label="Curriculum area"
                     ><SelectValue placeholder="Curriculum Area"
                 /></SelectTrigger>
                 <SelectContent>
@@ -383,7 +376,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             </Select>
 
             <Select v-model="modeFilter">
-                <SelectTrigger class="w-40"
+                <SelectTrigger class="w-40" aria-label="Mode"
                     ><SelectValue placeholder="Mode"
                 /></SelectTrigger>
                 <SelectContent>
@@ -399,7 +392,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             </Select>
 
             <Select v-model="cycleFilter">
-                <SelectTrigger class="w-56"
+                <SelectTrigger class="w-56" aria-label="Training status"
                     ><SelectValue placeholder="Training status"
                 /></SelectTrigger>
                 <SelectContent>
@@ -415,7 +408,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             </Select>
         </div>
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>
@@ -426,7 +419,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                             <TableHead class="text-right">Reg Fee</TableHead>
                             <TableHead class="text-right">Slots</TableHead>
                             <TableHead class="text-right">Total Pax</TableHead>
-                            <TableHead>Display to Public</TableHead>
+                            <TableHead>Public</TableHead>
                             <TableHead class="text-right">Action</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -463,18 +456,20 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                     >
                                         {{ row.name }}
                                     </Link>
-                                    <p class="text-xs text-muted-foreground">
-                                        {{ row.date_range }}
-                                        <template v-if="row.level">
-                                            · {{ row.level }}</template
-                                        >
-                                        <template v-if="row.pillar">
-                                            · {{ row.pillar }}</template
-                                        >
+                                    <p class="text-sm text-muted-foreground">
+                                        {{
+                                            [
+                                                row.date_range,
+                                                row.level,
+                                                row.pillar,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(', ')
+                                        }}
                                     </p>
                                     <p
                                         v-if="row.deadline_label"
-                                        class="text-xs"
+                                        class="text-sm"
                                         :class="
                                             row.registration_closed
                                                 ? 'text-muted-foreground'
@@ -503,7 +498,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
 
                                 <TableCell class="text-muted-foreground">
                                     {{ row.location || '—' }}
-                                    <p class="text-xs">{{ row.mode || '—' }}</p>
+                                    <p class="text-sm">{{ row.mode || '—' }}</p>
                                 </TableCell>
 
                                 <TableCell>
@@ -539,7 +534,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                     >
                                     <p
                                         v-if="row.registrations > 0"
-                                        class="text-xs text-muted-foreground tabular-nums"
+                                        class="text-sm text-muted-foreground tabular-nums"
                                     >
                                         {{ row.paid.toLocaleString() }} paid
                                     </p>
@@ -550,11 +545,13 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                         v-if="row.is_published"
                                         variant="success"
                                     >
-                                        <Globe class="size-3" />
-                                        Active
-                                    </Badge>
+                                        <Globe
+                                            class="size-3"
+                                            aria-hidden="true"
+                                        />Shown</Badge
+                                    >
                                     <Badge v-else variant="outline"
-                                        >Inactive</Badge
+                                        >Hidden</Badge
                                     >
                                 </TableCell>
 
@@ -567,25 +564,17 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                             @click="unpublishing = row"
                                         >
                                             <EyeOff class="size-3.5" />
-                                            Unpublish
-                                        </Button>
+                                            Hide</Button
+                                        >
                                         <Button
                                             v-else
                                             variant="outline"
                                             size="sm"
-                                            :disabled="!row.can_publish"
-                                            :title="
-                                                row.can_publish
-                                                    ? 'Display this training to the public'
-                                                    : row.publishing_blockers.join(
-                                                          ' ',
-                                                      )
-                                            "
                                             @click="publishing = row"
                                         >
                                             <Globe class="size-3.5" />
-                                            Publish
-                                        </Button>
+                                            Show to public</Button
+                                        >
 
                                         <Button
                                             variant="ghost"
@@ -603,12 +592,6 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            :disabled="!row.can_delete"
-                                            :title="
-                                                row.can_delete
-                                                    ? 'Delete this training'
-                                                    : deleteBlockedReason(row)
-                                            "
                                             @click="deleting = row"
                                         >
                                             <Trash2 class="size-3.5" />
@@ -625,11 +608,10 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             </CardContent>
         </Card>
 
-        <p class="text-xs text-muted-foreground">
+        <p class="text-sm text-muted-foreground">
             Showing {{ filtered.length }} of {{ programmes.length }} trainings.
         </p>
 
-        <!-- Publish: the one action here with an effect outside the office. -->
         <AlertDialog
             :open="applyingGroup !== undefined"
             @update:open="(v) => !v && (applying = null)"
@@ -656,8 +638,8 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                         class="px-3 py-2"
                     >
                         <p class="font-medium">{{ training.name }}</p>
-                        <p class="text-xs text-muted-foreground">
-                            {{ training.dateRange }} ·
+                        <p class="text-sm text-muted-foreground">
+                            {{ training.dateRange }},
                             {{ training.outstanding.toLocaleString() }} Pending
                             or Promissory Note
                         </p>
@@ -678,11 +660,26 @@ function deleteBlockedReason(p: ProgrammeRow): string {
         >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle
-                        >Publish {{ publishing?.name }}?</AlertDialogTitle
+                    <AlertDialogTitle>{{
+                        publishing?.can_publish
+                            ? 'Show ' + publishing.name + ' to the public?'
+                            : publishing?.name + ' cannot be shown yet'
+                    }}</AlertDialogTitle>
+                    <AlertDialogDescription
+                        v-if="publishing && !publishing.can_publish"
+                        as="div"
                     >
-                    <AlertDialogDescription>
-                        This puts the training on the public register at
+                        <ul class="list-disc space-y-1 pl-5">
+                            <li
+                                v-for="reason in publishing.publishing_blockers"
+                                :key="reason"
+                            >
+                                {{ reason }}
+                            </li>
+                        </ul>
+                    </AlertDialogDescription>
+                    <AlertDialogDescription v-else>
+                        This puts the training on the public website at
                         cscncrotrs.com immediately, where anyone can see it and
                         register. Registration will accept up to
                         {{ publishing?.slots }} participants and
@@ -694,13 +691,22 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                             >close on
                             {{ publishing?.deadline_label }}.</template
                         >
-                        You can withdraw it again at any time.
+                        You can hide it again at any time.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmPublish"
-                        >Publish</AlertDialogAction
+                    <AlertDialogCancel>{{
+                        publishing?.can_publish ? 'Cancel' : 'Close'
+                    }}</AlertDialogCancel>
+                    <AlertDialogAction
+                        v-if="publishing?.can_publish"
+                        @click="confirmPublish"
+                        >Show to public</AlertDialogAction
+                    >
+                    <AlertDialogAction v-else-if="publishing" as-child
+                        ><Link :href="programmeEdit(publishing.id)"
+                            >Edit training</Link
+                        ></AlertDialogAction
                     >
                 </AlertDialogFooter>
             </AlertDialogContent>
@@ -713,10 +719,10 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle
-                        >Withdraw {{ unpublishing?.name }}?</AlertDialogTitle
+                        >Hide {{ unpublishing?.name }}?</AlertDialogTitle
                     >
                     <AlertDialogDescription>
-                        It disappears from the public register and no one else
+                        It disappears from the public website and no one else
                         can register.
                         <template
                             v-if="
@@ -733,7 +739,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction @click="confirmUnpublish"
-                        >Withdraw</AlertDialogAction
+                        >Hide</AlertDialogAction
                     >
                 </AlertDialogFooter>
             </AlertDialogContent>
@@ -745,19 +751,30 @@ function deleteBlockedReason(p: ProgrammeRow): string {
         >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle
-                        >Delete {{ deleting?.name }}?</AlertDialogTitle
+                    <AlertDialogTitle>{{
+                        deleting?.can_delete
+                            ? 'Delete ' + deleting.name + '?'
+                            : deleting?.name + ' cannot be deleted'
+                    }}</AlertDialogTitle>
+                    <AlertDialogDescription
+                        v-if="deleting && !deleting.can_delete"
+                        >{{
+                            deleteBlockedReason(deleting)
+                        }}</AlertDialogDescription
                     >
-                    <AlertDialogDescription>
-                        This cannot be undone — the training row is removed
-                        outright, not archived. No one has registered for it, so
+                    <AlertDialogDescription v-else>
+                        This cannot be undone. No one has registered for it, so
                         no registration is affected. Any unused exclusive
                         registration links for it are cancelled.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction @click="confirmDelete"
+                    <AlertDialogCancel>{{
+                        deleting?.can_delete ? 'Cancel' : 'Close'
+                    }}</AlertDialogCancel>
+                    <AlertDialogAction
+                        v-if="deleting?.can_delete"
+                        @click="confirmDelete"
                         >Delete</AlertDialogAction
                     >
                 </AlertDialogFooter>
