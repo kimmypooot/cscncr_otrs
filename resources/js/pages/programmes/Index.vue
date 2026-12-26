@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -16,8 +17,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -40,10 +39,8 @@ import {
     Globe,
     Pencil,
     Plus,
-    Search,
     Trash2,
     TriangleAlert,
-    Users,
 } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { index as trainingNamesIndex } from '@/routes/training-names';
@@ -271,18 +268,16 @@ function deleteBlockedReason(p: ProgrammeRow): string {
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
             title="Manage Trainings"
-            text="Select Show to public to put a training on the website and open its registration."
+            text="Add a training, show it to the public, then open it to work on its participants and certificates."
         >
             <div class="flex gap-2">
                 <Button as-child variant="outline">
-                    <Link :href="trainingNamesIndex()"
-                        >Manage Training Names</Link
-                    >
+                    <Link :href="trainingNamesIndex()">Training names</Link>
                 </Button>
                 <Button as-child>
                     <Link :href="programmeCreate()">
                         <Plus class="size-4" />
-                        Add Training
+                        Add training
                     </Link>
                 </Button>
             </div>
@@ -298,7 +293,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             <AlertTitle>No training is shown to the public</AlertTitle>
             <AlertDescription>
                 All {{ programmes.length }} trainings are hidden, so nobody can
-                register. Select Show to public on the ones that are ready.
+                register. Select Show on the ones that are ready.
             </AlertDescription>
         </Alert>
 
@@ -331,286 +326,262 @@ function deleteBlockedReason(p: ProgrammeRow): string {
             </TabsList>
         </Tabs>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="relative min-w-56 flex-1 sm:max-w-sm">
-                <Search
-                    class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-                />
-                <Input
-                    v-model="search"
-                    placeholder="Name, place, or curriculum area"
-                    aria-label="Search trainings"
-                    class="pl-8"
-                />
-            </div>
+        <ListCard
+            v-model:search="search"
+            placeholder="Name, place, or curriculum area"
+            label="Search trainings"
+        >
+            <template #tools>
+                <Select v-model="yearFilter">
+                    <SelectTrigger class="w-36" aria-label="Year"
+                        ><SelectValue placeholder="Year"
+                    /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ALL">All years</SelectItem>
+                        <SelectItem
+                            v-for="year in years"
+                            :key="year"
+                            :value="year"
+                            >{{ year }}</SelectItem
+                        >
+                    </SelectContent>
+                </Select>
 
-            <Select v-model="yearFilter">
-                <SelectTrigger class="w-36" aria-label="Year"
-                    ><SelectValue placeholder="Year"
-                /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="ALL">All years</SelectItem>
-                    <SelectItem
-                        v-for="year in years"
-                        :key="year"
-                        :value="year"
-                        >{{ year }}</SelectItem
-                    >
-                </SelectContent>
-            </Select>
+                <Select v-model="levelFilter">
+                    <SelectTrigger class="w-56" aria-label="Curriculum area"
+                        ><SelectValue placeholder="Curriculum Area"
+                    /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ALL"
+                            >All Curriculum Areas</SelectItem
+                        >
+                        <SelectItem
+                            v-for="level in filters.levels"
+                            :key="level"
+                            :value="level"
+                        >
+                            {{ level }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
 
-            <Select v-model="levelFilter">
-                <SelectTrigger class="w-56" aria-label="Curriculum area"
-                    ><SelectValue placeholder="Curriculum Area"
-                /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="ALL">All Curriculum Areas</SelectItem>
-                    <SelectItem
-                        v-for="level in filters.levels"
-                        :key="level"
-                        :value="level"
-                    >
-                        {{ level }}
-                    </SelectItem>
-                </SelectContent>
-            </Select>
+                <Select v-model="modeFilter">
+                    <SelectTrigger class="w-40" aria-label="Mode"
+                        ><SelectValue placeholder="Mode"
+                    /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ALL">All modes</SelectItem>
+                        <SelectItem
+                            v-for="mode in filters.modes"
+                            :key="mode"
+                            :value="mode"
+                        >
+                            {{ mode }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
 
-            <Select v-model="modeFilter">
-                <SelectTrigger class="w-40" aria-label="Mode"
-                    ><SelectValue placeholder="Mode"
-                /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="ALL">All modes</SelectItem>
-                    <SelectItem
-                        v-for="mode in filters.modes"
-                        :key="mode"
-                        :value="mode"
-                    >
-                        {{ mode }}
-                    </SelectItem>
-                </SelectContent>
-            </Select>
-
-            <Select v-model="cycleFilter">
-                <SelectTrigger class="w-56" aria-label="Training status"
-                    ><SelectValue placeholder="Training status"
-                /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="ALL">All training statuses</SelectItem>
-                    <SelectItem
-                        v-for="cycle in filters.cycles"
-                        :key="cycle"
-                        :value="cycle"
-                    >
-                        {{ cycle }}
-                    </SelectItem>
-                </SelectContent>
-            </Select>
-        </div>
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name of Training</TableHead>
-                            <TableHead>Place / Mode</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead class="text-right">Reg Fee</TableHead>
-                            <TableHead class="text-right">Slots</TableHead>
-                            <TableHead class="text-right">Total Pax</TableHead>
-                            <TableHead>Public</TableHead>
-                            <TableHead class="text-right">Action</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty v-if="filtered.length === 0" :colspan="8">
-                            <template v-if="programmes.length === 0">
-                                No trainings yet.
-                            </template>
-                            <template v-else
-                                >No training matches this filter.</template
-                            >
-                        </TableEmpty>
-
-                        <template v-for="group in byYear" :key="group.year">
-                            <TableRow class="bg-muted hover:bg-muted">
-                                <TableHead
-                                    scope="colgroup"
-                                    :colspan="8"
-                                    class="text-base font-semibold text-foreground"
-                                >
-                                    {{ group.year }}
-                                    <span
-                                        class="ml-1 text-xs font-normal text-muted-foreground"
-                                    >
-                                        {{ group.rows.length }} training(s)
-                                    </span>
-                                </TableHead>
-                            </TableRow>
-                            <TableRow v-for="row in group.rows" :key="row.id">
-                                <TableCell>
-                                    <Link
-                                        :href="programmeEdit(row.id)"
-                                        class="font-medium underline-offset-4 hover:underline"
-                                    >
-                                        {{ row.name }}
-                                    </Link>
-                                    <p class="text-sm text-muted-foreground">
-                                        {{
-                                            [
-                                                row.date_range,
-                                                row.level,
-                                                row.pillar,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(', ')
-                                        }}
-                                    </p>
-                                    <p
-                                        v-if="row.deadline_label"
-                                        class="text-sm"
-                                        :class="
-                                            row.registration_closed
-                                                ? 'text-muted-foreground'
-                                                : 'text-foreground'
-                                        "
-                                    >
-                                        <template
-                                            v-if="row.registration_closed"
-                                        >
-                                            Registration closed
-                                            {{ row.deadline_label }}
-                                        </template>
-                                        <template
-                                            v-else-if="row.late_registration"
-                                        >
-                                            Deadline was
-                                            {{ row.deadline_label }}, still
-                                            accepting registrations
-                                        </template>
-                                        <template v-else>
-                                            Registration closes
-                                            {{ row.deadline_label }}
-                                        </template>
-                                    </p>
-                                </TableCell>
-
-                                <TableCell class="text-muted-foreground">
-                                    {{ row.location || '—' }}
-                                    <p class="text-sm">{{ row.mode || '—' }}</p>
-                                </TableCell>
-
-                                <TableCell>
-                                    <Badge
-                                        :variant="statusVariant(row.cycle)"
-                                        >{{ row.cycle || '—' }}</Badge
-                                    >
-                                </TableCell>
-
-                                <TableCell
-                                    class="text-right text-muted-foreground tabular-nums"
-                                >
-                                    {{ row.fee_label }}
-                                </TableCell>
-
-                                <TableCell
-                                    class="text-right text-muted-foreground tabular-nums"
-                                >
-                                    {{ row.slots ?? '—' }}
-                                </TableCell>
-
-                                <TableCell class="text-right">
-                                    <Link
-                                        v-if="row.registrations > 0"
-                                        :href="participantsIndex(row.id)"
-                                        class="inline-flex items-center gap-1 tabular-nums underline-offset-4 hover:underline"
-                                    >
-                                        <Users class="size-3.5" />
-                                        {{ row.registrations.toLocaleString() }}
-                                    </Link>
-                                    <span v-else class="text-muted-foreground"
-                                        >0</span
-                                    >
-                                    <p
-                                        v-if="row.registrations > 0"
-                                        class="text-sm text-muted-foreground tabular-nums"
-                                    >
-                                        {{ row.paid.toLocaleString() }} paid
-                                    </p>
-                                </TableCell>
-
-                                <TableCell>
-                                    <Badge
-                                        v-if="row.is_published"
-                                        variant="success"
-                                    >
-                                        <Globe
-                                            class="size-3"
-                                            aria-hidden="true"
-                                        />Shown</Badge
-                                    >
-                                    <Badge v-else variant="outline"
-                                        >Hidden</Badge
-                                    >
-                                </TableCell>
-
-                                <TableCell class="text-right">
-                                    <div class="flex justify-end gap-1">
-                                        <Button
-                                            v-if="row.is_published"
-                                            variant="outline"
-                                            size="sm"
-                                            @click="unpublishing = row"
-                                        >
-                                            <EyeOff class="size-3.5" />
-                                            Hide</Button
-                                        >
-                                        <Button
-                                            v-else
-                                            variant="outline"
-                                            size="sm"
-                                            @click="publishing = row"
-                                        >
-                                            <Globe class="size-3.5" />
-                                            Show to public</Button
-                                        >
-
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            as-child
-                                        >
-                                            <Link :href="programmeEdit(row.id)">
-                                                <Pencil class="size-3.5" />
-                                                <span class="sr-only"
-                                                    >Edit {{ row.name }}</span
-                                                >
-                                            </Link>
-                                        </Button>
-
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            @click="deleting = row"
-                                        >
-                                            <Trash2 class="size-3.5" />
-                                            <span class="sr-only"
-                                                >Delete {{ row.name }}</span
-                                            >
-                                        </Button>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
+                <Select v-model="cycleFilter">
+                    <SelectTrigger class="w-56" aria-label="Training status"
+                        ><SelectValue placeholder="Training status"
+                    /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ALL"
+                            >All training statuses</SelectItem
+                        >
+                        <SelectItem
+                            v-for="cycle in filters.cycles"
+                            :key="cycle"
+                            :value="cycle"
+                        >
+                            {{ cycle }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+            </template>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Training</TableHead>
+                        <TableHead class="max-lg:hidden">Status</TableHead>
+                        <TableHead class="text-right max-lg:hidden"
+                            >Registered</TableHead
+                        >
+                        <TableHead>Public</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="filtered.length === 0" :colspan="5">
+                        <template v-if="programmes.length === 0">
+                            No trainings yet.
                         </template>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+                        <template v-else
+                            >No training matches this filter.</template
+                        >
+                    </TableEmpty>
 
-        <p class="text-sm text-muted-foreground">
-            Showing {{ filtered.length }} of {{ programmes.length }} trainings.
-        </p>
+                    <template v-for="group in byYear" :key="group.year">
+                        <TableRow class="bg-muted hover:bg-muted">
+                            <TableHead
+                                scope="colgroup"
+                                :colspan="5"
+                                class="text-base font-semibold tracking-normal text-foreground normal-case"
+                            >
+                                {{ group.year }}
+                                <span
+                                    class="ml-1 text-xs font-normal text-muted-foreground"
+                                >
+                                    {{ group.rows.length }} training(s)
+                                </span>
+                            </TableHead>
+                        </TableRow>
+                        <TableRow v-for="row in group.rows" :key="row.id">
+                            <TableCell>
+                                <Link
+                                    :href="participantsIndex(row.id)"
+                                    class="inline-block py-0.5 font-semibold text-primary underline-offset-4 hover:underline"
+                                >
+                                    {{ row.name }}
+                                </Link>
+                                <p class="text-sm text-muted-foreground">
+                                    {{ row.date_range }}.
+                                    {{
+                                        [row.mode, row.fee_label]
+                                            .filter(Boolean)
+                                            .join(', ')
+                                    }}
+                                </p>
+                                <p class="text-sm text-muted-foreground">
+                                    {{
+                                        [row.location, row.level, row.pillar]
+                                            .filter(Boolean)
+                                            .join(', ')
+                                    }}
+                                </p>
+                                <p
+                                    v-if="row.deadline_label"
+                                    class="text-sm"
+                                    :class="
+                                        row.registration_closed
+                                            ? 'text-muted-foreground'
+                                            : 'text-foreground'
+                                    "
+                                >
+                                    <template v-if="row.registration_closed">
+                                        Registration closed
+                                        {{ row.deadline_label }}
+                                    </template>
+                                    <template v-else-if="row.late_registration">
+                                        Deadline was
+                                        {{ row.deadline_label }}, still
+                                        accepting registrations
+                                    </template>
+                                    <template v-else>
+                                        Registration closes
+                                        {{ row.deadline_label }}
+                                    </template>
+                                </p>
+                            </TableCell>
+
+                            <TableCell class="max-lg:hidden">
+                                <Badge
+                                    :variant="statusVariant(row.cycle)"
+                                    class="whitespace-normal"
+                                    >{{ row.cycle || '—' }}</Badge
+                                >
+                            </TableCell>
+
+                            <TableCell
+                                class="text-right tabular-nums max-lg:hidden"
+                            >
+                                <b>{{ row.registrations.toLocaleString() }}</b>
+                                <p class="text-sm text-muted-foreground">
+                                    {{ row.paid.toLocaleString() }} paid
+                                </p>
+                                <p
+                                    v-if="row.slots !== null"
+                                    class="text-sm text-muted-foreground"
+                                >
+                                    {{ row.slots }}
+                                    {{ row.slots === 1 ? 'slot' : 'slots' }}
+                                    left
+                                </p>
+                            </TableCell>
+
+                            <TableCell>
+                                <span
+                                    class="inline-flex items-center gap-1.5"
+                                    :class="
+                                        row.is_published
+                                            ? 'font-medium text-ok'
+                                            : 'text-muted-foreground'
+                                    "
+                                >
+                                    <component
+                                        :is="row.is_published ? Globe : EyeOff"
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {{ row.is_published ? 'Shown' : 'Hidden' }}
+                                </span>
+                            </TableCell>
+
+                            <TableCell class="text-right">
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <Button
+                                        v-if="row.is_published"
+                                        variant="outline"
+                                        size="sm"
+                                        :aria-label="'Hide ' + row.name"
+                                        @click="unpublishing = row"
+                                        >Hide</Button
+                                    >
+                                    <Button
+                                        v-else
+                                        variant="outline"
+                                        size="sm"
+                                        :aria-label="
+                                            'Show ' +
+                                            row.name +
+                                            ' to the public'
+                                        "
+                                        @click="publishing = row"
+                                        >Show</Button
+                                    >
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        as-child
+                                    >
+                                        <Link
+                                            :href="programmeEdit(row.id)"
+                                            :aria-label="'Edit ' + row.name"
+                                            ><Pencil
+                                                aria-hidden="true"
+                                            />Edit</Link
+                                        >
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        :aria-label="'Delete ' + row.name"
+                                        @click="deleting = row"
+                                        ><Trash2
+                                            aria-hidden="true"
+                                        />Delete</Button
+                                    >
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    </template>
+                </TableBody>
+            </Table>
+            <template #footer
+                >Showing {{ filtered.length }} of
+                {{ programmes.length }} trainings</template
+            >
+        </ListCard>
 
         <AlertDialog
             :open="applyingGroup !== undefined"

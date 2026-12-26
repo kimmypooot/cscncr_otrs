@@ -22,14 +22,14 @@ import {
 import InputError from '@/components/InputError.vue';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import Notice from '@/components/Notice.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import PaymentPanel from '@/components/PaymentPanel.vue';
 import type { PersonPayment } from '@/types/otrs';
 import EditParticipant from '@/components/EditParticipant.vue';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, FileX, Trash2, Users } from '@lucide/vue';
+import { FileText, FileX, Trash2 } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { index as participantsIndex } from '@/routes/participants';
 import { destroy as destroyProof } from '@/routes/participants/proof';
@@ -169,7 +169,7 @@ defineOptions({
             :back="
                 trainingId
                     ? {
-                          title: 'Back to participants',
+                          title: 'Participants of this training',
                           href: participantsIndex(trainingId).url,
                       }
                     : undefined
@@ -183,36 +183,35 @@ defineOptions({
             />
             <Button variant="outline" @click="confirmingDelete = true">
                 <Trash2 aria-hidden="true" />
-                Delete Participant
+                Delete
             </Button>
         </PageHeader>
 
-        <Alert v-if="duplicates.emails.length || duplicates.hidden">
-            <Users class="size-4" />
-            <AlertTitle>Possible duplicate account</AlertTitle>
-            <AlertDescription>
-                <p>
-                    Another account has the same first name, last name and
-                    birthdate. It may be the same person using a different email
-                    address, or two different people.
-                </p>
-                <p v-if="duplicates.emails.length" class="break-all">
-                    {{ duplicates.emails.join(', ') }}
-                </p>
-                <p v-if="duplicates.hidden">
-                    {{ duplicates.hidden }} account(s) are not handled by your
-                    office. Please contact HRD to check.
-                </p>
-            </AlertDescription>
-        </Alert>
+        <Notice
+            v-if="duplicates.emails.length || duplicates.hidden"
+            tone="warning"
+        >
+            <p>
+                <b>Possible duplicate account.</b> Another account has the same
+                first name, last name and birthdate. It may be the same person
+                using a different email address, or two different people.
+            </p>
+            <p v-if="duplicates.emails.length" class="break-all">
+                {{ duplicates.emails.join(', ') }}
+            </p>
+            <p v-if="duplicates.hidden">
+                {{ duplicates.hidden }} account(s) are not handled by your
+                office. Please contact HRD to check.
+            </p>
+        </Notice>
 
-        <div class="grid gap-5 lg:grid-cols-3">
-            <Card class="lg:col-span-2">
+        <div class="grid items-start gap-6 xl:grid-cols-[1fr_400px]">
+            <Card>
                 <CardHeader>
-                    <CardTitle>Participant Details</CardTitle>
+                    <CardTitle>Details</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                    <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
                         <div v-for="[label, value] in details" :key="label">
                             <dt class="text-sm text-muted-foreground">
                                 {{ label }}
@@ -225,7 +224,7 @@ defineOptions({
                 </CardContent>
             </Card>
 
-            <div class="flex flex-col gap-5">
+            <div class="grid gap-6">
                 <Card class="gap-4 pb-0">
                     <CardHeader>
                         <CardTitle>Payment</CardTitle>
@@ -255,7 +254,7 @@ defineOptions({
                             size="sm"
                             as-child
                         >
-                            <a :href="attendance.url">Record Attendance</a>
+                            <a :href="attendance.url">Record attendance</a>
                         </Button>
                     </CardContent>
                 </Card>
@@ -302,13 +301,12 @@ defineOptions({
                                 </span>
                                 <Button
                                     v-if="item.slot === 'proof'"
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     aria-label="Delete Proof of Payment"
-                                    title="Delete Proof of Payment"
                                     @click="confirmingProof = true"
                                 >
-                                    <Trash2 class="size-3.5" />
+                                    <Trash2 aria-hidden="true" />Delete
                                 </Button>
                             </li>
                         </ul>

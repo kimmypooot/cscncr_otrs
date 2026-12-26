@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -15,7 +16,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -192,16 +192,16 @@ function confirmDelete() {
 </script>
 
 <template>
-    <Head title="Manage Collecting Officer" />
+    <Head title="Collecting officers" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Manage Collecting Officer"
-            text="CSC staff authorised to receive training payments. Their names are written onto participant records and printed on receipts."
+            title="Collecting officers"
+            text="Staff allowed to receive payments. You choose one of them when recording a payment, and the name is printed on the receipt."
         >
-            <Button size="sm" @click="openAdd">
+            <Button @click="openAdd">
                 <Plus class="size-4" />
-                Add Collecting Officer
+                Add officer
             </Button>
         </PageHeader>
 
@@ -232,111 +232,98 @@ function confirmDelete() {
             </AlertDescription>
         </Alert>
 
-        <div class="relative max-w-sm">
-            <Search
-                class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-            />
-            <Input
-                v-model="search"
-                placeholder="Name, position, or office"
-                aria-label="Search collecting officers"
-                class="pl-8"
-            />
-        </div>
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>RO/FO</TableHead>
-                            <TableHead>Name of Collecting Officer</TableHead>
-                            <TableHead>Position</TableHead>
-                            <TableHead class="text-right"
-                                >On receipts</TableHead
+        <ListCard
+            v-model:search="search"
+            placeholder="Name, position, or office"
+            label="Search collecting officers"
+        >
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead class="max-lg:hidden">Position</TableHead>
+                        <TableHead>Office</TableHead>
+                        <TableHead class="text-right max-lg:hidden"
+                            >On receipts</TableHead
+                        >
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="filtered.length === 0" :colspan="5">
+                        <template v-if="search"
+                            >No officer matches that search.</template
+                        >
+                        <template v-else
+                            >No collecting officers have been added
+                            yet.</template
+                        >
+                    </TableEmpty>
+                    <TableRow v-for="officer in filtered" :key="officer.id">
+                        <TableCell>
+                            <b class="font-semibold">{{ officer.name }}</b>
+                            <p
+                                v-if="officer.sharedWithAnotherEntry"
+                                class="text-sm text-muted-foreground"
                             >
-                            <TableHead class="text-right">Action</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty v-if="filtered.length === 0" :colspan="5">
-                            <template v-if="search"
-                                >No officer matches that search.</template
+                                Also listed for another office
+                            </p>
+                        </TableCell>
+                        <TableCell class="max-lg:hidden">{{
+                            officer.position
+                        }}</TableCell>
+                        <TableCell>
+                            {{ officer.location }}
+                            <p class="text-sm text-muted-foreground">
+                                {{ officer.locationLabel }}
+                            </p>
+                        </TableCell>
+                        <TableCell class="text-right max-lg:hidden">
+                            <Badge
+                                v-if="officer.references > 0"
+                                variant="secondary"
                             >
-                            <template v-else
-                                >No collecting officers have been added
-                                yet.</template
-                            >
-                        </TableEmpty>
-                        <TableRow v-for="officer in filtered" :key="officer.id">
-                            <TableCell>
-                                <span class="font-medium">{{
-                                    officer.location
-                                }}</span>
-                                <p class="text-sm text-muted-foreground">
-                                    {{ officer.locationLabel }}
-                                </p>
-                            </TableCell>
-                            <TableCell>
-                                <span class="font-medium">{{
-                                    officer.name
-                                }}</span>
-                                <p
-                                    v-if="officer.sharedWithAnotherEntry"
-                                    class="text-sm text-muted-foreground"
+                                {{ officer.references.toLocaleString() }}
+                            </Badge>
+                            <span v-else class="text-muted-foreground">—</span>
+                        </TableCell>
+                        <TableCell class="text-right">
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    :aria-label="'Edit ' + officer.name"
+                                    @click="openEdit(officer)"
                                 >
-                                    Also listed for another office
-                                </p>
-                            </TableCell>
-                            <TableCell class="text-muted-foreground">
-                                {{ officer.position }}
-                            </TableCell>
-                            <TableCell class="text-right">
-                                <Badge
-                                    v-if="officer.references > 0"
-                                    variant="secondary"
+                                    <Pencil aria-hidden="true" />Edit
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    :aria-label="'Delete ' + officer.name"
+                                    :disabled="!officer.canDelete"
+                                    :title="
+                                        officer.canDelete
+                                            ? 'Delete'
+                                            : 'Cannot be deleted. Receipts name this officer, and no other entry has the same name'
+                                    "
+                                    @click="deleting = officer"
                                 >
-                                    {{ officer.references.toLocaleString() }}
-                                </Badge>
-                                <span v-else class="text-muted-foreground"
-                                    >—</span
-                                >
-                            </TableCell>
-                            <TableCell class="text-right">
-                                <div class="flex justify-end gap-1">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        :aria-label="'Edit ' + officer.name"
-                                        @click="openEdit(officer)"
-                                    >
-                                        <Pencil class="size-3.5" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        :aria-label="'Delete ' + officer.name"
-                                        :disabled="!officer.canDelete"
-                                        :title="
-                                            officer.canDelete
-                                                ? 'Delete'
-                                                : 'Cannot be deleted. Receipts name this officer, and no other entry has the same name'
-                                        "
-                                        @click="deleting = officer"
-                                    >
-                                        <Lock
-                                            v-if="!officer.canDelete"
-                                            class="size-3.5"
-                                        />
-                                        <Trash2 v-else class="size-3.5" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+                                    <component
+                                        :is="officer.canDelete ? Trash2 : Lock"
+                                        aria-hidden="true"
+                                    />Delete
+                                </Button>
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template #footer
+                >Showing {{ filtered.length }} of
+                {{ officers.length }} officers</template
+            >
+        </ListCard>
 
         <p class="max-w-[80ch] text-sm text-muted-foreground">
             "On receipts" counts the participant records naming this officer. An

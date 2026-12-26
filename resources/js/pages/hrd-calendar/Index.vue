@@ -44,7 +44,24 @@ const props = defineProps<{
     types: Record<string, string>;
 }>();
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+];
+
+/** The stored colours, shared with the old OTRS, are too light for white text. */
+const SHADES: Record<string, string> = {
+    '#4CAF50': '#2e7d32',
+    '#2196F3': '#1565c0',
+    '#FF9800': '#b35900',
+};
+const shade = (color: string | null) =>
+    SHADES[(color ?? '').toUpperCase()] ?? '#4a5068';
 
 const monthLabel = computed(() =>
     new Date(props.month + '-01T00:00:00Z').toLocaleDateString('en-US', {
@@ -181,64 +198,67 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="HRD Calendar of Activities" />
+    <Head title="Calendar of Activities" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            :title="`HRD Calendar of Activities ${monthLabel}`"
-            text="Trainings appear automatically."
+            title="Calendar of Activities"
+            text="Trainings appear by themselves. Click a day to add an activity. Only HRD sees this."
         >
-            <div class="flex items-center gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label="Previous month"
-                    @click="go(-1)"
-                >
-                    <ChevronLeft class="size-4" />
-                </Button>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    @click="router.get(index().url)"
-                    >Today</Button
-                >
-                <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label="Next month"
-                    @click="go(1)"
-                >
-                    <ChevronRight class="size-4" />
-                </Button>
-                <Button
-                    size="sm"
-                    @click="
-                        add(today.startsWith(month) ? today : month + '-01')
-                    "
-                >
-                    <Plus class="size-4" />
-                    Add Activity/Event
-                </Button>
-            </div>
+            <Button
+                @click="add(today.startsWith(month) ? today : month + '-01')"
+                ><Plus aria-hidden="true" />Add activity</Button
+            >
         </PageHeader>
 
         <!-- A month grid from 768px; below that, only the days with something on them, as a list. -->
-        <p
-            v-if="!busy"
-            class="rounded-2xl border bg-card p-6 text-muted-foreground md:hidden"
-        >
-            Nothing is scheduled this month.
-        </p>
-        <div
-            class="overflow-hidden rounded-2xl border bg-card"
-            :class="busy ? '' : 'max-md:hidden'"
-        >
+        <div class="overflow-hidden rounded-2xl border bg-card">
+            <div class="flex flex-wrap items-center gap-3 border-b p-4">
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Previous month"
+                    @click="go(-1)"
+                    ><ChevronLeft aria-hidden="true"
+                /></Button>
+                <h2
+                    class="min-w-40 text-center text-lg font-semibold"
+                    aria-live="polite"
+                >
+                    {{ monthLabel }}
+                </h2>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Next month"
+                    @click="go(1)"
+                    ><ChevronRight aria-hidden="true"
+                /></Button>
+                <Button variant="outline" @click="router.get(index().url)"
+                    >Today</Button
+                >
+                <ul class="flex flex-wrap gap-4 text-sm sm:ml-auto">
+                    <li
+                        v-for="(color, type) in types"
+                        :key="type"
+                        class="flex items-center gap-1.5"
+                    >
+                        <span
+                            class="size-3 rounded-sm"
+                            :style="{ backgroundColor: shade(color) }"
+                        ></span
+                        >{{ type }}
+                    </li>
+                </ul>
+            </div>
+            <p v-if="!busy" class="p-6 text-muted-foreground md:hidden">
+                Nothing is scheduled this month.
+            </p>
             <div class="md:grid md:grid-cols-7">
                 <div
                     v-for="weekday in WEEKDAYS"
                     :key="weekday"
-                    class="hidden border-b bg-accent px-2 py-2 text-xs font-bold text-accent-foreground md:block"
+                    class="hidden truncate border-b bg-muted px-3 py-2 text-sm font-semibold md:block"
                 >
                     {{ weekday }}
                 </div>
@@ -278,38 +298,24 @@ defineOptions({
                                 ? ' (' + training.status + ')'
                                 : '')
                         "
-                        class="line-clamp-2 shrink-0 rounded-sm border-l-4 bg-muted px-2 py-1 text-foreground hover:underline md:text-xs"
-                        :style="{ borderLeftColor: types.Training }"
+                        class="shrink-0 rounded px-2 py-1.5 leading-tight text-white hover:underline md:text-xs"
+                        :style="{ backgroundColor: shade(types.Training) }"
                     >
-                        {{ training.title }}
+                        <span class="line-clamp-2">{{ training.title }}</span>
                     </Link>
                     <button
                         v-for="event in day.events"
                         :key="'e' + event.id"
                         type="button"
                         :title="event.title"
-                        class="line-clamp-2 shrink-0 rounded-sm border-l-4 bg-muted px-2 py-1 text-left text-foreground hover:underline md:text-xs"
-                        :style="{ borderLeftColor: event.color ?? undefined }"
+                        class="shrink-0 rounded px-2 py-1.5 text-left leading-tight text-white hover:underline md:text-xs"
+                        :style="{ backgroundColor: shade(event.color) }"
                         @click="edit(event)"
                     >
-                        {{ event.title }}
+                        <span class="line-clamp-2">{{ event.title }}</span>
                     </button>
                 </div>
             </div>
-        </div>
-
-        <div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
-            <span
-                v-for="(color, type) in types"
-                :key="type"
-                class="flex items-center gap-1.5"
-            >
-                <span
-                    class="size-3 rounded-sm"
-                    :style="{ backgroundColor: color }"
-                ></span>
-                {{ type }}
-            </span>
         </div>
 
         <Dialog v-model:open="open">

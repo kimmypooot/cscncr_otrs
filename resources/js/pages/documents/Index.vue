@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
 // Aliased: a prop below is also called `documents` (the row array), and in a
 // template the prop wins. Without the alias `documentRoutes.create()` resolves to
@@ -10,8 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { downloadCsv } from '@/lib/csv';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -35,7 +34,6 @@ import {
     Paperclip,
     Plus,
     QrCode,
-    Search,
     ShieldCheck,
     ShieldX,
 } from '@lucide/vue';
@@ -161,16 +159,16 @@ const exportCsv = () =>
 </script>
 
 <template>
-    <Head title="Document Management" />
+    <Head title="Documents" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
             title="Documents"
-            text="Outgoing Document Control Log of CSC NCR HRD. Each document type has its own numbering series."
+            text="Office orders and memos, each with a number and a QR code anyone can verify."
         >
             <Button as-child>
                 <Link :href="documentRoutes.create()"
-                    ><Plus aria-hidden="true" />New Document</Link
+                    ><Plus aria-hidden="true" />New document</Link
                 >
             </Button>
         </PageHeader>
@@ -200,171 +198,135 @@ const exportCsv = () =>
             />
         </div>
 
-        <Card>
-            <CardContent class="flex flex-col gap-4">
-                <Tabs v-model="activeTab">
-                    <TabsList>
-                        <TabsTrigger value="ALL">
-                            All
-                            <Badge
-                                variant="secondary"
-                                class="ml-2 tabular-nums"
-                                >{{ tabCounts.ALL }}</Badge
-                            >
-                        </TabsTrigger>
-                        <TabsTrigger
-                            v-for="status in filters.statuses"
-                            :key="status"
-                            :value="status"
+        <Tabs v-model="activeTab">
+            <TabsList>
+                <TabsTrigger value="ALL">
+                    All
+                    <Badge variant="secondary" class="ml-2 tabular-nums">{{
+                        tabCounts.ALL
+                    }}</Badge>
+                </TabsTrigger>
+                <TabsTrigger
+                    v-for="status in filters.statuses"
+                    :key="status"
+                    :value="status"
+                >
+                    {{ status.charAt(0) + status.slice(1).toLowerCase() }}
+                    <Badge variant="secondary" class="ml-2 tabular-nums">{{
+                        tabCounts[status]
+                    }}</Badge>
+                </TabsTrigger>
+            </TabsList>
+        </Tabs>
+
+        <ListCard
+            v-model:search="search"
+            placeholder="Code, series number, subject, or recipient"
+            label="Search documents"
+        >
+            <template #tools>
+                <Select v-model="typeFilter">
+                    <SelectTrigger class="sm:w-60" aria-label="Document type">
+                        <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ALL">All Types</SelectItem>
+                        <SelectItem
+                            v-for="type in filters.documentTypes"
+                            :key="type"
+                            :value="type"
                         >
-                            {{
-                                status.charAt(0) + status.slice(1).toLowerCase()
-                            }}
-                            <Badge
-                                variant="secondary"
-                                class="ml-2 tabular-nums"
-                                >{{ tabCounts[status] }}</Badge
-                            >
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                            {{ type }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
 
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <div class="relative flex-1">
-                        <Search
-                            class="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <Input
-                            v-model="search"
-                            placeholder="Code, series number, subject, or recipient"
-                            aria-label="Search documents"
-                            class="pl-8"
-                        />
-                    </div>
+                <Select v-model="fileFilter">
+                    <SelectTrigger class="sm:w-44" aria-label="File status">
+                        <SelectValue placeholder="Any File Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ALL">Any File Status</SelectItem>
+                        <SelectItem value="WITH">With File</SelectItem>
+                        <SelectItem value="WITHOUT">No File</SelectItem>
+                    </SelectContent>
+                </Select>
 
-                    <Select v-model="typeFilter">
-                        <SelectTrigger
-                            class="sm:w-60"
-                            aria-label="Document type"
-                        >
-                            <SelectValue placeholder="All Types" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">All Types</SelectItem>
-                            <SelectItem
-                                v-for="type in filters.documentTypes"
-                                :key="type"
-                                :value="type"
-                            >
-                                {{ type }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <Select v-model="fileFilter">
-                        <SelectTrigger class="sm:w-44" aria-label="File status">
-                            <SelectValue placeholder="Any File Status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">Any File Status</SelectItem>
-                            <SelectItem value="WITH">With File</SelectItem>
-                            <SelectItem value="WITHOUT">No File</SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <Button variant="outline" @click="exportCsv"
-                        >Export CSV</Button
+                <Button variant="outline" @click="exportCsv">Export CSV</Button>
+            </template>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Document</TableHead>
+                        <TableHead class="max-lg:hidden">To / For</TableHead>
+                        <TableHead class="max-lg:hidden">Date</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="filtered.length === 0" :colspan="5"
+                        >No documents match these filters.</TableEmpty
                     >
-                </div>
-
-                <div class="overflow-x-auto rounded-md border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Series No.</TableHead>
-                                <TableHead>Subject</TableHead>
-                                <TableHead>To / For</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead class="text-right"
-                                    >Verification Code</TableHead
-                                >
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableEmpty
-                                v-if="filtered.length === 0"
-                                :colspan="6"
+                    <TableRow v-for="doc in filtered" :key="doc.id">
+                        <TableCell class="max-w-lg">
+                            <b class="font-semibold">{{
+                                doc.series_label ?? doc.document_type
+                            }}</b>
+                            <span class="block text-sm text-muted-foreground">{{
+                                doc.subject
+                            }}</span>
+                            <span
+                                class="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
                             >
-                                No documents match these filters.
-                            </TableEmpty>
-                            <TableRow v-for="doc in filtered" :key="doc.id">
-                                <TableCell
-                                    class="font-medium whitespace-nowrap"
+                                <span>Code {{ doc.document_code ?? '—' }}</span>
+                                <Paperclip
+                                    v-if="doc.has_file"
+                                    class="size-3.5"
+                                    aria-label="Has attached file"
+                                />
+                                <QrCode
+                                    v-if="doc.qr_url"
+                                    class="size-3.5"
+                                    aria-label="QR generated"
+                                />
+                                <Badge v-if="doc.is_external" variant="outline"
+                                    >External submission</Badge
                                 >
-                                    <Link
-                                        :href="documentRoutes.show(doc.id)"
-                                        class="text-primary underline-offset-4 hover:underline"
-                                    >
-                                        {{
-                                            doc.series_label ??
-                                            doc.document_type
-                                        }}
-                                    </Link>
-                                    <div class="mt-1 flex items-center gap-1">
-                                        <Badge
-                                            v-if="doc.is_external"
-                                            variant="outline"
-                                            class="text-xs"
-                                        >
-                                            External submission
-                                        </Badge>
-                                        <Paperclip
-                                            v-if="doc.has_file"
-                                            class="size-3.5 text-muted-foreground"
-                                            aria-label="Has attached file"
-                                        />
-                                        <QrCode
-                                            v-if="doc.qr_url"
-                                            class="size-3.5 text-muted-foreground"
-                                            aria-label="QR generated"
-                                        />
-                                    </div>
-                                </TableCell>
-                                <TableCell class="max-w-md">{{
-                                    doc.subject
-                                }}</TableCell>
-                                <TableCell
-                                    class="max-w-xs text-muted-foreground"
-                                    >{{ doc.to_for }}</TableCell
+                            </span>
+                        </TableCell>
+                        <TableCell class="max-w-xs max-lg:hidden">{{
+                            doc.to_for
+                        }}</TableCell>
+                        <TableCell class="whitespace-nowrap max-lg:hidden">{{
+                            formatDate(doc.date_issued)
+                        }}</TableCell>
+                        <TableCell
+                            ><Badge
+                                :variant="statusVariant(doc.effective_status)"
+                                class="capitalize"
+                                >{{ doc.effective_status.toLowerCase() }}</Badge
+                            ></TableCell
+                        >
+                        <TableCell class="text-right">
+                            <Button variant="outline" size="sm" as-child>
+                                <Link
+                                    :href="documentRoutes.show(doc.id)"
+                                    :aria-label="
+                                        'Open ' +
+                                        (doc.series_label ?? doc.document_type)
+                                    "
+                                    >Open</Link
                                 >
-                                <TableCell class="whitespace-nowrap">{{
-                                    formatDate(doc.date_issued)
-                                }}</TableCell>
-                                <TableCell>
-                                    <Badge
-                                        :variant="
-                                            statusVariant(doc.effective_status)
-                                        "
-                                    >
-                                        {{ doc.effective_status }}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell
-                                    class="text-right font-mono text-xs text-muted-foreground"
-                                >
-                                    {{ doc.document_code ?? '—' }}
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                </div>
-
-                <p class="text-sm text-muted-foreground">
-                    Showing {{ filtered.length }} of
-                    {{ documents.length }} documents.
-                </p>
-            </CardContent>
-        </Card>
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template #footer
+                >Showing {{ filtered.length }} of
+                {{ documents.length }} documents</template
+            >
+        </ListCard>
     </div>
 </template>

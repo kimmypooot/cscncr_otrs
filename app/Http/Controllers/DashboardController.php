@@ -73,7 +73,7 @@ class DashboardController extends Controller
                 ->orderBy('start_date')
                 ->limit(5)
                 ->get()
-                ->map(fn (Training $t): array => ['id' => $t->id, 'name' => $t->name, 'dateRange' => $t->dateRange()]),
+                ->map(fn (Training $t): array => ['id' => $t->id, 'name' => $t->name, 'start' => $t->start_date?->toDateString(), 'end' => $t->end_date?->toDateString()]),
             // For the shortcuts that first ask "Which training?".
             'choices'    => Training::query()
                 ->whereDate('end_date', '>=', $today->subDays(self::RECENT_DAYS)->toDateString())

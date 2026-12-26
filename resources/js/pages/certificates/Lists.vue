@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
+import Notice from '@/components/Notice.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import DataPagination from '@/components/DataPagination.vue';
 import InputError from '@/components/InputError.vue';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -75,12 +76,13 @@ const form = useForm({
 
 /** Shown before issuing: a certificate cannot be withdrawn, and a pasted header row would become one. */
 const confirming = ref(false);
-const names = computed(() =>
+const people = computed(() =>
     form.people
         .split(/\r\n|\r|\n/)
         .filter((line) => line.trim())
-        .map((line) => line.split(/[\t|]/)[0].trim()),
+        .map((line) => line.split(/[\t|]/).map((part) => part.trim())),
 );
+const names = computed(() => people.value.map((person) => person[0]));
 
 function issue() {
     confirming.value = false;
@@ -104,32 +106,33 @@ watch(
 </script>
 
 <template>
-    <Head title="Certificates from a List" />
+    <Head title="Certificates from a list" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Certificates from a List"
-            text="For people who are not registered in OTRS. For a training in OTRS, please open its Certificates page instead."
+            title="Certificates from a list"
+            text="For people who are not registered in OTRS. Copy their names from Excel and paste them here. For a training in OTRS, open its Certificates page instead."
         />
 
-        <Alert>
-            <AlertDescription>
-                OTRS has no payment or attendance record for these people, so
-                please check both before you issue. These certificates can be
-                downloaded but not emailed.
-            </AlertDescription>
-        </Alert>
-        <Alert v-if="notReady">
-            <AlertDescription>{{ notReady }}</AlertDescription>
-        </Alert>
+        <Notice>
+            OTRS has no payment or attendance record for these people, so please
+            check both before you issue. These certificates can be downloaded
+            but not emailed.
+        </Notice>
+        <Notice v-if="notReady" tone="warning">{{ notReady }}</Notice>
 
-        <Card>
-            <CardContent>
-                <form
-                    class="grid gap-5 md:grid-cols-2"
-                    @submit.prevent="confirming = true"
+        <form
+            class="grid items-start gap-6 xl:grid-cols-2"
+            @submit.prevent="confirming = true"
+        >
+            <Card>
+                <CardHeader
+                    ><CardTitle class="text-base"
+                        >1. The training</CardTitle
+                    ></CardHeader
                 >
-                    <div class="grid gap-2 md:col-span-2">
+                <CardContent class="grid gap-5 sm:grid-cols-2">
+                    <div class="grid gap-2 sm:col-span-2">
                         <Label for="training_name">Training</Label>
                         <Input
                             id="training_name"
@@ -162,7 +165,11 @@ watch(
                     </div>
                     <div class="grid content-start gap-2">
                         <Label for="mode">Mode</Label>
-                        <NativeSelect id="mode" v-model="form.mode">
+                        <NativeSelect
+                            id="mode"
+                            v-model="form.mode"
+                            class="w-full"
+                        >
                             <option v-for="m in modes" :key="m" :value="m">
                                 {{ m }}
                             </option>
@@ -179,9 +186,13 @@ watch(
                         />
                         <InputError :message="form.errors.venue" />
                     </div>
-                    <div class="grid content-start gap-2 md:col-span-2">
+                    <div class="grid content-start gap-2 sm:col-span-2">
                         <Label for="type">Format</Label>
-                        <NativeSelect id="type" v-model="form.type">
+                        <NativeSelect
+                            id="type"
+                            v-model="form.type"
+                            class="w-full"
+                        >
                             <option
                                 v-for="type in offered"
                                 :key="type.value"
@@ -210,6 +221,7 @@ watch(
                             <NativeSelect
                                 id="hour_type"
                                 v-model="form.hour_type"
+                                class="w-full"
                             >
                                 <option
                                     v-for="type in hourTypes"
@@ -222,7 +234,16 @@ watch(
                             <InputError :message="form.errors.hour_type" />
                         </div>
                     </template>
-                    <div class="grid gap-2 md:col-span-2">
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader
+                    ><CardTitle class="text-base"
+                        >2. The people</CardTitle
+                    ></CardHeader
+                >
+                <CardContent class="grid gap-5">
+                    <div class="grid gap-2">
                         <Label for="people">Names</Label>
                         <Textarea
                             id="people"
@@ -243,61 +264,99 @@ watch(
                         </p>
                         <InputError :message="form.errors.people" />
                     </div>
-                    <div>
-                        <Button type="submit" :disabled="form.processing">
-                            {{
-                                form.processing
-                                    ? 'Issuing…'
-                                    : 'Issue Certificates'
-                            }}
-                        </Button>
+                    <div v-if="people.length" role="status">
+                        <h3 class="mb-2 font-semibold">
+                            {{ people.length }}
+                            {{ people.length === 1 ? 'person' : 'people' }}
+                            found
+                        </h3>
+                        <ul class="divide-y rounded-lg border px-4">
+                            <li
+                                v-for="(person, i) in people.slice(0, 5)"
+                                :key="i"
+                                class="py-2.5"
+                            >
+                                <b class="font-semibold">{{ person[0] }}</b>
+                                <span
+                                    class="block text-sm text-muted-foreground"
+                                    >{{
+                                        person
+                                            .slice(1)
+                                            .filter(Boolean)
+                                            .join(', ') ||
+                                        'No position or agency'
+                                    }}</span
+                                >
+                            </li>
+                            <li
+                                v-if="people.length > 5"
+                                class="py-2.5 text-muted-foreground"
+                            >
+                                and {{ people.length - 5 }} more
+                            </li>
+                        </ul>
                     </div>
-                </form>
-            </CardContent>
-        </Card>
+                    <div>
+                        <Button
+                            type="submit"
+                            size="lg"
+                            :disabled="form.processing || !people.length"
+                            >{{
+                                form.processing ? 'Issuing…' : 'Check and issue'
+                            }}</Button
+                        >
+                    </div>
+                </CardContent>
+            </Card>
+        </form>
 
-        <Card>
-            <CardHeader>
-                <CardTitle class="text-base">Issued from a list</CardTitle>
-            </CardHeader>
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Training</TableHead>
-                            <TableHead>Dates</TableHead>
-                            <TableHead>Format</TableHead>
-                            <TableHead class="text-right">Names</TableHead>
-                            <TableHead>Issued by</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty v-if="!batches.data.length" :colspan="5">
-                            Nothing has been issued from a list yet.
-                        </TableEmpty>
-                        <TableRow v-for="b in batches.data" :key="b.id">
-                            <TableCell class="font-medium">
+        <ListCard>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Issued before</TableHead>
+                        <TableHead class="max-lg:hidden">Format</TableHead>
+                        <TableHead class="max-lg:hidden">Issued by</TableHead>
+                        <TableHead class="text-right">People</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="!batches.data.length" :colspan="5">
+                        Nothing has been issued from a list yet.
+                    </TableEmpty>
+                    <TableRow v-for="b in batches.data" :key="b.id">
+                        <TableCell>
+                            <b class="font-semibold">{{ b.training }}</b>
+                            <span class="block text-sm text-muted-foreground">{{
+                                b.dates
+                            }}</span>
+                        </TableCell>
+                        <TableCell class="max-lg:hidden">{{
+                            b.label
+                        }}</TableCell>
+                        <TableCell class="max-lg:hidden"
+                            >{{ b.issuedBy }}, {{ b.issuedOn }}</TableCell
+                        >
+                        <TableCell class="text-right tabular-nums">{{
+                            b.count
+                        }}</TableCell>
+                        <TableCell class="text-right">
+                            <Button variant="outline" size="sm" as-child>
                                 <Link
                                     :href="show(b.id)"
-                                    class="text-primary underline-offset-4 hover:underline"
-                                    >{{ b.training }}</Link
+                                    :aria-label="'Open ' + b.training"
+                                    >Open</Link
                                 >
-                            </TableCell>
-                            <TableCell>{{ b.dates }}</TableCell>
-                            <TableCell>{{ b.label }}</TableCell>
-                            <TableCell class="text-right tabular-nums">{{
-                                b.count
-                            }}</TableCell>
-                            <TableCell class="text-muted-foreground"
-                                >{{ b.issuedBy }}, {{ b.issuedOn }}</TableCell
-                            >
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
-
-        <DataPagination :meta="batches" unit="list" />
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template v-if="batches.total" #footer
+                ><DataPagination :meta="batches" unit="list"
+            /></template>
+        </ListCard>
 
         <Dialog v-model:open="confirming">
             <DialogContent>

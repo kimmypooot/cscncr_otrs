@@ -43,6 +43,7 @@ class CertificateController extends Controller
             ->forTraining($training)
             ->visibleTo($user)
             ->where('status_training', Participant::TRAINING_COMPLETED)
+            ->search($request->string('q')->toString())
             ->with('certificates')
             ->inRosterOrder()
             ->paginate(50)
@@ -67,6 +68,7 @@ class CertificateController extends Controller
                 'level'     => $training->level,
             ],
             'participants' => $rows,
+            'filters'      => ['q' => $request->string('q')->toString()],
             // A warning only: HRD may still issue.
             'unfinishedOutputs' => $this->outputs->unfinished($training, $user),
             'types'        => array_values(array_map(

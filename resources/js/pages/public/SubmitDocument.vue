@@ -175,12 +175,10 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
     </Head>
 
     <PageBanner title="Submit a document entry">
-        For CSC NCR divisions and field offices recording an outgoing document
-        in the HRD control log. Every submission is reviewed by HRD before it
-        becomes a verifiable record.
+        For CSC NCR divisions and field offices. HRD reviews every entry.
     </PageBanner>
 
-    <div class="page-width py-10">
+    <div class="relative page-width -mt-14 pb-20">
         <div class="max-w-4xl rounded-2xl border bg-card p-5 sm:p-7">
             <!-- No passphrase configured: say so plainly rather than letting every
              submission fail as an invalid code. -->

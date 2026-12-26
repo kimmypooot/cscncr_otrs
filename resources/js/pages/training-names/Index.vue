@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { ArrowLeft, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
@@ -15,7 +16,6 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -90,81 +90,69 @@ function confirmDelete() {
 </script>
 
 <template>
-    <Head title="Manage Training Names" />
+    <Head title="Training names" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Manage Training Names"
-            text="The names offered when adding a training. Changes here do not affect trainings already created."
+            title="Training names"
+            text="The names you can choose when adding a training. Changes here do not affect trainings already created."
             :back="{
-                title: 'Back to Manage Trainings',
+                title: 'Manage Trainings',
                 href: programmesIndex().url,
             }"
         >
             <Button @click="open(null)">
                 <Plus class="size-4" />
-                Add Training Name
+                Add name
             </Button>
         </PageHeader>
 
-        <div class="relative max-w-sm">
-            <Search
-                class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
-            />
-            <Input
-                v-model="search"
-                placeholder="Training name"
-                aria-label="Search training names"
-                class="pl-8"
-            />
-        </div>
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Training Name</TableHead>
-                            <TableHead class="text-right">Action</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty v-if="filtered.length === 0" :colspan="2"
-                            >No training name found.</TableEmpty
-                        >
-                        <TableRow v-for="entry in filtered" :key="entry.id">
-                            <TableCell class="whitespace-normal">{{
-                                entry.name
-                            }}</TableCell>
-                            <TableCell class="text-right">
-                                <div class="flex justify-end gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        @click="open(entry)"
-                                    >
-                                        <Pencil class="size-3.5" />
-                                        <span class="sr-only"
-                                            >Edit {{ entry.name }}</span
-                                        >
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        @click="deleting = entry"
-                                    >
-                                        <Trash2 class="size-3.5" />
-                                        <span class="sr-only"
-                                            >Delete {{ entry.name }}</span
-                                        >
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+        <ListCard
+            v-model:search="search"
+            placeholder="Training name"
+            label="Search training names"
+        >
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Training name</TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty v-if="filtered.length === 0" :colspan="2"
+                        >No training name found.</TableEmpty
+                    >
+                    <TableRow v-for="entry in filtered" :key="entry.id">
+                        <TableCell class="whitespace-normal">{{
+                            entry.name
+                        }}</TableCell>
+                        <TableCell class="text-right">
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    :aria-label="'Edit ' + entry.name"
+                                    @click="open(entry)"
+                                    ><Pencil aria-hidden="true" />Edit</Button
+                                >
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    :aria-label="'Delete ' + entry.name"
+                                    @click="deleting = entry"
+                                    ><Trash2 aria-hidden="true" />Delete</Button
+                                >
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template #footer
+                >Showing {{ filtered.length }} of
+                {{ names.length }} names</template
+            >
+        </ListCard>
 
         <Dialog v-model:open="dialogOpen">
             <DialogContent>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import TrainingHeader from '@/components/TrainingHeader.vue';
 import type { TrainingHeading } from '@/types/otrs';
+import ListCard from '@/components/ListCard.vue';
+import Notice from '@/components/Notice.vue';
 import CertificateActions from '@/components/CertificateActions.vue';
 import InputError from '@/components/InputError.vue';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,14 +30,17 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { FileCheck2 } from '@lucide/vue';
+import { Award, FileCheck2 } from '@lucide/vue';
+import { statusVariant } from '@/lib/status';
 import { dashboard } from '@/routes';
 import {
     download as certificateDownload,
     file as certificateFile,
     generate as certificatesGenerate,
+    index as certificatesIndex,
     store as certificateStore,
 } from '@/routes/certificates';
+import { show as participantShow } from '@/routes/participants';
 
 interface EligibleParticipant {
     id: number;
@@ -68,6 +72,7 @@ const props = defineProps<{
         level: string | null;
     };
     participants: Paginated<EligibleParticipant>;
+    filters: { q: string };
     types: { value: string; label: string }[];
     venue: string;
     hourTypes: string[];
@@ -111,6 +116,21 @@ const pageIds = computed(() =>
     props.participants.data.flatMap((row) => row.certificates.map((c) => c.id)),
 );
 const selectedIds = ref<number[]>([]);
+
+const search = ref(props.filters.q);
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(search, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        // Nothing stays selected that the search has hidden.
+        selectedIds.value = [];
+        router.get(
+            certificatesIndex(props.training.id).url,
+            { q: search.value || undefined },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    }, 300);
+});
 
 /** An Appearance waits for no payment. */
 const isHeld = (row: EligibleParticipant) =>
@@ -159,35 +179,28 @@ defineOptions({
             >
         </p>
 
-        <Alert>
-            <FileCheck2 class="size-4" />
-            <AlertDescription>
-                Certificates are on hold until a participant is marked Paid,
-                except a Certificate of Appearance or a free training. A
-                promissory note does not count as payment.
-            </AlertDescription>
-        </Alert>
+        <Notice>
+            Certificates are on hold until a participant is marked Paid, except
+            a Certificate of Appearance or a free training. A promissory note
+            does not count as payment.
+        </Notice>
 
-        <Alert v-if="notReady">
-            <AlertDescription>{{ notReady }}</AlertDescription>
-        </Alert>
+        <Notice v-if="notReady" tone="warning">{{ notReady }}</Notice>
 
-        <Alert v-if="unfinishedOutputs.length">
-            <AlertDescription>
-                <details>
-                    <summary class="cursor-pointer">
-                        People on this list with outputs missing or not
-                        approved: {{ unfinishedOutputs.length }}. Certificates
-                        can still be issued.
-                    </summary>
-                    <ul class="mt-2 list-disc pl-5">
-                        <li v-for="(p, i) in unfinishedOutputs" :key="i">
-                            {{ p.name }}: {{ p.days }}
-                        </li>
-                    </ul>
-                </details>
-            </AlertDescription>
-        </Alert>
+        <Notice v-if="unfinishedOutputs.length">
+            <details>
+                <summary class="cursor-pointer">
+                    People on this list with outputs missing or not approved:
+                    {{ unfinishedOutputs.length }}. Certificates can still be
+                    issued.
+                </summary>
+                <ul class="mt-2 list-disc pl-5">
+                    <li v-for="(p, i) in unfinishedOutputs" :key="i">
+                        {{ p.name }}: {{ p.days }}
+                    </li>
+                </ul>
+            </details>
+        </Notice>
 
         <Card v-if="canIssue">
             <CardHeader>
@@ -276,159 +289,169 @@ defineOptions({
                     "
                     @click="issueAll"
                 >
-                    Issue to everyone without one
+                    <Award aria-hidden="true" />Issue to everyone without one
                 </Button>
             </CardContent>
         </Card>
 
         <InputError :message="form.errors.participant" />
 
-        <CertificateActions
-            :selected-ids="selectedIds"
-            :can-issue="canIssue"
-            :hour-types="hourTypes"
-            @done="selectedIds = []"
-        />
-        <InputError :message="page.props.errors.ids" />
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Office</TableHead>
-                            <TableHead>Payment</TableHead>
-                            <TableHead>
-                                <span class="flex items-center gap-2">
+        <ListCard
+            v-model:search="search"
+            placeholder="Name, email, agency or OR No."
+            label="Search participants"
+        >
+            <template #tools>
+                <div class="sm:ml-auto">
+                    <CertificateActions
+                        :selected-ids="selectedIds"
+                        :can-issue="canIssue"
+                        :hour-types="hourTypes"
+                        @done="selectedIds = []"
+                    />
+                    <InputError :message="page.props.errors.ids" />
+                </div>
+            </template>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead class="max-lg:hidden">Payment</TableHead>
+                        <TableHead>
+                            <span class="flex items-center gap-2">
+                                <Checkbox
+                                    :disabled="!pageIds.length"
+                                    :model-value="
+                                        pageIds.length > 0 &&
+                                        selectedIds.length === pageIds.length
+                                    "
+                                    aria-label="Select every certificate on this page"
+                                    @update:model-value="
+                                        (v) =>
+                                            (selectedIds =
+                                                v === true ? [...pageIds] : [])
+                                    "
+                                />
+                                Certificate
+                            </span>
+                        </TableHead>
+                        <TableHead class="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableEmpty
+                        v-if="participants.data.length === 0"
+                        :colspan="4"
+                    >
+                        {{
+                            filters.q
+                                ? 'No one matches that search.'
+                                : 'Nobody on this training is recorded as having completed it yet.'
+                        }}
+                    </TableEmpty>
+                    <TableRow v-for="row in participants.data" :key="row.id">
+                        <TableCell>
+                            <b class="font-semibold">{{ row.name }}</b>
+                            <span
+                                class="block text-sm text-muted-foreground"
+                                :title="row.officeLabel"
+                                >{{ row.office || '—' }}</span
+                            >
+                        </TableCell>
+                        <TableCell class="max-lg:hidden">
+                            <Badge
+                                v-if="row.payment"
+                                :variant="statusVariant(row.payment)"
+                                >{{ row.payment }}</Badge
+                            >
+                            <template v-else>—</template>
+                        </TableCell>
+                        <TableCell>
+                            <span
+                                v-if="holds(row)"
+                                class="flex items-center gap-1.5 font-medium text-ok"
+                                ><FileCheck2
+                                    class="size-4"
+                                    aria-hidden="true"
+                                />Issued</span
+                            >
+                            <span
+                                v-else-if="isHeld(row)"
+                                class="text-muted-foreground"
+                                >On hold until paid</span
+                            >
+                            <span v-else>{{
+                                row.earlier
+                                    ? 'Earlier format only'
+                                    : 'Ready to issue'
+                            }}</span>
+                            <ul
+                                v-if="row.certificates.length || row.earlier"
+                                class="mt-1.5 flex flex-col gap-1.5"
+                            >
+                                <li
+                                    v-for="c in row.certificates"
+                                    :key="c.id"
+                                    class="flex items-center gap-2"
+                                >
                                     <Checkbox
-                                        :disabled="!pageIds.length"
                                         :model-value="
-                                            pageIds.length > 0 &&
-                                            selectedIds.length ===
-                                                pageIds.length
+                                            selectedIds.includes(c.id)
                                         "
-                                        aria-label="Select every certificate on this page"
+                                        :aria-label="`Select ${c.label} for ${row.name}`"
                                         @update:model-value="
-                                            (v) =>
-                                                (selectedIds =
-                                                    v === true
-                                                        ? [...pageIds]
-                                                        : [])
+                                            (v) => tick(c.id, v)
                                         "
                                     />
-                                    Certificates
-                                </span>
-                            </TableHead>
-                            <TableHead>Status</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableEmpty
-                            v-if="participants.data.length === 0"
-                            :colspan="5"
-                        >
-                            Nobody on this training is recorded as having
-                            completed it yet.
-                        </TableEmpty>
-                        <TableRow
-                            v-for="row in participants.data"
-                            :key="row.id"
-                        >
-                            <TableCell class="font-medium">
-                                {{ row.name }}
-                            </TableCell>
-                            <TableCell
-                                class="text-muted-foreground"
-                                :title="row.officeLabel"
+                                    <a
+                                        :href="certificateFile(c.id).url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="text-primary underline-offset-4 hover:underline"
+                                        >{{ c.label }} {{ c.number }}</a
+                                    >
+                                </li>
+                                <li v-if="row.earlier">
+                                    <a
+                                        :href="certificateDownload(row.id).url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="text-primary underline-offset-4 hover:underline"
+                                        >Earlier format</a
+                                    >
+                                </li>
+                            </ul>
+                        </TableCell>
+                        <TableCell class="text-right">
+                            <Button
+                                v-if="isHeld(row) && !holds(row)"
+                                variant="ghost"
+                                size="sm"
+                                as-child
                             >
-                                {{ row.office || '—' }}
-                            </TableCell>
-                            <TableCell class="text-muted-foreground">
-                                {{ row.payment || '—' }}
-                            </TableCell>
-                            <TableCell>
-                                <ul class="flex flex-col gap-1.5">
-                                    <li
-                                        v-for="c in row.certificates"
-                                        :key="c.id"
-                                        class="flex items-center gap-2"
-                                    >
-                                        <Checkbox
-                                            :model-value="
-                                                selectedIds.includes(c.id)
-                                            "
-                                            :aria-label="`Select ${c.label} for ${row.name}`"
-                                            @update:model-value="
-                                                (v) => tick(c.id, v)
-                                            "
-                                        />
-                                        <a
-                                            :href="certificateFile(c.id).url"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="text-primary underline-offset-4 hover:underline"
-                                            >{{ c.label }} {{ c.number }}</a
-                                        >
-                                    </li>
-                                    <li v-if="row.earlier">
-                                        <a
-                                            :href="
-                                                certificateDownload(row.id).url
-                                            "
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="text-primary underline-offset-4 hover:underline"
-                                            >Earlier format</a
-                                        >
-                                    </li>
-                                    <li
-                                        v-if="
-                                            !row.certificates.length &&
-                                            !row.earlier
-                                        "
-                                        class="text-muted-foreground"
-                                    >
-                                        Not issued
-                                    </li>
-                                </ul>
-                            </TableCell>
-                            <TableCell>
-                                <Badge v-if="holds(row)" variant="success"
-                                    >Issued</Badge
+                                <Link
+                                    :href="participantShow(row.id)"
+                                    :aria-label="
+                                        'Check the payment of ' + row.name
+                                    "
+                                    >Check payment</Link
                                 >
-                                <Badge v-else-if="isHeld(row)" variant="warning"
-                                    >On hold until paid</Badge
-                                >
-                                <span
-                                    v-else
-                                    class="flex flex-wrap items-center gap-2"
-                                >
-                                    <Badge variant="outline">{{
-                                        row.earlier
-                                            ? 'Earlier format only'
-                                            : 'Ready to issue'
-                                    }}</Badge>
-                                    <Button
-                                        v-if="canIssue"
-                                        size="sm"
-                                        :disabled="
-                                            form.processing || notReady !== null
-                                        "
-                                        @click="issueOne(row.id)"
-                                    >
-                                        Issue<span class="sr-only">
-                                            to {{ row.name }}</span
-                                        >
-                                    </Button>
-                                </span>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
-
-        <DataPagination :meta="participants" unit="participant" />
+                            </Button>
+                            <Button
+                                v-else-if="canIssue && !holds(row)"
+                                size="sm"
+                                :disabled="form.processing || notReady !== null"
+                                :aria-label="'Issue to ' + row.name"
+                                @click="issueOne(row.id)"
+                                >Issue</Button
+                            >
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template v-if="participants.total" #footer
+                ><DataPagination :meta="participants" unit="participant"
+            /></template>
+        </ListCard>
     </div>
 </template>

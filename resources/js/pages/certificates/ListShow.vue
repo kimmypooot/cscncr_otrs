@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
+import { Eye } from '@lucide/vue';
+import ListCard from '@/components/ListCard.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import CertificateActions from '@/components/CertificateActions.vue';
 import InputError from '@/components/InputError.vue';
-import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Table,
@@ -65,81 +67,84 @@ function tick(id: number, on: boolean | 'indeterminate') {
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            :title="`${batch.training}`"
-            :text="`${batch.label}, ${batch.dates}, issued from a list by ${batch.issuedBy}, ${batch.issuedOn}`"
+            :title="batch.training"
+            :text="`${batch.dates}. ${certificates.length} certificates (${batch.label}) issued from a list by ${batch.issuedBy}, ${batch.issuedOn}.`"
+            :back="{ title: 'Certificates from a list', href: index().url }"
         />
 
-        <CertificateActions
-            :selected-ids="selectedIds"
-            can-issue
-            from-list
-            :whole-list="allSelected"
-            :modes="modes"
-            :hour-types="hourTypes"
-            @done="selectedIds = []"
-        />
-        <InputError :message="page.props.errors.ids" />
-
-        <Card class="overflow-hidden py-0">
-            <CardContent class="p-0">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead class="w-10">
-                                <Checkbox
-                                    :model-value="allSelected"
-                                    aria-label="Select every certificate"
-                                    @update:model-value="
-                                        (v) =>
-                                            (selectedIds =
-                                                v === true
-                                                    ? certificates.map(
-                                                          (c) => c.id,
-                                                      )
-                                                    : [])
-                                    "
-                                />
-                            </TableHead>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Position</TableHead>
-                            <TableHead>Agency</TableHead>
-                            <TableHead>Certificate</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="c in certificates" :key="c.id">
-                            <TableCell>
-                                <Checkbox
-                                    :model-value="selectedIds.includes(c.id)"
-                                    :aria-label="'Select ' + c.name"
-                                    @update:model-value="(v) => tick(c.id, v)"
-                                />
-                            </TableCell>
-                            <TableCell class="font-medium">{{
-                                c.name
-                            }}</TableCell>
-                            <TableCell class="text-muted-foreground">{{
-                                c.position ?? '—'
-                            }}</TableCell>
-                            <TableCell class="text-muted-foreground">{{
-                                c.agency ?? '—'
-                            }}</TableCell>
-                            <TableCell>
+        <ListCard>
+            <template #tools>
+                <CertificateActions
+                    :selected-ids="selectedIds"
+                    can-issue
+                    from-list
+                    :whole-list="allSelected"
+                    :modes="modes"
+                    :hour-types="hourTypes"
+                    @done="selectedIds = []"
+                />
+                <InputError :message="page.props.errors.ids" />
+            </template>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead class="w-10">
+                            <Checkbox
+                                :model-value="allSelected"
+                                aria-label="Select every certificate"
+                                @update:model-value="
+                                    (v) =>
+                                        (selectedIds =
+                                            v === true
+                                                ? certificates.map((c) => c.id)
+                                                : [])
+                                "
+                            />
+                        </TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead class="max-lg:hidden">Position</TableHead>
+                        <TableHead class="max-lg:hidden">Agency</TableHead>
+                        <TableHead class="text-right">Certificate</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow v-for="c in certificates" :key="c.id">
+                        <TableCell>
+                            <Checkbox
+                                :model-value="selectedIds.includes(c.id)"
+                                :aria-label="'Select ' + c.name"
+                                @update:model-value="(v) => tick(c.id, v)"
+                            />
+                        </TableCell>
+                        <TableCell>
+                            <b class="font-semibold">{{ c.name }}</b>
+                            <span class="block text-sm text-muted-foreground">{{
+                                c.number ?? 'No number'
+                            }}</span>
+                        </TableCell>
+                        <TableCell class="max-lg:hidden">{{
+                            c.position ?? '—'
+                        }}</TableCell>
+                        <TableCell class="max-lg:hidden">{{
+                            c.agency ?? '—'
+                        }}</TableCell>
+                        <TableCell class="text-right">
+                            <Button variant="outline" size="sm" as-child>
                                 <a
                                     :href="file(c.id).url"
                                     target="_blank"
                                     rel="noopener"
-                                    class="text-primary underline-offset-4 hover:underline"
-                                    >{{ c.number ?? 'Open'
-                                    }}<span class="sr-only">
-                                        for {{ c.name }}</span
-                                    ></a
+                                    :aria-label="
+                                        'View the certificate of ' + c.name
+                                    "
+                                    ><Eye aria-hidden="true" />View</a
                                 >
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            <template #footer>{{ certificates.length }} certificates</template>
+        </ListCard>
     </div>
 </template>

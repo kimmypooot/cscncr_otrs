@@ -102,14 +102,17 @@ const submit = () => {
             :text="
                 isEdit
                     ? 'Document type and date are locked. Together they decide the numbering series.'
-                    : 'Saving makes a QR code and a verification link. Copy the link then: it is shown only once.'
+                    : 'The number and QR code are made for you when you save. Copy the verification link then: it is shown only once.'
             "
-            :back="{ title: 'Back to documents', href: documents.index().url }"
+            :back="{ title: 'Documents', href: documents.index().url }"
         />
 
-        <Card class="max-w-4xl">
+        <Card class="max-w-3xl">
             <CardContent>
-                <form class="flex flex-col gap-5" @submit.prevent="submit">
+                <form
+                    class="grid items-start gap-5 sm:grid-cols-2"
+                    @submit.prevent="submit"
+                >
                     <div class="grid gap-2">
                         <Label for="document_type">
                             Document Type
@@ -140,123 +143,73 @@ const submit = () => {
                         </p>
                     </div>
 
-                    <div class="grid items-start gap-2 sm:grid-cols-2">
-                        <div class="grid gap-2">
-                            <Label for="date_issued">
-                                Date
-                                <Lock
-                                    v-if="isEdit"
-                                    class="ml-1 inline size-3 text-muted-foreground"
-                                />
-                            </Label>
-                            <div class="flex gap-2">
-                                <Input
-                                    id="date_issued"
-                                    v-model="form.date_issued"
-                                    type="date"
-                                    :disabled="isEdit"
-                                />
-                                <Button
-                                    v-if="!isEdit"
-                                    type="button"
-                                    variant="outline"
-                                    @click="setToday"
-                                >
-                                    Today
-                                </Button>
-                            </div>
-                            <p
-                                v-if="form.errors.date_issued"
-                                class="text-sm text-destructive"
-                            >
-                                {{ form.errors.date_issued }}
-                            </p>
-                        </div>
-
-                        <div class="grid gap-2">
-                            <Label for="sequence_no">Sequence No.</Label>
-                            <Input
-                                id="sequence_no"
-                                v-model="form.sequence_no"
-                                type="number"
-                                min="1"
-                                :placeholder="
-                                    suggestedSequence
-                                        ? `Next is ${suggestedSequence}`
-                                        : 'Sequence No.'
-                                "
+                    <div class="grid gap-2">
+                        <Label for="date_issued">
+                            Date
+                            <Lock
+                                v-if="isEdit"
+                                class="ml-1 inline size-3 text-muted-foreground"
                             />
-                            <p class="text-sm text-muted-foreground">
-                                <template v-if="isEdit">
-                                    Changing this is recorded separately in the
-                                    audit trail.
-                                </template>
-                                <template v-else>
-                                    Leave blank to assign the next number
-                                    automatically.
-                                </template>
-                            </p>
-                            <p
-                                v-if="form.errors.sequence_no"
-                                class="text-sm text-destructive"
+                        </Label>
+                        <div class="flex gap-2">
+                            <Input
+                                id="date_issued"
+                                v-model="form.date_issued"
+                                type="date"
+                                :disabled="isEdit"
+                            />
+                            <Button
+                                v-if="!isEdit"
+                                type="button"
+                                variant="outline"
+                                @click="setToday"
                             >
-                                {{ form.errors.sequence_no }}
-                            </p>
+                                Today
+                            </Button>
                         </div>
-                    </div>
-
-                    <div class="grid gap-2">
-                        <Label for="to_for">To / For</Label>
-                        <Input
-                            id="to_for"
-                            v-model="form.to_for"
-                            maxlength="255"
-                        />
                         <p
-                            v-if="form.errors.to_for"
+                            v-if="form.errors.date_issued"
                             class="text-sm text-destructive"
                         >
-                            {{ form.errors.to_for }}
+                            {{ form.errors.date_issued }}
                         </p>
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="subject">Subject</Label>
+                        <Label for="sequence_no">Sequence No.</Label>
                         <Input
-                            id="subject"
-                            v-model="form.subject"
-                            maxlength="255"
-                        />
-                        <p
-                            v-if="form.errors.subject"
-                            class="text-sm text-destructive"
-                        >
-                            {{ form.errors.subject }}
-                        </p>
-                    </div>
-
-                    <div class="grid gap-2">
-                        <Label for="remarks">Remarks (internal only)</Label>
-                        <Textarea
-                            id="remarks"
-                            v-model="form.remarks"
-                            rows="3"
+                            id="sequence_no"
+                            v-model="form.sequence_no"
+                            type="number"
+                            min="1"
+                            :placeholder="
+                                suggestedSequence
+                                    ? `Next is ${suggestedSequence}`
+                                    : 'Sequence No.'
+                            "
                         />
                         <p class="text-sm text-muted-foreground">
-                            Never shown on the public verification page.
+                            <template v-if="isEdit">
+                                Changing this is recorded separately in the
+                                audit trail.
+                            </template>
+                            <template v-else>
+                                Leave blank to assign the next number
+                                automatically.
+                            </template>
                         </p>
                         <p
-                            v-if="form.errors.remarks"
+                            v-if="form.errors.sequence_no"
                             class="text-sm text-destructive"
                         >
-                            {{ form.errors.remarks }}
+                            {{ form.errors.sequence_no }}
                         </p>
                     </div>
 
                     <div v-if="!isEdit" class="grid gap-2">
                         <Label for="status">Save as</Label>
                         <Select v-model="form.status">
-                            <SelectTrigger id="status" class="sm:w-60">
+                            <SelectTrigger id="status">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -275,17 +228,73 @@ const submit = () => {
                         </p>
                     </div>
 
-                    <Alert v-if="form.errors.status" variant="destructive">
+                    <div class="grid gap-2 sm:col-span-2">
+                        <Label for="to_for">To / For</Label>
+                        <Input
+                            id="to_for"
+                            v-model="form.to_for"
+                            maxlength="255"
+                        />
+                        <p
+                            v-if="form.errors.to_for"
+                            class="text-sm text-destructive"
+                        >
+                            {{ form.errors.to_for }}
+                        </p>
+                    </div>
+
+                    <div class="grid gap-2 sm:col-span-2">
+                        <Label for="subject">Subject</Label>
+                        <Input
+                            id="subject"
+                            v-model="form.subject"
+                            maxlength="255"
+                        />
+                        <p
+                            v-if="form.errors.subject"
+                            class="text-sm text-destructive"
+                        >
+                            {{ form.errors.subject }}
+                        </p>
+                    </div>
+
+                    <div class="grid gap-2 sm:col-span-2">
+                        <Label for="remarks">Remarks (internal only)</Label>
+                        <Textarea
+                            id="remarks"
+                            v-model="form.remarks"
+                            rows="3"
+                        />
+                        <p class="text-sm text-muted-foreground">
+                            Never shown on the public verification page.
+                        </p>
+                        <p
+                            v-if="form.errors.remarks"
+                            class="text-sm text-destructive"
+                        >
+                            {{ form.errors.remarks }}
+                        </p>
+                    </div>
+
+                    <Alert
+                        v-if="form.errors.status"
+                        variant="destructive"
+                        class="sm:col-span-2"
+                    >
                         <AlertDescription>{{
                             form.errors.status
                         }}</AlertDescription>
                     </Alert>
 
-                    <div class="flex gap-2">
-                        <Button type="submit" :disabled="form.processing">
-                            {{ isEdit ? 'Save Changes' : 'Save Document' }}
+                    <div class="flex gap-3 sm:col-span-2">
+                        <Button
+                            type="submit"
+                            size="lg"
+                            :disabled="form.processing"
+                        >
+                            {{ isEdit ? 'Save changes' : 'Save document' }}
                         </Button>
-                        <Button variant="outline" as-child>
+                        <Button variant="outline" size="lg" as-child>
                             <Link
                                 :href="
                                     isEdit

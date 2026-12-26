@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck } from '@lucide/vue';
+import Notice from '@/components/Notice.vue';
 import PageBanner from '@/components/public/PageBanner.vue';
 import VerifyResult from '@/components/public/VerifyResult.vue';
+import { Button } from '@/components/ui/button';
+import { about } from '@/routes/verification';
 
 /** Public: anyone who scans the QR code sees this, and only what the server sent. */
 const props = defineProps<{
@@ -24,8 +27,10 @@ const fields = computed(() => [
     { label: 'Training', value: props.certificate.training },
     { label: 'Training dates', value: props.certificate.dates },
     {
-        label: 'Recorded in OTRS on (may be later than the date printed)',
-        value: props.certificate.issued_on,
+        label: 'Recorded in OTRS on',
+        value:
+            props.certificate.issued_on +
+            ' (may be later than the date printed)',
     },
 ]);
 </script>
@@ -33,17 +38,26 @@ const fields = computed(() => [
 <template>
     <Head title="Certificate Verification" />
 
-    <PageBanner title="Verify a certificate" />
+    <PageBanner title="Certificate verification">
+        Compare these details with the certificate you have.
+    </PageBanner>
     <VerifyResult
         :icon="BadgeCheck"
         tone="good"
-        title="This certificate is authentic"
-        text="Please check that these details match the certificate in front of you."
+        title="This certificate is genuine"
+        text="It was issued by CSC NCR."
         :fields="fields"
     >
-        <p>
+        <Notice tone="warning">
             If any detail does not match what is printed, do not accept it.
-            Contact the Human Resource Division.
-        </p>
+            Please contact the Human Resource Division (HRD).
+        </Notice>
+        <Button
+            size="lg"
+            variant="outline"
+            class="mt-3 text-foreground"
+            as-child
+            ><Link :href="about()">Verify another</Link></Button
+        >
     </VerifyResult>
 </template>

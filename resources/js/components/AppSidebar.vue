@@ -23,6 +23,7 @@ import {
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import StaffSearch from '@/components/StaffSearch.vue';
 import SunRays from '@/components/SunRays.vue';
 import {
     Sidebar,
@@ -32,6 +33,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { activityLog, dashboard } from '@/routes';
 import { index as documentsIndex } from '@/routes/documents';
@@ -225,14 +227,23 @@ const navGroups = computed(() =>
         />
         <SidebarHeader>
             <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
+                <SidebarMenuItem
+                    class="flex items-center group-data-[collapsible=icon]:flex-col"
+                >
+                    <SidebarMenuButton size="lg" class="pr-0" as-child>
                         <Link :href="dashboard()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>
+                    <SidebarTrigger
+                        class="shrink-0 text-white/80 hover:bg-white/10 hover:text-white max-md:hidden"
+                    />
                 </SidebarMenuItem>
             </SidebarMenu>
+            <!-- Phones have it in the top bar. -->
+            <StaffSearch
+                class="mx-1 mt-1 group-data-[collapsible=icon]:hidden max-md:hidden"
+            />
         </SidebarHeader>
 
         <SidebarContent>

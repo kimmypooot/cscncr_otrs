@@ -52,6 +52,19 @@ class CertificateTest extends TestCase
         return app(CertificateService::class)->issueFor($participant, $type, 'Zoom', 24, 'Technical', $this->hrdAdmin());
     }
 
+    public function test_the_list_can_be_searched_by_name(): void
+    {
+        $training = $this->training();
+        $this->participant(['lname' => 'Abad']);
+        $this->participant(['lname' => 'Bello']);
+
+        $this->actingAs($this->hrdAdmin())->get(route('certificates.index', [$training, 'q' => 'bello']))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.q', 'bello')
+                ->has('participants.data', 1)
+                ->where('participants.data.0.name', 'BELLO, Juan D'));
+    }
+
     public function test_the_list_shows_completed_participants_with_payment_and_certificates(): void
     {
         $training = $this->training();

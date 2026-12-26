@@ -19,7 +19,7 @@ const TONES = {
 </script>
 
 <template>
-    <div class="page-width py-10">
+    <div class="relative page-width -mt-14 pb-20">
         <div class="max-w-3xl overflow-hidden rounded-2xl border bg-card">
             <div class="flex items-center gap-4 p-6" :class="TONES[tone]">
                 <component
@@ -29,7 +29,9 @@ const TONES = {
                     aria-hidden="true"
                 />
                 <div>
-                    <h2 class="text-xl font-semibold">{{ title }}</h2>
+                    <h2 class="text-[1.375rem] leading-tight font-semibold">
+                        {{ title }}
+                    </h2>
                     <p>{{ text }}</p>
                 </div>
             </div>

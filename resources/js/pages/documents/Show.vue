@@ -36,16 +36,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Paperclip } from '@lucide/vue';
+import { Archive, Ban, Download, Paperclip, Pencil } from '@lucide/vue';
 
 interface AuditEntry {
     id: number;
@@ -149,6 +140,12 @@ defineOptions({
 const formatDateTime = (value: string | null) =>
     value ? new Date(value).toLocaleString() : '—';
 
+/** SEQUENCE_CHANGED → "Sequence changed" */
+const actionLabel = (action: string) =>
+    action === 'VERIFY_SUCCESS'
+        ? 'Verified'
+        : action.charAt(0) + action.slice(1).toLowerCase().replaceAll('_', ' ');
+
 const formatBytes = (bytes: unknown) => {
     const size = Number(bytes);
     if (!size) return '—';
@@ -189,12 +186,14 @@ const details = [
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            :title="String(document.subject ?? 'Document')"
-            :text="String(document.series_label ?? document.document_type)"
-            :back="{ title: 'Back to documents', href: documents.index().url }"
+            :title="String(document.series_label ?? document.document_type)"
+            :text="String(document.subject ?? '')"
+            :back="{ title: 'Documents', href: documents.index().url }"
         >
             <Button variant="outline" as-child>
-                <Link :href="documents.edit(document.id)">Edit</Link>
+                <Link :href="documents.edit(document.id)"
+                    ><Pencil aria-hidden="true" />Edit</Link
+                >
             </Button>
             <Button v-if="can.activate" @click="act('activate')"
                 >Activate</Button
@@ -204,7 +203,7 @@ const details = [
                 variant="outline"
                 @click="act('archive')"
             >
-                Archive
+                <Archive aria-hidden="true" />Archive
             </Button>
             <Button
                 v-if="can.restore"
@@ -215,10 +214,10 @@ const details = [
             </Button>
             <Button
                 v-if="can.revoke"
-                variant="destructive"
+                variant="outline"
                 @click="revokeOpen = true"
             >
-                Revoke
+                <Ban aria-hidden="true" />Revoke
             </Button>
 
             <AlertDialog v-if="can.destroy">
@@ -304,104 +303,157 @@ const details = [
             </DialogContent>
         </Dialog>
 
-        <div class="grid gap-4 lg:grid-cols-3">
-            <Card class="lg:col-span-2">
-                <CardHeader>
-                    <CardTitle class="flex flex-wrap items-center gap-2">
-                        Details
-                        <Badge
-                            :variant="statusVariant(document.effective_status)"
-                            >{{ document.effective_status }}</Badge
-                        >
-                        <Badge v-if="document.is_external" variant="outline"
-                            >External submission</Badge
-                        >
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <div v-for="field in details" :key="field.key">
-                            <dt class="text-sm text-muted-foreground">
-                                {{ field.label }}
-                            </dt>
-                            <dd
-                                :class="[
-                                    'font-medium wrap-anywhere',
-                                    field.mono ? 'font-mono' : '',
-                                ]"
-                            >
-                                {{ document[field.key] ?? '—' }}
-                            </dd>
-                        </div>
-                    </dl>
-
-                    <template v-if="document.remarks">
-                        <Separator class="my-4" />
-                        <dt class="text-sm text-muted-foreground">Remarks</dt>
-                        <dd class="text-sm whitespace-pre-line">
-                            {{ document.remarks }}
-                        </dd>
-                    </template>
-
-                    <template v-if="document.revoke_reason">
-                        <Separator class="my-4" />
-                        <dt class="text-sm text-muted-foreground">
-                            Revocation reason
-                        </dt>
-                        <dd class="text-sm">{{ document.revoke_reason }}</dd>
-                    </template>
-
-                    <template v-if="document.has_file">
-                        <Separator class="my-4" />
-                        <div class="flex items-center gap-2 text-sm">
-                            <Paperclip class="size-4 text-muted-foreground" />
-                            <span>{{ document.file_original_name }}</span>
-                            <span class="text-muted-foreground"
-                                >({{ formatBytes(document.file_size) }})</span
-                            >
-                            <Button variant="outline" size="sm" as-child>
-                                <a
-                                    :href="documents.file(document.id).url"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >Open file</a
-                                >
-                            </Button>
-                        </div>
-                    </template>
-                </CardContent>
-            </Card>
-
-            <div class="flex flex-col gap-4">
+        <div class="grid items-start gap-6 xl:grid-cols-[1fr_320px]">
+            <div class="grid gap-6">
                 <Card>
                     <CardHeader>
-                        <CardDescription>Public verifications</CardDescription>
-                        <CardTitle class="text-3xl tabular-nums">
-                            {{ verificationStats.total_verifications }}
+                        <CardTitle class="flex flex-wrap items-center gap-2">
+                            Details
+                            <Badge
+                                :variant="
+                                    statusVariant(document.effective_status)
+                                "
+                                class="capitalize"
+                                >{{
+                                    String(
+                                        document.effective_status,
+                                    ).toLowerCase()
+                                }}</Badge
+                            >
+                            <Badge v-if="document.is_external" variant="outline"
+                                >External submission</Badge
+                            >
                         </CardTitle>
                     </CardHeader>
-                    <CardContent class="text-sm text-muted-foreground">
-                        Last verified
-                        {{ formatDateTime(verificationStats.last_verified_at) }}
+                    <CardContent>
+                        <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                            <div v-for="field in details" :key="field.key">
+                                <dt class="text-sm text-muted-foreground">
+                                    {{ field.label }}
+                                </dt>
+                                <dd
+                                    :class="[
+                                        'font-medium wrap-anywhere',
+                                        field.mono ? 'font-mono' : '',
+                                    ]"
+                                >
+                                    {{ document[field.key] ?? '—' }}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <template v-if="document.remarks">
+                            <Separator class="my-4" />
+                            <dt class="text-sm text-muted-foreground">
+                                Remarks
+                            </dt>
+                            <dd class="text-sm whitespace-pre-line">
+                                {{ document.remarks }}
+                            </dd>
+                        </template>
+
+                        <template v-if="document.revoke_reason">
+                            <Separator class="my-4" />
+                            <dt class="text-sm text-muted-foreground">
+                                Revocation reason
+                            </dt>
+                            <dd class="text-sm">
+                                {{ document.revoke_reason }}
+                            </dd>
+                        </template>
+
+                        <template v-if="document.has_file">
+                            <Separator class="my-4" />
+                            <div class="flex items-center gap-2 text-sm">
+                                <Paperclip
+                                    class="size-4 text-muted-foreground"
+                                />
+                                <span>{{ document.file_original_name }}</span>
+                                <span class="text-muted-foreground"
+                                    >({{
+                                        formatBytes(document.file_size)
+                                    }})</span
+                                >
+                                <Button variant="outline" size="sm" as-child>
+                                    <a
+                                        :href="documents.file(document.id).url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        >Open file</a
+                                    >
+                                </Button>
+                            </div>
+                        </template>
                     </CardContent>
                 </Card>
 
+                <Card>
+                    <CardHeader>
+                        <CardTitle>History</CardTitle>
+                        <CardDescription
+                            >Everything done to this document, and every time
+                            someone checked it. Entries cannot be
+                            changed.</CardDescription
+                        >
+                    </CardHeader>
+                    <CardContent>
+                        <p
+                            v-if="!auditLog.length"
+                            class="text-muted-foreground"
+                        >
+                            Nothing recorded yet.
+                        </p>
+                        <ol v-else class="space-y-4 border-l-2 pl-5">
+                            <li v-for="entry in auditLog" :key="entry.id">
+                                <b class="font-semibold">{{
+                                    actionLabel(entry.action)
+                                }}</b>
+                                <span
+                                    v-if="entry.detail"
+                                    class="block wrap-anywhere"
+                                    >{{ entry.detail }}</span
+                                >
+                                <span
+                                    class="block text-sm text-muted-foreground"
+                                >
+                                    {{ formatDateTime(entry.created_at) }},
+                                    {{ entry.actor ?? 'public'
+                                    }}{{
+                                        entry.ip_address
+                                            ? ', IP ' + entry.ip_address
+                                            : ''
+                                    }}
+                                </span>
+                            </li>
+                        </ol>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div class="grid gap-6">
                 <Card v-if="document.qr_url">
                     <CardHeader>
-                        <CardTitle class="text-base">Verification QR</CardTitle>
+                        <CardTitle class="text-base"
+                            >Verification QR code</CardTitle
+                        ><CardDescription
+                            >Print this on the document.</CardDescription
+                        >
                     </CardHeader>
                     <CardContent>
                         <img
                             :src="String(document.qr_url)"
                             alt="Document verification QR code"
-                            class="mx-auto w-48 rounded bg-white p-2"
+                            class="w-full rounded-xl bg-white p-4 ring-1 ring-border"
                         />
+                        <Button class="mt-4 w-full" as-child>
+                            <a :href="String(document.qr_url)" download
+                                ><Download aria-hidden="true" />Download QR
+                                code</a
+                            >
+                        </Button>
                         <AlertDialog>
                             <AlertDialogTrigger as-child>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    class="mt-4 w-full"
+                                <Button variant="outline" class="mt-2 w-full"
                                     >Replace QR code</Button
                                 >
                             </AlertDialogTrigger>
@@ -429,63 +481,19 @@ const details = [
                         </AlertDialog>
                     </CardContent>
                 </Card>
+                <Card>
+                    <CardHeader>
+                        <CardDescription>Public verifications</CardDescription>
+                        <CardTitle class="text-3xl tabular-nums">
+                            {{ verificationStats.total_verifications }}
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent class="text-sm text-muted-foreground">
+                        Last verified
+                        {{ formatDateTime(verificationStats.last_verified_at) }}
+                    </CardContent>
+                </Card>
             </div>
         </div>
-
-        <Card>
-            <CardHeader>
-                <CardTitle>Audit trail</CardTitle>
-                <CardDescription>
-                    Everything done to this document, and every time someone
-                    checked it. Entries cannot be changed.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div class="overflow-x-auto rounded-md border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>When</TableHead>
-                                <TableHead>Action</TableHead>
-                                <TableHead>Actor</TableHead>
-                                <TableHead>Detail</TableHead>
-                                <TableHead>IP</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableEmpty
-                                v-if="auditLog.length === 0"
-                                :colspan="5"
-                            >
-                                No audit entries.
-                            </TableEmpty>
-                            <TableRow v-for="entry in auditLog" :key="entry.id">
-                                <TableCell
-                                    class="whitespace-nowrap text-muted-foreground"
-                                >
-                                    {{ formatDateTime(entry.created_at) }}
-                                </TableCell>
-                                <TableCell class="font-mono text-xs">{{
-                                    entry.action
-                                }}</TableCell>
-                                <TableCell>{{
-                                    entry.actor ?? 'public'
-                                }}</TableCell>
-                                <TableCell
-                                    class="max-w-sm text-muted-foreground"
-                                >
-                                    {{ entry.detail ?? '—' }}
-                                </TableCell>
-                                <TableCell
-                                    class="font-mono text-xs text-muted-foreground"
-                                >
-                                    {{ entry.ip_address ?? '—' }}
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                </div>
-            </CardContent>
-        </Card>
     </div>
 </template>

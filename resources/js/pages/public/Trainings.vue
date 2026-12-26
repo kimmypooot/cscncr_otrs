@@ -8,10 +8,12 @@ defineProps<{ register: RegisterEntry[] }>();
 </script>
 
 <template>
-    <Head title="CSC NCR Offered Trainings" />
+    <Head title="Training schedule" />
 
-    <PageBanner title="CSC NCR Offered Trainings">
-        Open for registration, soonest first.
+    <PageBanner title="Training schedule">
+        Choose a training to see its details and register.
     </PageBanner>
-    <div class="page-width py-10"><Schedule :entries="register" /></div>
+    <div class="relative page-width -mt-14 pb-20">
+        <Schedule :entries="register" />
+    </div>
 </template>

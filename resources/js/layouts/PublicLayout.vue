@@ -129,8 +129,15 @@ const footLink = 'py-1 hover:text-white hover:underline';
         <footer class="bg-deep py-10 text-white/85">
             <div class="page-width">
                 <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
-                    <p class="font-semibold text-white">
-                        Civil Service Commission National Capital Region
+                    <p class="flex items-center gap-3 font-semibold text-white">
+                        <img
+                            :src="sealUrl"
+                            alt=""
+                            class="size-9 rounded-full bg-white p-0.5"
+                            width="36"
+                            height="36"
+                        />
+                        Civil Service Commission NCR
                     </p>
                     <div class="flex flex-wrap gap-x-7 gap-y-2 md:ml-auto">
                         <Link :href="home().url + '#about'" :class="footLink"

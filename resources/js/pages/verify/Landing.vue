@@ -10,7 +10,7 @@ import PageBanner from '@/components/public/PageBanner.vue';
     <PageBanner title="Verify a document">
         Check that a certificate or document really came from CSC NCR.
     </PageBanner>
-    <div class="page-width py-10">
+    <div class="relative page-width -mt-14 pb-20">
         <div
             class="grid max-w-4xl gap-8 rounded-2xl border bg-card p-5 sm:grid-cols-[180px_1fr] sm:p-7"
         >
