@@ -4,7 +4,20 @@ export interface Registration {
     name: string;
     training: string;
     dates: string | null;
+    /** ISO dates. */
+    starts: string | null;
+    ends: string | null;
     upcoming: boolean;
+    /** Decided by App\Support\RegistrationState. */
+    state:
+        | 'cancelled'
+        | 'not_qualified'
+        | 'completed'
+        | 'ready'
+        | 'ended'
+        | 'checking'
+        | 'pay'
+        | 'contact';
     mode: string | null;
     venue: string | null;
     fee: string | null;

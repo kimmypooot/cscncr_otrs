@@ -17,6 +17,7 @@ use App\Services\ParticipantService;
 use App\Services\QrCodeService;
 use App\Services\RegistrationService;
 use App\Services\SecureStorage;
+use App\Support\RegistrationState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -510,13 +511,18 @@ class MyTrainingsController extends Controller
     {
         $training = $this->participants->trainingOf($p);
         $inPerson = $this->attendance->applies($p, $training);
+        $upcoming = ($p->training_end_date?->toDateString() ?? '') >= now('Asia/Manila')->toDateString();
+        $canUpload = $this->canUpload($p);
 
         return [
             'id'             => $p->id,
             'name'           => $p->fullName(),
             'training'       => $p->training,
             'dates'          => $p->date_training,
-            'upcoming'       => ($p->training_end_date?->toDateString() ?? '') >= now('Asia/Manila')->toDateString(),
+            'starts'         => $p->training_start_date?->toDateString(),
+            'ends'           => $p->training_end_date?->toDateString(),
+            'upcoming'       => $upcoming,
+            'state'          => RegistrationState::of($p, $this->certificates->isFree($training), $upcoming, $canUpload),
             'mode'           => $training?->mode,
             'venue'          => $training?->location,
             'fee'            => $training?->feeLabel(),
@@ -525,7 +531,7 @@ class MyTrainingsController extends Controller
             'ordate'         => $p->ordate,
             'statusTraining' => $p->status_training,
             'hasProof'       => (string) $p->proof_file !== '',
-            'canUpload'      => $this->canUpload($p),
+            'canUpload'      => $canUpload,
             'hasCertificate' => SecureStorage::resolveCertificatePath($p->cert_file) !== null,
             'certificates'   => $p->certificates->map->summary()->all(),
             'earlierCertificate' => $this->certificates->hasEarlier($p),

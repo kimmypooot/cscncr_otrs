@@ -80,7 +80,7 @@ class CertificateService
         return $type->provesCompletion() && ! $participant->hasPaid() && ! $this->isFree($training);
     }
 
-    private function isFree(?Training $training): bool
+    public function isFree(?Training $training): bool
     {
         return $training?->feeLabel() === 'Free';
     }
