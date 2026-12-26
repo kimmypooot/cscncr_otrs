@@ -120,6 +120,7 @@ function mark(entry: Entry, present: boolean) {
                     <Button
                         v-if="today(entry)?.time"
                         variant="outline"
+                        class="h-auto min-h-11 whitespace-normal"
                         :disabled="form.processing"
                         @click="mark(entry, false)"
                     >

@@ -114,7 +114,9 @@ class ParticipantHomeTest extends TestCase
 
         $this->get(route('my-trainings.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('registrations.0.starts', null)
-            ->where('registrations.0.ends', null));
+            ->where('registrations.0.ends', null)
+            // Nobody can say it is over.
+            ->where('registrations.0.upcoming', true));
     }
 
     /** On a shared computer, Back after Log out must not bring the last person's pages back. */

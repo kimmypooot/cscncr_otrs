@@ -22,7 +22,9 @@ export function sentence(r: Registration): string {
         case 'checking':
             return "We are checking your receipt. You don't need to do anything.";
         case 'pay':
-            return 'Your slot is reserved. Pay and upload your receipt to confirm it.';
+            return r.upcoming
+                ? 'Your slot is reserved. Pay and upload your receipt to confirm it.'
+                : 'This training is over, but its fee is not yet paid. Pay and upload your receipt.';
         case 'contact':
             return 'Receipts are no longer accepted here for this training. Please contact HRD.';
     }

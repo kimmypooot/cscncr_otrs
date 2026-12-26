@@ -12,6 +12,7 @@ defineProps<{
         dates: string;
         email: string;
         emailed: boolean;
+        free: boolean;
     } | null;
 }>();
 </script>
@@ -36,13 +37,19 @@ defineProps<{
 
             <section class="mt-6 rounded-2xl border bg-card p-6">
                 <h2 class="text-lg font-semibold">
-                    Your slot is reserved. Pay to confirm it.
+                    {{
+                        registration.free
+                            ? 'This training is free. Your slot is confirmed.'
+                            : 'Your slot is reserved. Pay to confirm it.'
+                    }}
                 </h2>
-                <BankDetails class="mt-5" />
+                <BankDetails v-if="!registration.free" class="mt-5" />
                 <p class="mt-5">
-                    Keep your receipt, then upload it on My Trainings. These
-                    payment details stay there until you have paid. Disregard
-                    them if this training is free of charge.
+                    {{
+                        registration.free
+                            ? 'There is nothing to pay. My Trainings shows how to join and, later, your certificate.'
+                            : 'Keep your receipt, then upload it on My Trainings. These payment details stay there until you have paid.'
+                    }}
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
                     <Button size="lg" as-child
@@ -66,8 +73,8 @@ defineProps<{
             </p>
             <p v-else class="mt-5 text-late">
                 Your registration is recorded, but the confirmation email could
-                not be sent. The payment details above are complete — keep a
-                copy. There is no need to register again.
+                not be sent. There is no need to register again: everything you
+                need is on this page and on My Trainings.
             </p>
         </template>
 

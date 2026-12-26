@@ -58,6 +58,19 @@ class RegistrationStateTest extends TestCase
         $this->assertNull(RegistrationState::next($rows->take(1)));
     }
 
+    /** Pay, then contact, then ready, then checking. An old registration never asks for anything but payment. */
+    public function test_the_next_step_follows_the_agreed_order(): void
+    {
+        $row = fn (int $id, string $state, bool $upcoming = true) => ['id' => $id, 'state' => $state, 'starts' => '2027-01-0' . $id, 'upcoming' => $upcoming];
+        $rows = collect([$row(1, 'checking'), $row(2, 'ready'), $row(3, 'contact'), $row(4, 'pay')]);
+
+        $this->assertSame(4, RegistrationState::next($rows));
+        $this->assertSame(3, RegistrationState::next($rows->take(3)));
+        $this->assertSame(2, RegistrationState::next($rows->take(2)));
+        $this->assertSame(1, RegistrationState::next($rows->take(1)));
+        $this->assertNull(RegistrationState::next(collect([$row(1, 'contact', false), $row(2, 'checking', false), $row(3, 'ended', false)])));
+    }
+
     public function test_a_registration_whose_training_was_renamed_still_shows(): void
     {
         $this->createTrainingsTable();

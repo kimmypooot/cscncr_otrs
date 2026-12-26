@@ -136,8 +136,8 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         v-if="isRegistered(entry)"
                         class="flex items-center gap-2 font-semibold text-success-foreground dark:text-ok"
                     >
-                        <Check class="size-5" aria-hidden="true" />You're
-                        registered
+                        <Check class="size-5" aria-hidden="true" />On My
+                        Trainings
                     </p>
                     <p
                         v-else-if="isFull(entry) || entry.registration_closed"
@@ -200,7 +200,7 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                                 {{ label }}
                             </dt>
                             <dd class="font-semibold wrap-anywhere">
-                                {{ value ?? '—' }}
+                                {{ value || '—' }}
                             </dd>
                         </div>
                     </dl>

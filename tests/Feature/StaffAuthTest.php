@@ -139,6 +139,14 @@ class StaffAuthTest extends TestCase
         $this->assertGuest();
     }
 
+    /** On a shared computer, Back after Log out must not show participants again. */
+    public function test_signing_out_makes_earlier_pages_unreadable(): void
+    {
+        $this->actingAs($this->makeStaff())->post('/logout')->assertRedirect('/');
+
+        $this->assertTrue($this->get('/')->inertiaPage()['clearHistory'] ?? false);
+    }
+
     // =====================================================================
     // THE TABLE MUST NEVER BE WRITTEN TO
     // =====================================================================

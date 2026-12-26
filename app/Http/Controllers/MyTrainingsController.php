@@ -519,7 +519,8 @@ class MyTrainingsController extends Controller
     {
         $training = $this->participants->trainingOf($p);
         $inPerson = $this->attendance->applies($p, $training);
-        $upcoming = ($p->training_end_date?->toDateString() ?? '') >= now('Asia/Manila')->toDateString();
+        // With no date on file, nobody can say it is over.
+        $upcoming = ($p->training_end_date?->toDateString() ?? '9999') >= now('Asia/Manila')->toDateString();
         $canUpload = $this->canUpload($p);
 
         return [

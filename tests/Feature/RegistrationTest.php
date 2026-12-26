@@ -141,6 +141,14 @@ class RegistrationTest extends TestCase
         $this->assertSame(4, $training->fresh()->slots);
     }
 
+    /** A free training must not be told to pay. */
+    public function test_the_confirmation_knows_a_free_training(): void
+    {
+        $training = $this->makeTraining(['fee' => '0']);
+
+        $this->post("/trainings/{$training->id}/register", $this->validPayload())->assertSessionHas('registration.free', true);
+    }
+
     public function test_the_registration_time_is_manila_time(): void
     {
         $training = $this->makeTraining(['start_date' => '2027-03-01', 'end_date' => '2027-03-03', 'deadline' => '2027-02-20']);

@@ -38,7 +38,7 @@ const HEADINGS = {
     ],
     register: [
         'Create your account',
-        'Step 1 of 3. We will email you a code to confirm the address is yours.',
+        'We will email you a code to confirm the address is yours.',
     ],
     forgot: [
         'Set or reset your password',
@@ -52,7 +52,8 @@ watchEffect(() => {
         title,
         description:
             props.sentTo && props.mode !== 'login'
-                ? 'Step 2 of 3. Enter the code from your email.'
+                ? (props.mode === 'forgot' ? 'Step 2 of 3. ' : '') +
+                  'Enter the code from your email.'
                 : description,
         participant: true,
     });

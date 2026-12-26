@@ -27,7 +27,7 @@ import { hasQr, type Registration } from '@/types/participant';
 
 const props = defineProps<{
     registrations: Registration[];
-    /** The one to pay for first. */
+    /** The one to lead with; the server decides. */
     next: number | null;
     received: number | null;
     upload: number | null;
@@ -65,22 +65,18 @@ const past = computed(() =>
 
 /** Picked by a link or a button on the page; otherwise the page decides. */
 const chosen = ref<number | null>(
-    props.registrations.find((r) => r.id === props.upload && r.canUpload)?.id ??
-        null,
+    props.registrations.find(
+        (r) => r.id === props.upload && r.canUpload && r.fee !== 'Free',
+    )?.id ?? null,
 );
 
 /** What the blue area is about: one registration, or none. */
-const focus = computed(() => {
-    const live = props.registrations.filter((r) => r.upcoming).sort(byDate);
-
-    return (
+const focus = computed(
+    () =>
         props.registrations.find((r) => r.id === chosen.value) ??
         props.registrations.find((r) => r.id === props.next) ??
-        live.find((r) => r.state === 'checking') ??
-        live.find((r) => r.state === 'ready') ??
-        null
-    );
-});
+        null,
+);
 const paying = computed(
     () =>
         focus.value !== null &&
@@ -116,8 +112,18 @@ const hero = computed(() => {
             : {
                   label: 'Your next step',
                   title: 'Pay for your training and upload your receipt',
-                  text: `${what}. This confirms your slot.`,
+                  text: r.upcoming
+                      ? `${what}. This confirms your slot.`
+                      : `${what}. Certificates are released only after payment.`,
               };
+    }
+
+    if (r.state === 'contact') {
+        return {
+            label: 'Your next step',
+            title: 'Contact HRD about your payment',
+            text: `${what}. ${sentence(r)}`,
+        };
     }
 
     if (r.state === 'checking') {
@@ -174,9 +180,16 @@ const form = useForm({ proof_file: null as File | null, consent: false });
 const heading = useTemplateRef('heading');
 const qr = ref(false);
 
-async function choose(id: number) {
-    form.reset();
+/** By hand: form.reset() goes back to the last file sent, which belongs to another training. */
+function empty() {
+    form.proof_file = null;
+    form.consent = false;
     form.clearErrors();
+    chosen.value = null;
+}
+
+async function choose(id: number) {
+    empty();
     chosen.value = id;
     await nextTick();
     heading.value?.focus();
@@ -184,7 +197,7 @@ async function choose(id: number) {
 }
 
 function submit(id: number) {
-    form.post(proof(id).url, { onSuccess: () => (chosen.value = null) });
+    form.post(proof(id).url, { onSuccess: empty });
 }
 
 const HOW = [
@@ -344,7 +357,7 @@ const badge =
                             type="button"
                             size="lg"
                             variant="ghost"
-                            @click="chosen = null"
+                            @click="empty"
                             >Cancel</Button
                         >
                     </div>

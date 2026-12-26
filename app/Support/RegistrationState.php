@@ -24,13 +24,24 @@ class RegistrationState
         };
     }
 
+    /** What the page leads with, most pressing first. */
+    private const ORDER = ['pay', 'contact', 'ready', 'checking'];
+
     /**
-     * The registration to pay for first. One with no date comes last.
+     * The registration to lead with; the earliest within each kind, one with no
+     * date last. Once a training is over only a payment still counts: an old
+     * unpaid registration must not say "contact HRD" for ever.
      *
-     * @param  Collection<int,array<string,mixed>>  $rows  each with id, state and starts
+     * @param  Collection<int,array<string,mixed>>  $rows  each with id, state, starts and upcoming
      */
     public static function next(Collection $rows): ?int
     {
-        return $rows->where('state', 'pay')->sortBy(fn (array $row) => $row['starts'] ?? '9999')->first()['id'] ?? null;
+        return $rows
+            ->filter(fn (array $row) => $row['state'] === 'pay' || (($row['upcoming'] ?? true) && in_array($row['state'], self::ORDER, true)))
+            ->sortBy([
+                fn (array $a, array $b) => array_search($a['state'], self::ORDER, true) <=> array_search($b['state'], self::ORDER, true),
+                fn (array $a, array $b) => ($a['starts'] ?? '9999') <=> ($b['starts'] ?? '9999'),
+            ])
+            ->first()['id'] ?? null;
     }
 }

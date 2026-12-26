@@ -143,6 +143,7 @@ class RegistrationController extends Controller
                 'dates'    => $participant->date_training,
                 'email'    => $participant->email,
                 'emailed'  => $emailed,
+                'free'     => Training::query()->whereKey($request->integer('training_id'))->first()?->feeLabel() === 'Free',
             ]);
     }
 
