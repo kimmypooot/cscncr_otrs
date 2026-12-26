@@ -49,6 +49,23 @@ lists, `tabs` for the documents status-tab row, `dialog`/`alert-dialog` for the 
 `popover` + `calendar` for Date Issued, `sonner` for the toasts, and `select` for the closed
 dropdowns (`document_type`, submitter divisions, field-office locations).
 
+### The look, and the pieces pages share
+
+One palette built on the seal blue (`resources/css/app.css`), Poppins throughout, light and dark.
+Use the colour names (`primary`, `late`, `ok`, `promise`, `success`, `warning`), never a hex value
+in a page. `sun` (flag yellow) is only for the one main action on a blue area.
+
+| Piece                                        | For                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `PageHeader`                                 | A page's only h1, one line on what it is for, its buttons and its way back                  |
+| `TrainingHeader`                             | The top of every staff page about one training, with its tabs. Fed by `Training::heading()` |
+| `PaymentPanel`                               | Receipt and payment details, beside the participant list and on the record                  |
+| `DateMark`, `SunRays`                        | A training's dates written large, and the seal's sun behind a blue area                     |
+| `public/Schedule`, `public/TrainingRegister` | The open trainings, on the website and in My Trainings                                      |
+| `public/VerifyResult`                        | Every answer to a scanned QR code                                                           |
+
+A staff page's outermost element is `<div class="grow space-y-6 p-4 sm:p-6">`.
+
 ### Known CLI gotcha — check this after every `add`
 
 `shadcn-vue add` writes `import { cn } from "cn"`, a bare specifier that does not resolve in this

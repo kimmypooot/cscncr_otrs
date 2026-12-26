@@ -20,21 +20,8 @@
      * this codebase, used as the stroke around every verification QR's centre
      * plate (QrCodeService::buildLogoOverlay). Taking it from there keeps the
      * printed document and the website the same blue.
-     *
-     * --color-urgent is Philippine-flag red, and is reserved for ONE job:
-     * marking a registration deadline that is close. It must not spread into
-     * decoration, or it stops meaning "act now".
      */
     --color-seal: #010483;
-    --color-seal-ink: #0a0d52;
-    --color-urgent: #b4121b;
-    --color-rule: #d8dae3;
-    --color-wash: #f5f5ff;
-    /* From the legacy public stylesheet: scrolled header, footer, accent. */
-    --color-brand: #0e508c;
-    --color-navy: #010351;
-    --color-mint: #1acc8d;
-    --color-ink: #15161c;
 
     /* Flag yellow: the one main action on a blue area, and nothing else. */
     --color-sun: #f6bd16;
@@ -84,12 +71,6 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
 
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -125,11 +106,6 @@
     --border: #dce1f1;
     --input: #c3cae3;
     --ring: #4a55e0;
-    --chart-1: #010483;
-    --chart-2: #178a58;
-    --chart-3: #3f66d6;
-    --chart-4: #d18700;
-    --chart-5: #8a93a8;
     --radius: 0.625rem;
     --success: #d5f2e2;
     --success-foreground: #07522f;
@@ -177,11 +153,6 @@
     --border: #272e66;
     --input: #353d7d;
     --ring: #aab4ff;
-    --chart-1: #7f8dff;
-    --chart-2: #1f9d66;
-    --chart-3: #5b80ee;
-    --chart-4: #c98200;
-    --chart-5: #7f8cab;
     --late: #ff8d93;
     --ok: #2db67f;
 }
@@ -237,35 +208,6 @@
                 )
                 bottom / 100% 51% no-repeat;
     }
-
-    .grow {
-        transform-origin: left;
-        animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .rise {
-        transform-origin: bottom;
-        animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .grow,
-        .rise {
-            animation: none;
-        }
-    }
-}
-
-@keyframes grow {
-    from {
-        transform: scaleX(0);
-    }
-}
-
-@keyframes rise {
-    from {
-        transform: scaleY(0);
-    }
 }
 
 /* A tick box is easier to hit than it looks. */
@@ -295,9 +237,7 @@
     }
 }
 
-/* ---- Public site, after the legacy assets/css/style.css ---- */
-
-/* Staff login, after the legacy admin/login.php. */
+/* The sign-in pages. */
 .auth-site :is([data-slot='input'], button[type='submit']) {
     height: 2.875rem;
     border-radius: 0.625rem;
@@ -316,39 +256,6 @@
     );
 }
 
-.public-button {
-    background: var(--color-seal);
-    color: #fff;
-    transition: background-color 0.2s;
-}
-
-.public-button:hover {
-    background: var(--color-brand);
-}
-
-.public-button:focus-visible {
-    outline: 2px solid var(--color-mint);
-    outline-offset: 2px;
-}
-
-.public-card {
-    border: 1px solid var(--color-rule);
-    border-radius: 0.5rem;
-    background: #fff;
-    padding: 1.5rem;
-    box-shadow: 0 2px 10px rgb(1 4 131 / 0.07);
-}
-
-@media (min-width: 640px) {
-    .public-card {
-        padding: 2.25rem;
-    }
-}
-
-.public-card :is(input:not([type='checkbox']), select, textarea) {
-    border-radius: 0.375rem;
-}
-
 /* The legacy red asterisk, taken from the field itself so the two cannot disagree. */
 .marks-required
     label:has(:is(input:not([type='checkbox']), select, textarea):required)
@@ -356,50 +263,4 @@
     content: ' *';
     color: var(--late);
     font-weight: 700;
-}
-
-.hero-waves {
-    display: block;
-    width: 100%;
-    height: 60px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    html:has(.public-home) {
-        scroll-behavior: smooth;
-    }
-
-    .hero-waves use {
-        animation: hero-wave 10s linear infinite -2s;
-    }
-
-    .hero-waves use:nth-of-type(2) {
-        animation-duration: 8s;
-    }
-
-    .hero-waves use:nth-of-type(3) {
-        animation-duration: 6s;
-    }
-
-    .hero-logo {
-        animation: hero-float 2s ease-in-out infinite alternate-reverse both;
-    }
-}
-
-@keyframes hero-wave {
-    from {
-        transform: translate(-90px);
-    }
-    to {
-        transform: translate(85px);
-    }
-}
-
-@keyframes hero-float {
-    from {
-        transform: translateY(10px);
-    }
-    to {
-        transform: translateY(-10px);
-    }
 }

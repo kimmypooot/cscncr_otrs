@@ -339,7 +339,9 @@ function confirmDelete() {
         </Card>
 
         <p class="max-w-[80ch] text-sm text-muted-foreground">
-            "On receipts" counts the participant records naming this officer. An officer who is on a receipt and listed only once is locked and cannot be deleted, so every receipt keeps its officer.
+            "On receipts" counts the participant records naming this officer. An
+            officer who is on a receipt and listed only once is locked and
+            cannot be deleted, so every receipt keeps its officer.
         </p>
 
         <!-- Add / edit -->
