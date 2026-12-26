@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,32 +11,20 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import PaymentPanel from '@/components/PaymentPanel.vue';
+import type { PersonPayment } from '@/types/otrs';
 import EditParticipant from '@/components/EditParticipant.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
 import { FileText, FileX, Trash2, Users } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import { destroy as destroyProof } from '@/routes/participants/proof';
 import {
     destroy as participantDestroy,
     file as participantFile,
-    payment as participantPayment,
 } from '@/routes/participants';
 
 interface ParticipantDetail {
@@ -49,8 +37,6 @@ interface ParticipantDetail {
     status: string;
     hasPaid: boolean;
     orno: string | null;
-    ordate: string | null;
-    collecting_officer: string | null;
     statusTraining: string | null;
     training: string;
     dateTraining: string | null;
@@ -77,7 +63,7 @@ const props = defineProps<{
     duplicates: { emails: string[]; hidden: number };
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
-    officers: string[];
+    payment: PersonPayment;
     attendance: {
         url: string;
         days: { date: string; today: boolean; time: string | null }[];
@@ -86,28 +72,6 @@ const props = defineProps<{
     choices: InstanceType<typeof EditParticipant>['$props']['choices'];
     offices: { code: string; label: string }[];
 }>();
-
-const payment = useForm({
-    status: props.participant.status,
-    orno: props.participant.orno ?? '',
-    ordate: props.participant.ordate ?? '',
-    collecting_officer: props.participant.collecting_officer ?? '',
-});
-
-function savePayment() {
-    payment.post(participantPayment(props.participant.id).url, {
-        preserveScroll: true,
-    });
-}
-
-/** The office's officers, plus whoever is already recorded, so saving never drops a name. */
-const officerChoices = computed(() => {
-    const recorded = props.participant.collecting_officer;
-
-    return recorded && !props.officers.includes(recorded)
-        ? [recorded, ...props.officers]
-        : props.officers;
-});
 
 const confirmingProof = ref(false);
 
@@ -252,84 +216,7 @@ defineOptions({
                     <CardHeader>
                         <CardTitle>Payment</CardTitle>
                     </CardHeader>
-                    <CardContent class="flex flex-col gap-3">
-                        <div class="grid gap-1.5">
-                            <Label for="status">Payment Status</Label>
-                            <Select v-model="payment.status">
-                                <SelectTrigger id="status">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem
-                                        v-for="s in statuses"
-                                        :key="s"
-                                        :value="s"
-                                    >
-                                        {{ s }}
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <p
-                                v-if="payment.errors.status"
-                                class="text-sm text-destructive"
-                            >
-                                {{ payment.errors.status }}
-                            </p>
-                        </div>
-
-                        <div class="grid gap-1.5">
-                            <Label for="orno">OR No.</Label>
-                            <Input
-                                id="orno"
-                                v-model="payment.orno"
-                                maxlength="12"
-                            />
-                            <p
-                                v-if="payment.errors.orno"
-                                class="text-sm text-destructive"
-                            >
-                                {{ payment.errors.orno }}
-                            </p>
-                        </div>
-
-                        <div class="grid gap-1.5">
-                            <Label for="ordate">Date of OR</Label>
-                            <Input
-                                id="ordate"
-                                v-model="payment.ordate"
-                                type="date"
-                            />
-                        </div>
-
-                        <div class="grid gap-1.5">
-                            <Label for="collecting_officer"
-                                >Collecting Officer</Label
-                            >
-                            <NativeSelect
-                                id="collecting_officer"
-                                v-model="payment.collecting_officer"
-                                class="w-full"
-                            >
-                                <NativeSelectOption value=""
-                                    >Select</NativeSelectOption
-                                >
-                                <NativeSelectOption
-                                    v-for="name in officerChoices"
-                                    :key="name"
-                                    :value="name"
-                                >
-                                    {{ name }}
-                                </NativeSelectOption>
-                            </NativeSelect>
-                        </div>
-
-                        <Button
-                            :disabled="payment.processing"
-                            @click="savePayment"
-                        >
-                            Save Changes
-                        </Button>
-                    </CardContent>
+                    <PaymentPanel :person="payment" :statuses="statuses" />
                 </Card>
 
                 <Card v-if="attendance">

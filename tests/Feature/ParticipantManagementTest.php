@@ -227,7 +227,7 @@ class ParticipantManagementTest extends TestCase
         ]);
 
         $this->actingAs($this->hrdAdmin())->get('/participants/' . $mine->id)
-            ->assertInertia(fn ($page) => $page->where('officers', ['OURS']));
+            ->assertInertia(fn ($page) => $page->where('payment.officers', ['OURS']));
     }
 
     public function test_an_anonymous_visitor_is_sent_to_sign_in(): void

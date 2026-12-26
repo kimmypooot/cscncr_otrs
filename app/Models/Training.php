@@ -347,6 +347,24 @@ class Training extends Model
         return (float) preg_replace('/[^0-9.]/', '', (string) $fee);
     }
 
+    /**
+     * The top of every staff page about this training.
+     *
+     * @return array{id:int, name:string, start:?string, end:?string, mode:?string, location:?string, fee:string}
+     */
+    public function heading(): array
+    {
+        return [
+            'id'       => $this->id,
+            'name'     => $this->name,
+            'start'    => $this->start_date?->toDateString(),
+            'end'      => $this->end_date?->toDateString(),
+            'mode'     => $this->mode,
+            'location' => $this->location,
+            'fee'      => $this->feeLabel(),
+        ];
+    }
+
     /** Fee as display text. Blank or "0" means no fee is charged. */
     public function feeLabel(): string
     {

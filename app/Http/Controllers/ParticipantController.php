@@ -71,7 +71,14 @@ class ParticipantController extends Controller
             ->withQueryString()
             ->through($this->present(...));
 
+        // Somebody out of reach, or since moved to another training, is simply not shown.
+        $person = $request->integer('person') > 0
+            ? (clone $base)->find($request->integer('person'))
+            : null;
+
         return Inertia::render('participants/Index', [
+            'heading'  => $training->heading(),
+            'person'   => $person ? $this->payment($person) : null,
             'training' => [
                 'id'        => $training->id,
                 'name'      => $training->name,
@@ -119,8 +126,6 @@ class ParticipantController extends Controller
                 'home_address'      => $participant->home_address,
                 'food_restrictions' => $participant->food_restrictions,
                 'remarks'           => $participant->remarks,
-                'ordate'            => $participant->ordate,
-                'collecting_officer' => $participant->collecting_officer,
                 'timereg'           => $participant->timereg,
             ]),
             'duplicates' => $this->presentDuplicates($participant, $request->user()),
@@ -131,10 +136,7 @@ class ParticipantController extends Controller
             'record'   => $participant->only(self::EDITABLE),
             'choices'  => RegisterParticipantRequest::options() + ['training_statuses' => Participant::TRAINING_STATUSES],
             'offices'  => $request->user()->isHrdAdmin() ? Office::options() : [],
-            'officers' => CollectingOfficer::query()
-                ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
-                ->orderBy('name')
-                ->pluck('name'),
+            'payment'  => $this->payment($participant),
         ]);
     }
 
@@ -254,6 +256,35 @@ class ParticipantController extends Controller
     }
 
     // ------------------------------------------------------------ presenting
+
+    /**
+     * What checking a payment needs, and nothing else about the person.
+     *
+     * @return array<string,mixed>
+     */
+    private function payment(Participant $participant): array
+    {
+        $file = SecureStorage::resolveOutputPath($participant->proof_file);
+
+        return [
+            'id'                 => $participant->id,
+            'name'               => $participant->fullName(),
+            'position'           => $participant->positiontitle,
+            'office'             => $participant->officeCode(),
+            'status'             => $participant->status,
+            'orno'               => $participant->orno,
+            'ordate'             => $participant->ordate,
+            'collecting_officer' => $participant->collecting_officer,
+            'proof'              => empty($participant->proof_file) ? null : [
+                'url'   => $file === null ? null : route('participants.file', [$participant, 'proof']),
+                'image' => str_starts_with(SecureStorage::mimeTypeFor((string) $participant->proof_file), 'image/'),
+            ],
+            'officers'           => CollectingOfficer::query()
+                ->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($participant->location)])
+                ->orderBy('name')
+                ->pluck('name'),
+        ];
+    }
 
     /** @return array{url:string,days:list<array<string,mixed>>}|null Null unless face to face. */
     private function presentAttendance(Participant $participant): ?array

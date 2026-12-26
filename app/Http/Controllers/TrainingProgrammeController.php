@@ -92,6 +92,7 @@ class TrainingProgrammeController extends Controller
     public function edit(Training $training): Response
     {
         return Inertia::render('programmes/Form', [
+            'heading'         => $training->heading(),
             'programme'       => $this->presentForEdit($training),
             'registrations'   => $this->trainings->registrationCount($training),
             'nameSuggestions' => $this->nameSuggestions(),

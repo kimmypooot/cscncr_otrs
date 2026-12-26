@@ -32,3 +32,29 @@ export interface RegisterEntry {
     cycle: string | null;
     special_event: string | null;
 }
+
+/** Training::heading(). */
+export interface TrainingHeading {
+    id: number;
+    name: string;
+    start: string | null;
+    end: string | null;
+    mode: string | null;
+    location: string | null;
+    fee: string;
+}
+
+/** ParticipantController::payment(). */
+export interface PersonPayment {
+    id: number;
+    name: string;
+    position: string | null;
+    office: string;
+    status: string;
+    orno: string | null;
+    ordate: string | null;
+    collecting_officer: string | null;
+    /** `url` is null when the file is recorded but gone. */
+    proof: { url: string | null; image: boolean } | null;
+    officers: string[];
+}
