@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Passwords\ForgotPasswordRequest;
 use App\Http\Requests\Passwords\ResetPasswordRequest;
 use App\Mail\StaffPasswordResetLink;
+use App\Models\EmailLog;
 use App\Models\StaffUser;
 use App\Rules\StaffPasswordPolicy;
 use App\Services\AuditLog;
@@ -12,7 +13,6 @@ use App\Support\PasswordResetTokens;
 use App\Support\StaffPasswordService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -217,11 +217,13 @@ class PasswordResetController extends Controller
         );
 
         try {
-            Mail::to((string) $staff->email, $staff->displayName())->send(
+            EmailLog::send(
+                (string) $staff->email,
                 new StaffPasswordResetLink(
                     name: $staff->displayName(),
                     resetUrl: route('password.reset', ['token' => $rawToken]),
                 ),
+                name: $staff->displayName(),
             );
         } catch (\Throwable $e) {
             // Logged, not surfaced: telling the requester that delivery failed

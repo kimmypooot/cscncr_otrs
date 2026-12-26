@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\MyTrainingsController;
 use App\Mail\ParticipantNotice;
 use App\Mail\SignInCode;
+use App\Models\EmailTemplate;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
@@ -675,7 +676,7 @@ class ParticipantManagementTest extends TestCase
         $ids = array_map(fn () => $this->participant()->id, range(1, 6));
         Mail::shouldReceive('to->send')->times(3)->andThrow(new \RuntimeException('refused'));
 
-        $result = app(ParticipantNoticeService::class)->send('acknowledgment', $training, $ids, $this->fieldOffice('DOH'));
+        $result = app(ParticipantNoticeService::class)->send(EmailTemplate::findByKey('acknowledgment'), $training, $ids, $this->fieldOffice('DOH'));
 
         $this->assertSame(0, $result['sent']);
         $this->assertCount(6, $result['failed']);

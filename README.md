@@ -346,6 +346,15 @@ reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
   issued in the earlier format stay where they are and still open.
 - Needs PHP's `zip` extension for Download ZIP.
 
+## Emails
+
+- **Every email goes through `EmailLog::send()`**, never `Mail::to()` directly, or it is missing
+  from the Email log. Design: `docs/superpowers/specs/2026-12-26-email-templates-design.md`.
+- **Two new tables**, `email_templates` and `email_logs`. Run the migration before the code goes
+  live: the participant list reads `email_templates`.
+- The original wording is in `resources/email-templates/`. A row in `email_templates` replaces it.
+- Fill-ins such as `{first_name}` are defined in `App\Support\EmailFillIns`.
+
 ## Data that must not move into this tree
 
 Participant proof-of-payment scans, training outputs, certificates and document attachments live

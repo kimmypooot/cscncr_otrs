@@ -6,8 +6,8 @@ use App\Http\Requests\RecordPaymentRequest;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Http\Requests\TransferParticipantsRequest;
 use App\Http\Requests\UpdateParticipantRequest;
-use App\Mail\ParticipantNotice;
 use App\Models\CollectingOfficer;
+use App\Models\EmailTemplate;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Models\StaffUser;
@@ -92,7 +92,11 @@ class ParticipantController extends Controller
             ],
             'counts'         => $this->counts(clone $base),
             'statuses'       => Participant::PAYMENT_STATUSES,
-            'emailRecipients' => ParticipantNotice::RECIPIENTS,
+            'emails'         => EmailTemplate::available()->map(fn (EmailTemplate $t): array => [
+                'key'        => $t->key(),
+                'name'       => $t->name,
+                'recipients' => $t->recipients(),
+            ]),
             'canTransfer'    => (bool) $user?->isHrdAdmin(),
             'trainingStatuses' => Participant::TRAINING_STATUSES,
             'transferTargets' => $user?->isHrdAdmin()

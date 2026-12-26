@@ -44,6 +44,14 @@ export interface TrainingHeading {
     fee: string;
 }
 
+/** An email staff can send to participants: a built-in one, or a template HRD added. */
+export interface StaffEmail {
+    key: string;
+    name: string;
+    /** Payment statuses it may go to; the server enforces the same list. */
+    recipients: string[];
+}
+
 /** ParticipantController::payment(). */
 export interface PersonPayment {
     id: number;

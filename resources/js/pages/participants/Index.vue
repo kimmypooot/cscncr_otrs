@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/sheet';
 import PaymentPanel from '@/components/PaymentPanel.vue';
 import TrainingHeader from '@/components/TrainingHeader.vue';
-import type { PersonPayment, TrainingHeading } from '@/types/otrs';
+import type { PersonPayment, StaffEmail, TrainingHeading } from '@/types/otrs';
 import { useMediaQuery } from '@vueuse/core';
 import DataPagination from '@/components/DataPagination.vue';
 import ParticipantBulkActions from '@/components/ParticipantBulkActions.vue';
@@ -85,7 +85,7 @@ const props = defineProps<{
     filters: { q: string; status: string };
     counts: Record<string, number>;
     statuses: string[];
-    emailRecipients: Record<'acknowledgment' | 'zoom' | 'advisory', string[]>;
+    emails: StaffEmail[];
     canTransfer: boolean;
     trainingStatuses: string[];
     transferTargets: { id: number; label: string; slots: number | null }[];
@@ -243,7 +243,7 @@ defineOptions({
                     <SendParticipantEmail
                         :training-id="training.id"
                         :selected="selected"
-                        :recipients="emailRecipients"
+                        :emails="emails"
                         @sent="selectedIds = []"
                     />
                     <ParticipantBulkActions

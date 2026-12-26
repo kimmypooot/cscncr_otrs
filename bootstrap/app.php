@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(__DIR__ . '/../routes/passwords.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/certificates.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/backups.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/emails.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/hrd-office.php');
         },
         commands: __DIR__ . '/../routes/console.php',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\SignInCode;
+use App\Models\EmailLog;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
@@ -25,7 +26,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -209,7 +209,7 @@ class MyTrainingsController extends Controller
                     return;
                 }
 
-                Mail::to($email)->send(new SignInCode($code, self::CODE_MINUTES));
+                EmailLog::send($email, new SignInCode($code, self::CODE_MINUTES));
             } catch (Throwable $e) {
                 Log::error('[my-trainings] sign-in code not sent', ['error' => $e->getMessage()]);
             }
