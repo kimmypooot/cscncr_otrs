@@ -621,6 +621,7 @@ class MyTrainingsController extends Controller
             'state'          => RegistrationState::of($p, $this->certificates->isFree($training), $upcoming, $canUpload),
             'mode'           => $training?->mode,
             'venue'          => $training?->location,
+            'joinLink'       => $upcoming ? $this->joinLink($p, $training) : null,
             'fee'            => $training?->feeLabel(),
             'status'         => $p->status,
             'orno'           => $p->orno,
@@ -642,6 +643,18 @@ class MyTrainingsController extends Controller
                 $this->evaluations->days($p, $training),
             ),
         ];
+    }
+
+    /** Only for those who are paid, free or on a promissory note. */
+    private function joinLink(Participant $p, ?Training $training): ?string
+    {
+        $allowed = match ($p->status) {
+            Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED => false,
+            Participant::STATUS_PROMISSORY_NOTE                             => true,
+            default => $p->hasPaid() || $this->certificates->isFree($training),
+        };
+
+        return $allowed ? $training?->joinLink() : null;
     }
 
     /** @return Builder<Participant> */

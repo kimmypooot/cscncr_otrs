@@ -207,6 +207,12 @@ class Training extends Model
         return $query->where('status', self::STATUS_UNPUBLISHED);
     }
 
+    /** The link for joining online; older rows hold '.' for none. */
+    public function joinLink(): ?string
+    {
+        return $this->mode !== 'Face to Face' && str_starts_with((string) $this->link, 'https://') ? $this->link : null;
+    }
+
     public function isPublished(): bool
     {
         return $this->status === self::STATUS_PUBLISHED;

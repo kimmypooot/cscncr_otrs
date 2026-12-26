@@ -36,6 +36,7 @@ interface ProgrammeForEdit {
     end_date: string | null;
     deadline: string | null;
     mode: string | null;
+    link: string;
     level: string | null;
     pillar: string;
     status_trng: string | null;
@@ -71,6 +72,7 @@ defineOptions({
 });
 
 const isEdit = computed(() => props.programme !== null);
+const online = computed(() => form.mode !== 'Face to Face');
 
 /**
  * The name is the ONLY link a registration has to its programme — `participants`
@@ -90,6 +92,7 @@ const form = useForm({
     end_date: props.programme?.end_date ?? '',
     deadline: props.programme?.deadline ?? '',
     mode: props.programme?.mode ?? props.vocabulary.modes[0],
+    link: props.programme?.link ?? '',
     level: props.programme?.level ?? props.vocabulary.levels[0],
     pillar: props.programme?.pillar ?? '',
     status_trng: props.programme?.status_trng ?? props.vocabulary.cycles[0],
@@ -284,6 +287,30 @@ function submit() {
                                 required
                             />
                             <InputError :message="form.errors.location" />
+                        </div>
+                        <div
+                            v-if="online"
+                            class="grid content-start gap-2 sm:col-span-2"
+                        >
+                            <Label for="link">Online link (optional)</Label>
+                            <Input
+                                id="link"
+                                v-model="form.link"
+                                type="url"
+                                maxlength="254"
+                                placeholder="Paste the online link here..."
+                                aria-describedby="link-hint"
+                            />
+                            <p
+                                id="link-hint"
+                                class="text-sm text-muted-foreground"
+                            >
+                                Shown in My Trainings only to participants who
+                                are Paid or on a Promissory Note, or to everyone
+                                registered if the training is free. You can add
+                                it later.
+                            </p>
+                            <InputError :message="form.errors.link" />
                         </div>
                         <div class="grid content-start gap-2 sm:col-span-2">
                             <Label for="description">Description</Label>

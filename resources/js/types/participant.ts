@@ -23,6 +23,8 @@ export interface Registration {
         | 'contact';
     mode: string | null;
     venue: string | null;
+    /** Null until HRD adds it, and unless paid, free or on a promissory note. */
+    joinLink: string | null;
     fee: string | null;
     status: string;
     orno: string;

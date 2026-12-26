@@ -12,6 +12,7 @@ import {
     Maximize2,
     ReceiptText,
     Search,
+    Video,
 } from '@lucide/vue';
 import BankDetails from '@/components/BankDetails.vue';
 import DateMark from '@/components/DateMark.vue';
@@ -311,6 +312,23 @@ const badge =
                         ><Maximize2 aria-hidden="true" />Show QR code</Button
                     >
                 </div>
+                <div
+                    v-else-if="!paying && focus.joinLink"
+                    class="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2"
+                >
+                    <Button size="lg" :class="sun" as-child>
+                        <a :href="focus.joinLink" target="_blank" rel="noopener"
+                            ><Video aria-hidden="true" />Join online</a
+                        >
+                    </Button>
+                    <a
+                        :href="focus.joinLink"
+                        target="_blank"
+                        rel="noopener"
+                        class="max-w-xs text-sm wrap-anywhere underline"
+                        >{{ focus.joinLink }}</a
+                    >
+                </div>
             </div>
 
             <div
@@ -529,6 +547,26 @@ const badge =
                         />{{ sentence(r) }}
                     </p>
 
+                    <div
+                        v-if="r.joinLink"
+                        class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"
+                    >
+                        <Button as-child>
+                            <a :href="r.joinLink" target="_blank" rel="noopener"
+                                ><Video aria-hidden="true" />Join online<span
+                                    class="sr-only"
+                                    >: {{ r.training }}</span
+                                ></a
+                            >
+                        </Button>
+                        <a
+                            :href="r.joinLink"
+                            target="_blank"
+                            rel="noopener"
+                            class="min-w-0 flex-1 basis-52 text-sm wrap-anywhere text-primary underline"
+                            >{{ r.joinLink }}</a
+                        >
+                    </div>
                     <div class="mt-4 flex flex-wrap gap-2 empty:hidden">
                         <Button
                             v-if="

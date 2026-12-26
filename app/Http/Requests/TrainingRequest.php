@@ -26,9 +26,9 @@ use Illuminate\Validation\Validator;
  *     being mangled. Input is folded to ASCII here and anything still
  *     unrepresentable is a validation message, not a 500.
  *
- * `link` is likewise absent. It is NOT NULL with no default, holds '.' on all
- * 90 rows, is read by nothing, and the legacy form made it a required text box.
- * TrainingService supplies the '.' so nobody has to type it.
+ * `link` is how participants join online. Optional, because the meeting is
+ * often made after the training is added. It is NOT NULL with no default, and
+ * older rows hold '.', so '.' is still what "no link" is stored as.
  */
 abstract class TrainingRequest extends FormRequest
 {
@@ -53,6 +53,10 @@ abstract class TrainingRequest extends FormRequest
             'deadline' => ['required', 'date', 'before_or_equal:start_date'],
 
             'mode'        => ['required', Rule::in(Training::ENTRY_MODES)],
+
+            // varchar(254), latin1.
+            'link'        => ['exclude_if:mode,Face to Face', 'nullable', 'ascii', 'url:https', 'max:254'],
+
             'level'       => ['required', Rule::in(Training::LEVELS)],
             'status_trng' => ['required', Rule::in(Training::CYCLES)],
 
@@ -89,6 +93,8 @@ abstract class TrainingRequest extends FormRequest
         return [
             'end_date.after_or_equal'     => 'The end date cannot be earlier than the start date.',
             'deadline.before_or_equal'    => 'The registration deadline must fall on or before the start date.',
+            'link.url'                    => 'Enter the full link, starting with https://',
+            'link.max'                    => 'This link is too long to store. Use the shorter link from the meeting platform.',
             'fee.integer'                 => 'Enter the fee in whole pesos, or 0 if there is none.',
         ];
     }
@@ -146,6 +152,7 @@ abstract class TrainingRequest extends FormRequest
             'end_date'    => $validated['end_date'],
             'deadline'    => $validated['deadline'],
             'mode'        => $validated['mode'],
+            'link'        => $validated['link'] ?? '.',
             'level'       => $validated['level'],
             'pillar'      => $validated['pillar'] ?? '',
             'status_trng' => $validated['status_trng'],

@@ -625,15 +625,25 @@ class TrainingManagementTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
-    public function test_the_dead_link_column_is_filled_in_and_never_surfaced(): void
+    public function test_the_online_link_is_optional_checked_and_dropped_for_face_to_face(): void
     {
-        $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload(['link' => 'https://evil.example/attack']))
-            ->assertSessionHasNoErrors();
+        $this->actingAs($this->hrdAdmin(), 'web');
+        $this->post('/programmes', $this->payload())->assertSessionHasNoErrors();
+        $training = Training::query()->firstOrFail();
 
-        // NOT NULL with no default, so it has to be written; '.' is what all 90
-        // existing rows hold, and no request value reaches it.
-        $this->assertSame('.', Training::query()->firstOrFail()->link);
+        // NOT NULL with no default, so "no link" is stored the way older rows have it.
+        $this->assertSame('.', $training->link);
+        $this->get("/programmes/{$training->id}/edit")->assertInertia(fn ($page) => $page->where('programme.link', ''));
+
+        foreach (['javascript:alert(1)', 'http://zoom.us/j/1', 'https://zoom.us/' . str_repeat('a', 254)] as $bad) {
+            $this->put("/programmes/{$training->id}", $this->payload(['link' => $bad]))->assertSessionHasErrors('link');
+        }
+
+        $this->put("/programmes/{$training->id}", $this->payload(['link' => 'https://zoom.us/j/1?pwd=a']))->assertSessionHasNoErrors();
+        $this->get("/programmes/{$training->id}/edit")->assertInertia(fn ($page) => $page->where('programme.link', 'https://zoom.us/j/1?pwd=a'));
+
+        $this->put("/programmes/{$training->id}", $this->payload(['mode' => 'Face to Face', 'link' => 'https://zoom.us/j/1']))->assertSessionHasNoErrors();
+        $this->assertSame('.', $training->fresh()->link);
     }
 
     public function test_the_create_form_offers_the_standing_name_list_as_suggestions(): void

@@ -288,6 +288,7 @@ class SchemaConformanceTest extends TestCase
             'end_date'      => '2026-01-02',
             'deadline'      => '2025-12-01',
             'mode'          => $longest(Training::ENTRY_MODES),
+            'link'          => 'https://' . str_repeat('k', 246),
             'fee'           => number_format(9999999),
             'level'         => $longest(Training::LEVELS),
             'slots'         => 9999,
@@ -302,7 +303,7 @@ class SchemaConformanceTest extends TestCase
 
     /**
      * Ten columns on `trainings` are NOT NULL with no DEFAULT — including
-     * `link`, which is a dead column holding '.' on all 90 rows and therefore
+     * `link`, which holds '.' when there is no online link and is therefore
      * the one most likely to be dropped from an INSERT by someone tidying up.
      */
     public function test_the_training_insert_supplies_every_required_column(): void

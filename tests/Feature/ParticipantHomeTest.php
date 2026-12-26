@@ -61,6 +61,43 @@ class ParticipantHomeTest extends TestCase
             ->where('received', null));
     }
 
+    public function test_the_online_link_goes_only_to_those_paid_free_or_on_a_promissory_note(): void
+    {
+        $dates = [
+            'start_date' => now('Asia/Manila')->toDateString(),
+            'end_date'   => now('Asia/Manila')->addDay()->toDateString(),
+            'link'       => 'https://zoom.us/j/1',
+        ];
+        $training = Training::query()->firstOrFail();
+        $training->forceFill($dates)->save();
+        $mine = $this->participant(['training_start_date' => $dates['start_date'], 'training_end_date' => $dates['end_date']]);
+        $this->signIn();
+
+        $sees = function (string $status, ?string $link) use ($mine): void {
+            $mine->forceFill(['status' => $status])->save();
+            $this->get(route('my-trainings.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('registrations.0.joinLink', $link));
+        };
+
+        $sees('Paid', $dates['link']);
+        $sees('Promissory Note', $dates['link']);
+        $sees('Pending', null);
+        $sees('Cancelled', null);
+
+        $training->forceFill(['fee' => '0'])->save();
+        $sees('Pending', $dates['link']);
+        $sees('Cancelled', null);
+        $sees('Not Qualified', null);
+
+        // Older rows hold '.' for no link.
+        $training->forceFill(['link' => '.'])->save();
+        $sees('Paid', null);
+
+        // Over.
+        $training->forceFill(['link' => $dates['link']])->save();
+        $this->travel(3)->days();
+        $sees('Paid', null);
+    }
+
     public function test_old_links_still_arrive(): void
     {
         $this->get('/my-trainings/trainings?upload=5')->assertRedirect(route('my-trainings.index', ['upload' => 5]));

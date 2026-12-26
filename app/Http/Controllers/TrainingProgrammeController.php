@@ -147,9 +147,7 @@ class TrainingProgrammeController extends Controller
     /**
      * The row the management list shows.
      *
-     * Built explicitly rather than handing over the model: `link` is a dead
-     * column ('.' on all 90 rows, read by nothing) and sending it would invite
-     * someone to start rendering it.
+     * Built explicitly rather than handing over the model.
      *
      * @param  array<int,array{total:int,paid:int}>  $counts
      * @return array<string,mixed>
@@ -214,6 +212,7 @@ class TrainingProgrammeController extends Controller
             'end_date'      => $training->end_date?->toDateString(),
             'deadline'      => $training->deadline?->toDateString(),
             'mode'          => $training->mode,
+            'link'          => $training->joinLink() ?? '',
             'level'         => $training->level,
             'pillar'        => (string) $training->pillar,
             'status_trng'   => $training->status_trng,

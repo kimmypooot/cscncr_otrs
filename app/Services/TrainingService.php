@@ -485,13 +485,9 @@ class TrainingService
      * The columns written, named one by one.
      *
      * Ten columns on this table are NOT NULL with no DEFAULT, so strict mode
-     * rejects an INSERT that leaves any of them out. `status` and `link` are
-     * supplied here and taken from no request:
-     *
-     *   - `status` starts UNPUBLISHED and only publish()/unpublish() move it.
-     *   - `link` is dead. It holds '.' on all 90 rows, nothing reads it, and the
-     *     legacy form made HRD type a value into it. '.' keeps new rows
-     *     indistinguishable from old ones without surfacing the field.
+     * rejects an INSERT that leaves any of them out. `status` is supplied here and
+     * taken from no request: it starts UNPUBLISHED and only publish()/unpublish()
+     * move it.
      *
      * @param  array<string,mixed>  $attributes
      * @return array<string,mixed>
@@ -505,6 +501,7 @@ class TrainingService
             'end_date'      => $attributes['end_date'],
             'deadline'      => $attributes['deadline'],
             'mode'          => $attributes['mode'],
+            'link'          => $attributes['link'],
             'fee'           => $attributes['fee'],
             'level'         => $attributes['level'],
             'slots'         => $attributes['slots'],
@@ -520,7 +517,6 @@ class TrainingService
         }
 
         if ($forCreate) {
-            $row['link']   = '.';
             $row['status'] = Training::STATUS_UNPUBLISHED;
         }
 
@@ -546,6 +542,7 @@ class TrainingService
             'end_date'      => $training->end_date?->toDateString(),
             'deadline'      => $training->deadline?->toDateString(),
             'mode'          => $training->mode,
+            'link'          => $training->link,
             'fee'           => $training->fee,
             'level'         => $training->level,
             'pillar'        => (string) $training->pillar,

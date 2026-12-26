@@ -122,6 +122,7 @@ export const topics: Topic[] = [
                 title: 'After registering',
                 steps: [
                     'Pay the fee, then upload the receipt in My Trainings (PDF, JPG or PNG, up to 3 MB).',
+                    'For an online training, select Join online in My Trainings. The button appears once HRD adds the link, for people who are paid, free or on a promissory note.',
                     'Show the QR code from the account at a face to face training.',
                     'Upload outputs and evaluate the speakers, if the training asks for them.',
                     'Download the certificate from the account.',
@@ -145,6 +146,7 @@ export const topics: Topic[] = [
                 steps: [
                     'Select Add training.',
                     'Fill in the name, dates, mode, venue, slots and fee. Enter 0 if there is no fee.',
+                    'If it is online, paste the online link, or add it later with Edit.',
                     'Check the registration deadline. It is one week before the start unless you change it.',
                     'Select Add training. It is saved hidden.',
                     'Back in the list, select Show to put it on the public site.',

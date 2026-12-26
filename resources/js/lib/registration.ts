@@ -18,6 +18,10 @@ export function sentence(r: Registration): string {
                 return `Your slot is confirmed. Go to ${r.venue || 'the venue'} and show your QR code.`;
             }
 
+            if (r.joinLink) {
+                return "You're registered. Use the Join online button when the training starts.";
+            }
+
             return r.mode === 'Online'
                 ? "You're registered. HRD will email your online link before the training."
                 : "You're registered. HRD will email you how to join.";
