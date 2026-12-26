@@ -216,6 +216,12 @@ class Participant extends Model
         return $this->hasMany(TrainingOutput::class)->orderBy('id');
     }
 
+    /** @return HasMany<Evaluation, $this> */
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(Evaluation::class);
+    }
+
     /** @return HasMany<WithdrawalRequest, $this> */
     public function withdrawals(): HasMany
     {

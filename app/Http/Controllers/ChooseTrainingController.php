@@ -39,6 +39,13 @@ class ChooseTrainingController extends Controller
         return $this->page('certificates', $this->trainings());
     }
 
+    public function evaluations(): Response
+    {
+        $ready = DB::table('training_speakers')->distinct()->pluck('training_id')->all();
+
+        return $this->page('evaluations', $this->trainings(), fn (Training $t): ?string => in_array($t->id, $ready) ? 'Speakers set' : null);
+    }
+
     /** @return Collection<int, Training> The one nearest to today first. */
     private function trainings(): Collection
     {

@@ -15,9 +15,11 @@ import {
     House,
     Mail,
     MailCheck,
+    Mic,
     PenLine,
     PhilippinePeso,
     ScanLine,
+    Star,
     Users,
     UserStar,
     Wallet,
@@ -42,6 +44,7 @@ import { activityLog, dashboard } from '@/routes';
 import {
     attendance as chooseForAttendance,
     certificates as chooseForCertificates,
+    evaluations as chooseForEvaluations,
     outputs as chooseForOutputs,
 } from '@/routes/choose';
 import { index as documentsIndex } from '@/routes/documents';
@@ -58,6 +61,7 @@ import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
 import { index as reportsIndex } from '@/routes/reports';
+import { index as speakersIndex } from '@/routes/speakers';
 import { index as supervisoryIndex } from '@/routes/supervisory';
 import type { NavItem } from '@/types';
 
@@ -71,6 +75,7 @@ const WITHIN: [prefix: string, title: string][] = [
     ['participants/Create', 'Manage Trainings'],
     ['scanners/Index', 'Attendance scanner'],
     ['outputs/Index', 'Training outputs'],
+    ['evaluations/Index', 'Speaker evaluations'],
     ['certificates/Index', 'Issue certificates'],
     ['participants/', 'All Participants'],
     ['email-templates/', 'Email templates'],
@@ -116,6 +121,20 @@ const allNavItems: GatedNavItem[] = [
         group: 'Trainings',
         href: chooseForOutputs(),
         icon: FileCheck,
+    },
+    {
+        title: 'Speaker evaluations',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: chooseForEvaluations(),
+        icon: Star,
+    },
+    {
+        title: 'Speakers',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: speakersIndex(),
+        icon: Mic,
     },
     {
         title: 'Supervisory courses',

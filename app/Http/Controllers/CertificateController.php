@@ -10,6 +10,7 @@ use App\Models\Participant;
 use App\Models\Training;
 use App\Rules\PrintableOnCertificate;
 use App\Services\CertificateService;
+use App\Services\EvaluationService;
 use App\Services\SecureStorage;
 use App\Services\TrainingOutputService;
 use App\Support\Office;
@@ -32,7 +33,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CertificateController extends Controller
 {
-    public function __construct(private readonly CertificateService $certificates, private readonly TrainingOutputService $outputs) {}
+    public function __construct(private readonly CertificateService $certificates, private readonly TrainingOutputService $outputs, private readonly EvaluationService $evaluations) {}
 
     /** Everyone who completed this training, what they have paid, and the certificates they hold. */
     public function index(Request $request, Training $training): Response
@@ -71,6 +72,7 @@ class CertificateController extends Controller
             'filters'      => ['q' => $request->string('q')->toString()],
             // A warning only: HRD may still issue.
             'unfinishedOutputs' => $this->outputs->unfinished($training, $user),
+            'unfinishedEvaluations' => $user->isHrdAdmin() ? $this->evaluations->unfinished($training) : [],
             'types'        => array_values(array_map(
                 fn (CertificateType $type): array => ['value' => $type->value, 'label' => $type->label()],
                 array_filter(CertificateType::cases(), fn (CertificateType $type): bool => $type->allowedFor((string) $training->mode)),

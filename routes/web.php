@@ -216,6 +216,7 @@ Route::middleware(['auth'])->group(function () {
     // The sidebar's way to pages that belong to one training.
     Route::get('attendance', [ChooseTrainingController::class, 'attendance'])->name('choose.attendance');
     Route::get('training-outputs', [ChooseTrainingController::class, 'outputs'])->name('choose.outputs');
+    Route::get('training-evaluations', [ChooseTrainingController::class, 'evaluations'])->middleware('hrd')->name('choose.evaluations');
     Route::get('training-certificates', [ChooseTrainingController::class, 'certificates'])->middleware('hrd')->name('choose.certificates');
 
     // Printed and saved by participants as their permanent QR code: this address and

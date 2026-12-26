@@ -15,6 +15,7 @@ use App\Rules\ParticipantPasswordPolicy;
 use App\Services\AttendanceService;
 use App\Services\AuditLog;
 use App\Services\CertificateService;
+use App\Services\EvaluationService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
 use App\Services\SecureStorage;
@@ -65,6 +66,7 @@ class MyTrainingsController extends Controller
         private readonly AttendanceService $attendance,
         private readonly CertificateService $certificates,
         private readonly TrainingOutputService $outputs,
+        private readonly EvaluationService $evaluations,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -167,7 +169,7 @@ class MyTrainingsController extends Controller
     /** @return Collection<int,array<string,mixed>> */
     private function presented(string $email): Collection
     {
-        return $this->registrations($email)->with(['certificates', 'outputs'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
+        return $this->registrations($email)->with(['certificates', 'outputs', 'evaluations.ratings'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
     }
 
     public function sendCode(Request $request): RedirectResponse
@@ -353,6 +355,11 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.profile');
         }
 
+        // They came from the code on the wall, and the session is ending now.
+        if ($evaluating = $request->session()->pull('evaluating')) {
+            return to_route('evaluate', $evaluating);
+        }
+
         $training = $request->session()->pull('registering_for');
 
         return $training === null ? to_route('my-trainings.index') : to_route('registration.create', $training);
@@ -361,7 +368,7 @@ class MyTrainingsController extends Controller
     /** Signs out, or goes back to entering a different email address. */
     public function signOut(Request $request): RedirectResponse
     {
-        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_code', 'registering_for']);
+        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_code', 'registering_for', 'evaluating']);
         $request->session()->regenerate();
 
         return to_route('my-trainings.index');
@@ -595,6 +602,10 @@ class MyTrainingsController extends Controller
             'earlierCertificate' => $this->certificates->hasEarlier($p),
             'attendance'     => $inPerson ? $this->attendance->days($p, $training) : null,
             'outputs'        => $training !== null && $this->outputs->applies($p, $training) ? $this->outputs->days($p, $training) : null,
+            'evaluations'    => $training === null ? [] : array_map(
+                fn (array $day): array => ['day' => $day['day'], 'date' => $day['date'], 'open' => $day['open'], 'done' => $day['done']],
+                $this->evaluations->days($p, $training),
+            ),
         ];
     }
 
