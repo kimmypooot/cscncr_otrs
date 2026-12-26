@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { ArrowRight, Check } from '@lucide/vue';
+import { Check } from '@lucide/vue';
+import SunRays from '@/components/SunRays.vue';
 import DateMark from '@/components/DateMark.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { create as registrationCreate } from '@/routes/registration';
 import type { RegisterEntry } from '@/types/otrs';
 
@@ -27,7 +29,8 @@ const props = defineProps<{
 const isRegistered = (entry: RegisterEntry) =>
     props.registeredIds?.includes(entry.id) ?? false;
 
-const chosen = ref<RegisterEntry | null>(null);
+/** The one whose details are open. */
+const chosen = defineModel<RegisterEntry | null>('chosen', { default: null });
 
 const isFull = (entry: RegisterEntry) => (entry.slots ?? 0) <= 0;
 
@@ -58,7 +61,6 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
     ['Target Participants', entry.target],
     ['Curriculum', entry.level],
     ['Available Slots', entry.slots],
-    ['Description', entry.description],
 ];
 </script>
 
@@ -90,7 +92,13 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                 />
                 <div class="min-w-0">
                     <h3 class="text-base font-semibold wrap-anywhere">
-                        {{ entry.name }}
+                        <button
+                            type="button"
+                            class="text-left underline-offset-4 hover:underline"
+                            @click="chosen = entry"
+                        >
+                            {{ entry.name }}
+                        </button>
                     </h3>
                     <p class="mt-1 text-muted-foreground">
                         {{
@@ -112,7 +120,13 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         :class="isNear(entry) ? 'font-semibold text-late' : ''"
                         >{{ deadlineText(entry) }}</span
                     >
-                    <span v-if="!isFull(entry)" class="text-muted-foreground"
+                    <span
+                        v-if="!isFull(entry)"
+                        :class="
+                            (entry.slots ?? 0) <= 10
+                                ? 'font-semibold text-late'
+                                : 'text-muted-foreground'
+                        "
                         >{{ entry.slots }}
                         {{ entry.slots === 1 ? 'slot' : 'slots' }} left</span
                     >
@@ -144,48 +158,75 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
             </li>
         </ul>
 
-        <Dialog
+        <Sheet
             :open="chosen !== null"
             @update:open="(v) => !v && (chosen = null)"
         >
-            <DialogContent
-                class="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-3xl"
-            >
-                <DialogTitle class="border-b px-6 py-4 text-lg font-semibold"
-                    >Training Details</DialogTitle
-                >
-                <div v-if="chosen" class="overflow-y-auto px-6 py-5">
-                    <DialogDescription
-                        class="text-lg font-semibold text-primary"
-                        >{{ chosen.name }}</DialogDescription
+            <SheetContent class="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg">
+                <template v-if="chosen">
+                    <SheetHeader
+                        class="relative shrink-0 overflow-hidden bg-seal p-7 text-white"
                     >
-                    <dl class="mt-3">
+                        <SunRays
+                            class="absolute -top-16 -right-20 w-72 text-white/10"
+                        />
+                        <DateMark
+                            :start="chosen.start_date"
+                            :end="chosen.end_date"
+                            big
+                        />
+                        <SheetTitle
+                            class="wide mt-4 text-xl font-semibold text-white"
+                            >{{ chosen.name }}</SheetTitle
+                        >
+                        <SheetDescription
+                            class="text-base whitespace-pre-line text-white/90"
+                            >{{
+                                chosen.description || 'Training details'
+                            }}</SheetDescription
+                        >
+                    </SheetHeader>
+                    <dl class="grid grid-cols-2 gap-x-6 gap-y-5 p-7">
                         <div
                             v-for="[label, value] in details(chosen)"
                             :key="label"
-                            class="grid gap-x-4 border-t py-2.5 sm:grid-cols-[11rem_1fr]"
+                            :class="
+                                label === 'Target Participants'
+                                    ? 'col-span-2'
+                                    : ''
+                            "
                         >
-                            <dt class="text-muted-foreground">{{ label }}</dt>
-                            <dd class="whitespace-pre-line">
-                                {{ value || '—' }}
+                            <dt class="text-sm text-muted-foreground">
+                                {{ label }}
+                            </dt>
+                            <dd class="font-semibold wrap-anywhere">
+                                {{ value ?? '—' }}
                             </dd>
                         </div>
                     </dl>
-                </div>
-                <div
-                    class="flex flex-wrap justify-end gap-2 border-t px-6 py-4"
-                >
-                    <Button variant="outline" size="lg" @click="chosen = null"
-                        >Close</Button
-                    >
-                    <Button v-if="chosen" size="lg" as-child>
-                        <Link :href="registrationCreate(chosen.id)"
-                            >Proceed to Registration<ArrowRight
-                                aria-hidden="true"
-                        /></Link>
-                    </Button>
-                </div>
-            </DialogContent>
-        </Dialog>
+                    <SheetFooter class="border-t p-7">
+                        <Button
+                            v-if="
+                                !isRegistered(chosen) &&
+                                !isFull(chosen) &&
+                                !chosen.registration_closed
+                            "
+                            size="lg"
+                            as-child
+                        >
+                            <Link :href="registrationCreate(chosen.id)"
+                                >Register for this training</Link
+                            >
+                        </Button>
+                        <p
+                            v-if="!$page.props.auth.participant"
+                            class="text-center text-sm text-muted-foreground"
+                        >
+                            You will log in or create an account first.
+                        </p>
+                    </SheetFooter>
+                </template>
+            </SheetContent>
+        </Sheet>
     </template>
 </template>

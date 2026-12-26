@@ -32,10 +32,7 @@ const fields = computed(() => [
 <template>
     <Head title="Certificate Verification" />
 
-    <PageBanner
-        title="Verify a Certificate"
-        eyebrow="Human Resource Division"
-    />
+    <PageBanner title="Verify a Certificate" />
     <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
         <div class="public-card">
             <div class="flex items-center gap-3">

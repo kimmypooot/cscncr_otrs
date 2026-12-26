@@ -232,4 +232,14 @@ class PublicSiteTest extends TestCase
             ->has('filters.levels', 3)
             ->has('filters.modes', 2));
     }
+
+    public function test_a_full_training_is_not_offered_for_registration(): void
+    {
+        $training = $this->makeTraining(['slots' => 0]);
+
+        $this->get(route('trainings.index'))->assertInertia(fn ($page) => $page->where('register.0.slots', 0));
+        $this->get(route('registration.create', $training))->assertInertia(fn ($page) => $page
+            ->component('public/RegistrationClosed')
+            ->where('reason', 'This training is full. Please choose another schedule.'));
+    }
 }

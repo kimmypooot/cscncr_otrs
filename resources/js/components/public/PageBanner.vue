@@ -1,30 +1,23 @@
 <script setup lang="ts">
-import HeroWaves from '@/components/public/HeroWaves.vue';
+import SunRays from '@/components/SunRays.vue';
 
-defineProps<{ title: string; eyebrow?: string }>();
+defineProps<{ title: string }>();
 </script>
 
 <template>
-    <section class="public-hero pt-28 text-white">
-        <div class="mx-auto max-w-6xl px-5">
-            <p
-                v-if="eyebrow"
-                class="text-[0.8125rem] font-medium tracking-[0.12em] text-mint uppercase"
-            >
-                {{ eyebrow }}
-            </p>
-            <h1
-                class="mt-1 max-w-4xl text-[1.75rem] leading-tight font-bold text-balance sm:text-[2.25rem]"
-            >
+    <section
+        class="public-hero relative isolate overflow-hidden pt-36 pb-10 text-white md:pt-30"
+    >
+        <SunRays
+            class="absolute -top-40 -right-36 -z-10 w-[520px] text-white/7"
+        />
+        <div class="page-width">
+            <h1 class="wide max-w-4xl text-2xl font-bold sm:text-3xl">
                 {{ title }}
             </h1>
-            <div
-                v-if="$slots.default"
-                class="mt-3 max-w-3xl text-[1rem] leading-relaxed text-white/85"
-            >
+            <div v-if="$slots.default" class="mt-2 max-w-3xl text-white/90">
                 <slot />
             </div>
         </div>
-        <HeroWaves class="mt-8" />
     </section>
 </template>

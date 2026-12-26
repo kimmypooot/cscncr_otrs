@@ -44,6 +44,12 @@ class RegistrationController extends Controller
             ])->toResponse(request());
         }
 
+        if ($training->slots <= 0) {
+            return Inertia::render('public/RegistrationClosed', [
+                'reason' => 'This training is full. Please choose another schedule.',
+            ])->toResponse(request());
+        }
+
         $email = session('participant_email');
         $values = $email === null ? [] : ParticipantProfile::valuesFor($email);
 

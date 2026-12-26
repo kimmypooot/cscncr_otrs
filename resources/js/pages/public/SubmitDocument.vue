@@ -157,10 +157,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <PageBanner
-        title="Submit a document entry"
-        eyebrow="Human Resource Division"
-    >
+    <PageBanner title="Submit a document entry">
         For CSC NCR divisions and field offices recording an outgoing document
         in the HRD control log. Every submission is reviewed by HRD before it
         becomes a verifiable record.

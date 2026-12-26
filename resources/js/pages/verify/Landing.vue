@@ -6,7 +6,7 @@ import { Head } from '@inertiajs/vue3';
 <template>
     <Head title="Verify a document" />
 
-    <PageBanner title="Verify a Document" eyebrow="Human Resource Division" />
+    <PageBanner title="Verify a Document" />
     <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
         <div class="public-card">
             <p class="mt-4 text-[1.0625rem] leading-relaxed text-ink/75">

@@ -35,7 +35,6 @@ defineProps<{
     </Head>
 
     <PageBanner
-        eyebrow="Human Resource Division"
         :title="
             submission ? 'Submitted for HRD review' : 'Nothing to show here'
         "

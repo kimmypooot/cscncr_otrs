@@ -324,10 +324,12 @@
 }
 
 .public-hero {
-    position: relative;
-    background:
-        linear-gradient(rgb(40 40 168 / 0.91), rgb(40 40 168 / 0.91)),
-        #2828a8 url('/assets/img/cscroncr.jpg') center / cover;
+    background: radial-gradient(
+        90% 120% at 85% 10%,
+        #1a22c9 0%,
+        #010483 48%,
+        #01034f 100%
+    );
 }
 
 .public-button {

@@ -6,6 +6,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { legacyAsset } from '@/lib/legacy';
 
 /**
@@ -40,15 +41,12 @@ onMounted(() => {
 });
 
 defineExpose({ open: () => (step.value = 'certificate') });
-
-const buttonClass =
-    'mx-auto rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none';
 </script>
 
 <template>
     <Dialog :open="step !== null">
         <DialogContent
-            class="public-site flex max-h-[92vh] flex-col border-rule bg-white p-5 text-ink sm:max-w-3xl"
+            class="flex max-h-[92vh] flex-col p-5 sm:max-w-3xl"
             :show-close-button="false"
             @escape-key-down.prevent
             @interact-outside.prevent
@@ -75,25 +73,22 @@ const buttonClass =
                         class="mx-auto h-auto max-w-full"
                     />
                 </a>
-                <button
-                    type="button"
-                    :class="buttonClass"
-                    @click="step = 'notice'"
-                >
+                <Button size="lg" class="mx-auto" @click="step = 'notice'">
                     Proceed
-                </button>
+                </Button>
             </template>
 
             <template v-else>
-                <DialogTitle
-                    class="text-center text-[1.375rem] font-bold text-seal"
+                <DialogTitle class="text-center text-xl font-bold"
                     >DATA PRIVACY NOTICE</DialogTitle
                 >
-                <DialogDescription class="text-center font-semibold text-ink">
+                <DialogDescription
+                    class="text-center font-semibold text-foreground"
+                >
                     (Civil Service Commission National Capital Region)
                 </DialogDescription>
                 <div
-                    class="flex min-h-0 flex-col gap-4 overflow-y-auto pr-3 text-[0.875rem] leading-relaxed [&_h3]:mb-1 [&_h3]:font-bold [&_ul]:mt-2 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:pl-6"
+                    class="flex min-h-0 flex-col gap-4 overflow-y-auto pr-3 text-sm leading-relaxed [&_h3]:mb-1 [&_h3]:font-bold [&_ul]:mt-2 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:pl-6"
                     tabindex="0"
                 >
                     <section>
@@ -204,9 +199,9 @@ const buttonClass =
                         </p>
                     </section>
                 </div>
-                <button type="button" :class="buttonClass" @click="agree">
+                <Button size="lg" class="mx-auto" @click="agree">
                     Agree and Proceed
-                </button>
+                </Button>
             </template>
         </DialogContent>
     </Dialog>

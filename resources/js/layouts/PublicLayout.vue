@@ -1,50 +1,24 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import PrivacyNotice from '@/components/public/PrivacyNotice.vue';
-import { legacyAsset } from '@/lib/legacy';
-import { ArrowUp, Menu, X } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
+import { sealUrl } from '@/lib/seal';
+import { ArrowUp } from '@lucide/vue';
 import { home, login } from '@/routes';
 import { index as myTrainings } from '@/routes/my-trainings';
 import { index as trainingsIndex } from '@/routes/trainings';
 import { about as verifyAbout } from '@/routes/verification';
 
 /**
- * Shell for the public site, in the look of the legacy index.php: logo and
- * menu over the blue hero, turning solid on scroll, and the navy footer.
+ * Shell for the public site, logo and menu over the blue top of every
+ * page, and the navy footer.
  *
  * Internal links use the generated route helpers: this app is mounted under
  * /otrs_v2/public, so a literal "/trainings" would land on the legacy site.
  * Root-absolute links and images belong to the legacy site on purpose.
  */
 const page = usePage();
-const isHome = computed(() => page.component === 'public/Landing');
-
-const menu = computed(() => [
-    { label: 'Home', href: home().url, current: isHome.value },
-    {
-        label: 'About Us',
-        href: isHome.value ? '#about' : home().url + '#about',
-    },
-    {
-        label: 'Trainings',
-        href: isHome.value ? '#trainings' : trainingsIndex().url,
-        current: page.component === 'public/Trainings',
-    },
-    {
-        label: page.props.auth.participant
-            ? 'My Dashboard'
-            : 'Participant Login',
-        href: myTrainings().url,
-    },
-    {
-        label: 'Verify a Document',
-        href: verifyAbout().url,
-        current: page.component.startsWith('verify/'),
-    },
-]);
-
-const open = ref(false);
 const scrolled = ref(false);
 const onScroll = () => (scrolled.value = window.scrollY > 100);
 
@@ -75,15 +49,18 @@ const toTop = () =>
             : 'smooth',
     });
 
-const linkClass = (current?: boolean) => [
-    'relative py-2 text-[0.9375rem] font-medium transition-colors hover:text-white',
-    'after:absolute after:bottom-0.5 after:left-0 after:h-0.5 after:bg-mint after:transition-all hover:after:w-6',
-    current ? 'text-white after:w-6' : 'text-white/80 after:w-0',
+const menu = [
+    { label: 'Trainings', href: trainingsIndex(), within: 'public/Trainings' },
+    { label: 'Verify a document', href: verifyAbout(), within: 'verify/' },
 ];
+const FACEBOOK = 'https://www.facebook.com/cscnationalcapitalregion';
+const footLink = 'py-1 hover:text-white hover:underline';
 </script>
 
 <template>
-    <div class="public-site flex min-h-screen flex-col bg-wash text-ink">
+    <div
+        class="public-site flex min-h-screen flex-col bg-background text-foreground"
+    >
         <a
             href="#main"
             class="sr-only z-50 rounded-md bg-white px-4 py-2 text-seal focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -91,150 +68,103 @@ const linkClass = (current?: boolean) => [
             Skip to content
         </a>
 
-        <header
-            class="fixed inset-x-0 top-0 z-40 transition-all duration-300"
-            :class="scrolled || open ? 'bg-brand shadow-md' : 'bg-transparent'"
-            @keydown.esc="open = false"
-        >
+        <header class="absolute inset-x-0 top-0 z-20 text-white">
             <div
-                class="mx-auto flex max-w-6xl items-center justify-between px-5 transition-all duration-300"
-                :class="scrolled ? 'h-16' : 'h-20'"
+                class="page-width flex flex-wrap items-center gap-x-7 gap-y-3 py-5"
             >
-                <Link :href="home()">
+                <Link :href="home()" class="mr-auto flex items-center gap-3">
                     <img
-                        :src="legacyAsset('img/csc-navlogo.png')"
-                        alt="Civil Service Commission National Capital Region"
-                        width="230"
-                        height="40"
-                        class="h-10 w-auto"
+                        :src="sealUrl"
+                        alt=""
+                        width="44"
+                        height="44"
+                        class="size-11 rounded-full bg-white p-0.5"
                     />
+                    <span class="leading-tight">
+                        <b class="block">CSC National Capital Region</b>
+                        <span class="text-sm text-white/85"
+                            >Online Training Registration System</span
+                        >
+                    </span>
                 </Link>
-
                 <nav
-                    class="hidden items-center gap-7 lg:flex"
                     aria-label="Main"
+                    class="flex flex-wrap items-center gap-x-7 gap-y-2"
                 >
-                    <template v-for="item in menu" :key="item.label">
-                        <a
-                            v-if="item.href.startsWith('#')"
-                            :href="item.href"
-                            :class="linkClass()"
-                            >{{ item.label }}</a
-                        >
-                        <Link
-                            v-else
-                            :href="item.href"
-                            :class="linkClass(item.current)"
-                            :aria-current="item.current ? 'page' : undefined"
-                        >
-                            {{ item.label }}
-                        </Link>
-                    </template>
-                    <a
-                        href="https://www.facebook.com/cscnationalcapitalregion"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :class="linkClass()"
-                        >FB Page</a
-                    >
-                </nav>
-
-                <button
-                    type="button"
-                    class="rounded-md p-2 text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none lg:hidden"
-                    :aria-expanded="open"
-                    aria-controls="mobile-menu"
-                    :aria-label="open ? 'Close menu' : 'Open menu'"
-                    @click="open = !open"
-                >
-                    <component :is="open ? X : Menu" class="size-6" />
-                </button>
-            </div>
-
-            <nav
-                v-if="open"
-                id="mobile-menu"
-                class="mx-4 mb-4 flex flex-col rounded-lg bg-white py-2 shadow-lg lg:hidden"
-                aria-label="Main"
-            >
-                <template v-for="item in menu" :key="item.label">
-                    <component
-                        :is="item.href.startsWith('#') ? 'a' : Link"
+                    <Link
+                        v-for="item in menu"
+                        :key="item.label"
                         :href="item.href"
-                        class="px-5 py-3 text-[0.9375rem] font-medium text-seal hover:bg-wash"
-                        @click="open = false"
+                        class="py-1 text-[15px] decoration-sun decoration-2 underline-offset-8 hover:underline"
+                        :class="
+                            page.component.startsWith(item.within)
+                                ? 'font-semibold underline'
+                                : ''
+                        "
+                        :aria-current="
+                            page.component.startsWith(item.within)
+                                ? 'page'
+                                : undefined
+                        "
+                        >{{ item.label }}</Link
                     >
-                        {{ item.label }}
-                    </component>
-                </template>
-                <a
-                    href="https://www.facebook.com/cscnationalcapitalregion"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="px-5 py-3 text-[0.9375rem] font-medium text-seal hover:bg-wash"
-                >
-                    FB Page
-                </a>
-            </nav>
+                    <Button
+                        class="bg-white text-seal hover:bg-sun hover:text-deep"
+                        as-child
+                    >
+                        <Link :href="myTrainings()">{{
+                            page.props.auth.participant
+                                ? 'My Trainings'
+                                : 'Participant login'
+                        }}</Link>
+                    </Button>
+                </nav>
+            </div>
         </header>
 
         <main id="main" class="flex-1">
             <slot />
         </main>
 
-        <footer class="bg-navy text-[0.875rem] text-white">
-            <div
-                class="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-9 text-center"
-            >
-                <ul
-                    class="flex flex-wrap justify-center gap-x-7 gap-y-2 text-white/85"
-                >
-                    <li>
-                        <Link :href="trainingsIndex()" class="hover:text-mint"
-                            >CSC NCR Offered Trainings</Link
-                        >
-                    </li>
-                    <li>
-                        <Link :href="myTrainings()" class="hover:text-mint">{{
-                            page.props.auth.participant
-                                ? 'My Dashboard'
-                                : 'Participant Login'
-                        }}</Link>
-                    </li>
-                    <li>
-                        <a href="/proof_payment" class="hover:text-mint"
-                            >Upload Proof of Payment</a
-                        >
-                    </li>
-                    <li>
-                        <Link :href="verifyAbout()" class="hover:text-mint"
-                            >Verify a Document</Link
-                        >
-                    </li>
-                    <li>
-                        <button
-                            type="button"
-                            class="hover:text-mint"
-                            @click="privacy?.open()"
-                        >
-                            Data Privacy Notice
-                        </button>
-                    </li>
-                    <li>
-                        <Link :href="login()" class="hover:text-mint"
-                            >Staff Login</Link
-                        >
-                    </li>
-                </ul>
-                <div class="border-t border-white/15 pt-5">
-                    <p class="font-semibold">
-                        Copyright &copy; {{ new Date().getFullYear() }} &bull;
+        <footer class="bg-deep py-10 text-white/85">
+            <div class="page-width">
+                <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
+                    <p class="font-semibold text-white">
                         Civil Service Commission National Capital Region
                     </p>
-                    <p class="mt-1 text-white/75">
-                        Developed by CSC NCR - Information Technology Group
+                    <div class="flex flex-wrap gap-x-7 gap-y-2 md:ml-auto">
+                        <Link :href="home().url + '#about'" :class="footLink"
+                            >About CSC NCR</Link
+                        >
+                        <a href="/proof_payment" :class="footLink"
+                            >Upload proof of payment</a
+                        >
+                        <button
+                            type="button"
+                            :class="footLink"
+                            @click="privacy?.open()"
+                        >
+                            Data privacy notice
+                        </button>
+                        <a
+                            :href="FACEBOOK"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :class="footLink"
+                            >Facebook page</a
+                        >
+                        <Link :href="login()" :class="footLink"
+                            >Staff login</Link
+                        >
+                    </div>
+                </div>
+                <div class="mt-6 border-t border-white/15 pt-5 text-sm">
+                    <p>
+                        Copyright &copy; {{ new Date().getFullYear() }} Civil
+                        Service Commission National Capital Region. Developed by
+                        CSC NCR - Information Technology Group.
                     </p>
-                    <p v-if="visitors !== null" class="mt-1 text-white/75">
+                    <p v-if="visitors !== null" class="mt-1">
                         Visitors: {{ visitors.toLocaleString('en-PH') }}
                     </p>
                 </div>
@@ -245,7 +175,7 @@ const linkClass = (current?: boolean) => [
             v-if="scrolled"
             type="button"
             aria-label="Back to top"
-            class="fixed right-4 bottom-4 z-30 flex size-11 items-center justify-center rounded-full bg-seal text-white shadow-lg transition-colors hover:bg-brand focus-visible:ring-2 focus-visible:ring-mint focus-visible:outline-none"
+            class="fixed right-4 bottom-4 z-30 flex size-11 items-center justify-center rounded-full bg-seal text-white shadow-lg transition-colors hover:bg-deep focus-visible:ring-3 focus-visible:ring-sun focus-visible:outline-none"
             @click="toTop"
         >
             <ArrowUp class="size-5" />
