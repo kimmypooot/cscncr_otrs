@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import DataPagination from '@/components/DataPagination.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -56,7 +57,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -105,16 +106,11 @@ watch(
 <template>
     <Head title="Certificates from a List" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                Certificates from a List
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                For people who are not registered in OTRS. For a training in
-                OTRS, please open its Certificates page instead.
-            </p>
-        </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Certificates from a List"
+            text="For people who are not registered in OTRS. For a training in OTRS, please open its Certificates page instead."
+        />
 
         <Alert>
             <AlertDescription>

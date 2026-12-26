@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import FileDrop from '@/components/FileDrop.vue';
 import InputError from '@/components/InputError.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -21,7 +22,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -48,16 +49,11 @@ function save() {
 <template>
     <Head title="Certificate Signatory" />
 
-    <div class="flex max-w-3xl flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                Certificate Signatory
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                The Regional Director's details, as printed on every
-                certificate. Certificates already issued do not change.
-            </p>
-        </div>
+    <div class="max-w-4xl grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="Certificate Signatory"
+            text="The Regional Director's details, as printed on every certificate. Certificates already issued do not change."
+        />
 
         <Alert v-if="!signatory.hasSignature">
             <AlertDescription>
