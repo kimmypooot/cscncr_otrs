@@ -21,6 +21,9 @@ void createInertiaApp({
                 return ParticipantLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
+            // The attendance scanner fills the phone's screen.
+            case name.startsWith('scan/'):
+                return null;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:

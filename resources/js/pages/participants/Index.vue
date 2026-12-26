@@ -32,6 +32,7 @@ import {
     Download,
     ExternalLink,
     Paperclip,
+    ScanLine,
     Search,
     ShieldCheck,
     UserPlus,
@@ -44,6 +45,7 @@ import {
     index as participantsIndex,
     show as participantShow,
 } from '@/routes/participants';
+import { index as scannersIndex } from '@/routes/scanners';
 
 interface ParticipantRow {
     id: number;
@@ -88,6 +90,8 @@ const props = defineProps<{
     statuses: string[];
     emails: StaffEmail[];
     canTransfer: boolean;
+    /** Held in person, so attendance can be scanned. */
+    canScan: boolean;
     trainingStatuses: string[];
     transferTargets: { id: number; label: string; slots: number | null }[];
     officeLabel: string;
@@ -180,6 +184,15 @@ defineOptions({
             <Button class="bg-white/15 text-white hover:bg-white/25" as-child>
                 <a :href="exportMethod(training.id, { query: filters }).url"
                     ><Download aria-hidden="true" />Export to Excel</a
+                >
+            </Button>
+            <Button
+                v-if="canScan"
+                class="bg-white/15 text-white hover:bg-white/25"
+                as-child
+            >
+                <Link :href="scannersIndex(training.id)"
+                    ><ScanLine aria-hidden="true" />Set up scanner</Link
                 >
             </Button>
         </TrainingHeader>

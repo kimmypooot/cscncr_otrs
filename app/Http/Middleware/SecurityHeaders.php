@@ -16,7 +16,7 @@ class SecurityHeaders
         'X-Content-Type-Options' => 'nosniff',
         // Verification and password-reset addresses are secrets; other sites get only the domain.
         'Referrer-Policy'        => 'strict-origin-when-cross-origin',
-        // QR codes are read by the phone's own camera app, not by a page.
+        // Only the attendance scanner opens a camera; see handle().
         'Permissions-Policy'     => 'camera=(), microphone=(), geolocation=()',
     ];
 
@@ -28,6 +28,10 @@ class SecurityHeaders
         if ($request->secure()) {
             // shortcut: 30 days, because browsers remember it and it cannot be taken back sooner; raise to a year once the live site has run on it.
             $headers['Strict-Transport-Security'] = 'max-age=2592000';
+        }
+
+        if ($request->routeIs('scan.show')) {
+            $headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()';
         }
 
         foreach ($headers as $name => $value) {
