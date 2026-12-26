@@ -18,6 +18,7 @@ use App\Services\CertificateService;
 use App\Services\EvaluationService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
+use App\Services\RefundService;
 use App\Services\SecureStorage;
 use App\Services\TrainingOutputService;
 use App\Services\WithdrawalService;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -67,6 +69,7 @@ class MyTrainingsController extends Controller
         private readonly CertificateService $certificates,
         private readonly TrainingOutputService $outputs,
         private readonly EvaluationService $evaluations,
+        private readonly RefundService $refunds,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -169,7 +172,7 @@ class MyTrainingsController extends Controller
     /** @return Collection<int,array<string,mixed>> */
     private function presented(string $email): Collection
     {
-        return $this->registrations($email)->with(['certificates', 'outputs', 'evaluations.ratings'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
+        return $this->registrations($email)->with(['certificates', 'outputs', 'evaluations.ratings', 'refunds.steps'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
     }
 
     public function sendCode(Request $request): RedirectResponse
@@ -445,6 +448,36 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.index');
     }
 
+    public function requestRefund(Request $request, int $participant): RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $registration = $this->registrations($email)->findOrFail($participant);
+        $data = $request->validate([
+            'amount'         => ['required', ...RefundController::AMOUNT],
+            'reason'         => ['required', 'string', 'max:500'],
+            'account_name'   => ['required', 'string', 'max:160'],
+            'bank_name'      => ['required', 'string', 'max:160'],
+            'account_number' => ['required', 'string', 'regex:/^[0-9][0-9 -]{4,28}[0-9]$/'],
+        ], [
+            'reason.required'         => 'Please tell us why you are asking for a refund.',
+            'account_name.required'   => 'Please enter the name on the account.',
+            'bank_name.required'      => 'Please enter the bank.',
+            'account_number.required' => 'Please enter the account number.',
+            'account_number.regex'    => 'Please enter the account number using digits only.',
+            ...RefundController::MESSAGES,
+        ]);
+
+        $this->refunds->request($registration, $data);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Your refund request has been sent.']);
+
+        return to_route('my-trainings.index');
+    }
+
     public function profile(Request $request): Response|RedirectResponse
     {
         $email = $request->session()->get('participant_email');
@@ -596,6 +629,8 @@ class MyTrainingsController extends Controller
             'hasProof'       => (string) $p->proof_file !== '',
             'canUpload'      => $canUpload,
             'withdrawing'    => $p->withdrawals()->pending()->exists(),
+            'refund'         => $this->presentRefund($p),
+            'canRefund'      => $this->refunds->canRequest($p),
             'canWithdraw'    => app(WithdrawalService::class)->canRequest($p),
             'hasCertificate' => SecureStorage::resolveCertificatePath($p->cert_file) !== null,
             'certificates'   => $p->certificates->map->summary()->all(),
@@ -661,5 +696,22 @@ class MyTrainingsController extends Controller
             detail: ($previous === '' ? 'Uploaded' : 'Replaced') . ' by the participant, for ' . $participant->fullName(),
             actor: 'participant',
         );
+    }
+
+    /**
+     * The latest request, without the bank account or who in the office moved it.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function presentRefund(Participant $p): ?array
+    {
+        $refund = $p->refunds->last();
+
+        return $refund === null ? null : [
+            'id'      => $refund->id,
+            'amount'  => $refund->amount,
+            'label'   => $refund->status->label(),
+            'history' => array_map(fn (array $step): array => Arr::except($step, 'by'), $this->refunds->history($refund)),
+        ];
     }
 }

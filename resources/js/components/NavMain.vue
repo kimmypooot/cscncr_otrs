@@ -104,6 +104,12 @@ watch(currentUrl, follow);
                         >
                             <component :is="item.icon" aria-hidden="true" />
                             <span>{{ item.title }}</span>
+                            <span
+                                v-if="item.waiting"
+                                class="ml-auto rounded-full bg-white px-2 text-xs leading-5 font-semibold text-deep tabular-nums group-data-[collapsible=icon]:hidden"
+                                >{{ item.waiting
+                                }}<span class="sr-only"> waiting</span></span
+                            >
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -1,4 +1,5 @@
 import type { OutputDay } from '@/lib/outputs';
+import type { RefundStep } from '@/lib/refunds';
 
 /** One of the participant's own registrations. See MyTrainingsController::present(). */
 export interface Registration {
@@ -32,6 +33,14 @@ export interface Registration {
     /** Asked to withdraw; the office has not answered yet. */
     withdrawing: boolean;
     canWithdraw: boolean;
+    /** The latest refund request. */
+    refund: {
+        id: number;
+        amount: string;
+        label: string;
+        history: RefundStep[];
+    } | null;
+    canRefund: boolean;
     hasCertificate: boolean;
     certificates: { id: number; label: string; number: string | null }[];
     /** One issued before the current formats, kept as a file only. */

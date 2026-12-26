@@ -128,6 +128,7 @@ function save() {
     form.transform((data) => ({
         status: data.choice,
         // A receipt belongs to money received; the history keeps the old one.
+        // Cancelled is the exception: the server keeps it, for a refund.
         ...(data.choice === 'Paid'
             ? {
                   orno: data.orno,

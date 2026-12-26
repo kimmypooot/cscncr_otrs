@@ -19,6 +19,7 @@ import FileDrop from '@/components/FileDrop.vue';
 import MyEvaluations from '@/components/MyEvaluations.vue';
 import MyOutputs from '@/components/MyOutputs.vue';
 import MyQrCode from '@/components/MyQrCode.vue';
+import MyRefund from '@/components/MyRefund.vue';
 import SunRays from '@/components/SunRays.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -591,6 +592,11 @@ const badge =
                         :training="r.training"
                         :days="r.evaluations"
                     />
+                    <MyRefund
+                        v-if="r.refund || r.canRefund"
+                        class="basis-full"
+                        :registration="r"
+                    />
 
                     <details class="mt-4 border-t pt-3">
                         <summary
@@ -704,6 +710,11 @@ const badge =
                         :training="r.training"
                         :days="r.evaluations"
                     />
+                    <MyRefund
+                        v-if="r.refund || r.canRefund"
+                        class="basis-full"
+                        :registration="r"
+                    />
                 </li>
             </ul>
         </section>
@@ -719,8 +730,8 @@ const badge =
                     <DialogTitle>Ask to withdraw</DialogTitle>
                     <DialogDescription>
                         {{ leaving?.training }}. Your slot is kept until the
-                        office replies by email. A fee already paid is not
-                        returned automatically.
+                        office replies by email. If your payment was confirmed,
+                        you can then ask for a refund here.
                     </DialogDescription>
                 </DialogHeader>
                 <div class="grid gap-1.5">

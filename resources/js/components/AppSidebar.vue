@@ -20,6 +20,7 @@ import {
     PhilippinePeso,
     ScanLine,
     Star,
+    Undo2,
     Users,
     UserStar,
     Wallet,
@@ -61,6 +62,7 @@ import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
 import { index as reportsIndex } from '@/routes/reports';
+import { index as refundsIndex } from '@/routes/refunds';
 import { index as speakersIndex } from '@/routes/speakers';
 import { index as supervisoryIndex } from '@/routes/supervisory';
 import type { NavItem } from '@/types';
@@ -201,6 +203,13 @@ const allNavItems: GatedNavItem[] = [
         icon: PhilippinePeso,
     },
     {
+        title: 'Refunds',
+        group: 'Records and reports',
+        hrdOnly: true,
+        href: refundsIndex(),
+        icon: Undo2,
+    },
+    {
         title: 'Collecting officers',
         group: 'Records and reports',
         hrdOnly: true,
@@ -261,9 +270,13 @@ const navGroups = computed(() =>
     ['', 'Trainings', 'Certificates', 'Emails', 'Records and reports', 'System']
         .map((label) => ({
             label,
-            items: allNavItems.filter(
-                (item) => item.group === label && allowed(item),
-            ),
+            items: allNavItems
+                .filter((item) => item.group === label && allowed(item))
+                .map((item) =>
+                    item.title === 'Refunds'
+                        ? { ...item, waiting: page.props.refundsWaiting }
+                        : item,
+                ),
         }))
         .filter((group) => group.items.length > 0),
 );
