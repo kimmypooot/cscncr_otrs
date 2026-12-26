@@ -50,16 +50,16 @@ const mark = computed(() => {
             class="block font-bold"
             :class="
                 mark.long
-                    ? 'text-[1.7rem] leading-[1.1] tracking-tight whitespace-normal'
+                    ? 'text-[1.375rem] leading-[1.1] tracking-tight whitespace-normal'
                     : big
                       ? 'text-7xl'
-                      : 'text-[2.9rem]'
+                      : 'text-[2.125rem]'
             "
             >{{ mark.top }}</b
         >{{ ' ' }}
         <span
             class="mt-1 block font-semibold"
-            :class="big ? 'text-2xl' : 'text-lg'"
+            :class="big ? 'text-xl' : 'text-base'"
             >{{ mark.under }}</span
         >
     </p>

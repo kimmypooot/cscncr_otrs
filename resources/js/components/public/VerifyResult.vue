@@ -29,7 +29,7 @@ const TONES = {
                     aria-hidden="true"
                 />
                 <div>
-                    <h2 class="text-[1.375rem] leading-tight font-semibold">
+                    <h2 class="text-2xl leading-tight font-semibold">
                         {{ title }}
                     </h2>
                     <p>{{ text }}</p>

@@ -57,7 +57,7 @@ const STAFF = [
                             : 'Manage trainings from registration to certificate.'
                     }}
                 </p>
-                <ul class="mt-7 space-y-3.5 text-lg">
+                <ul class="mt-7 space-y-3.5 text-base">
                     <li
                         v-for="item in participant ? PARTICIPANT : STAFF"
                         :key="item"
@@ -87,7 +87,7 @@ const STAFF = [
                     height="56"
                     class="mb-5 size-14 rounded-full bg-white p-0.5 lg:hidden"
                 />
-                <h1 class="wide text-[1.75rem] leading-tight font-bold">
+                <h1 class="wide text-3xl leading-tight font-bold">
                     {{ title }}
                 </h1>
                 <p class="mt-2 mb-8 text-muted-foreground">{{ description }}</p>

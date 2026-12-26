@@ -131,7 +131,7 @@ const mandate = [
     'Adopt measures to promote responsiveness in public service.',
 ];
 
-const h2 = 'wide text-[1.625rem] font-bold sm:text-[2.125rem]';
+const h2 = 'wide text-[1.375rem] font-bold sm:text-[1.625rem]';
 const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
 </script>
 
@@ -149,11 +149,11 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
         >
             <div>
                 <h1
-                    class="wide text-[1.75rem] font-bold sm:text-[2.5rem] lg:text-[3rem]"
+                    class="wide text-[1.625rem] font-bold sm:text-[2rem] lg:text-[2.375rem]"
                 >
                     Learn more. Serve better.
                 </h1>
-                <p class="mt-5 max-w-[46ch] text-lg text-white/90">
+                <p class="mt-5 max-w-[46ch] text-base text-white/90">
                     Register for CSC NCR trainings, follow your payment, and
                     keep every certificate in one account.
                 </p>
@@ -319,7 +319,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
         <div class="page-width py-16">
             <ShieldCheck class="size-10 text-sun" aria-hidden="true" />
             <h2 class="mt-4" :class="h2">Is this certificate genuine?</h2>
-            <p class="mt-4 max-w-[52ch] text-lg text-white/90">
+            <p class="mt-4 max-w-[52ch] text-base text-white/90">
                 Scan the QR code printed on the certificate or document with
                 your phone's camera. No account needed.
             </p>
