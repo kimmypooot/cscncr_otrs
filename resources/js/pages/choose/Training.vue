@@ -7,12 +7,13 @@ import PageHeader from '@/components/PageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { dashboard } from '@/routes';
 import { index as certificatesIndex } from '@/routes/certificates';
+import { index as evaluationsIndex } from '@/routes/evaluations';
 import { index as outputsIndex } from '@/routes/outputs';
 import { index as scannersIndex } from '@/routes/scanners';
 
 /** Where a sidebar link leads when the work belongs to one training. */
 const props = defineProps<{
-    for: 'attendance' | 'outputs' | 'certificates';
+    for: 'attendance' | 'outputs' | 'evaluations' | 'certificates';
     trainings: {
         id: number;
         name: string;
@@ -35,6 +36,12 @@ const PAGES = {
         text: 'Choose a training to collect or check what its participants submitted.',
         none: 'No training is collecting outputs right now.',
         open: outputsIndex,
+    },
+    evaluations: {
+        title: 'Speaker evaluations',
+        text: 'Choose a training to set its speakers, print its daily QR codes, or read the evaluations.',
+        none: 'No training from the last 90 days or coming up.',
+        open: evaluationsIndex,
     },
     certificates: {
         title: 'Issue certificates',

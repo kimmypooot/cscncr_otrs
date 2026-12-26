@@ -77,6 +77,7 @@ const props = defineProps<{
     venue: string;
     hourTypes: string[];
     unfinishedOutputs: { name: string; days: string }[];
+    unfinishedEvaluations: { name: string; days: string }[];
     canIssue: boolean;
     notReady: string | null;
     officeLabel: string;
@@ -196,6 +197,21 @@ defineOptions({
                 </summary>
                 <ul class="mt-2 list-disc pl-5">
                     <li v-for="(p, i) in unfinishedOutputs" :key="i">
+                        {{ p.name }}: {{ p.days }}
+                    </li>
+                </ul>
+            </details>
+        </Notice>
+
+        <Notice v-if="unfinishedEvaluations.length">
+            <details>
+                <summary class="cursor-pointer">
+                    People on this list who have not evaluated the speakers:
+                    {{ unfinishedEvaluations.length }}. Certificates can still
+                    be issued.
+                </summary>
+                <ul class="mt-2 list-disc pl-5">
+                    <li v-for="(p, i) in unfinishedEvaluations" :key="i">
                         {{ p.name }}: {{ p.days }}
                     </li>
                 </ul>

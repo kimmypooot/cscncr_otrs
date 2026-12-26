@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(__DIR__ . '/../routes/backups.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/emails.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/outputs.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/evaluations.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/hrd-office.php');
             // Sets its own middleware: phones use it without a session.
             Route::group([], __DIR__ . '/../routes/scanner.php');

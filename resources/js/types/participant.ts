@@ -47,6 +47,8 @@ export interface Registration {
         | null;
     /** Null unless outputs are collected from this participant. */
     outputs: OutputDay[] | null;
+    /** The days whose speakers this participant can evaluate. */
+    evaluations: { day: number; date: string; open: boolean; done: boolean }[];
 }
 
 /** Still owed something by the participant. */
