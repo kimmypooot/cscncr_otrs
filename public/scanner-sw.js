@@ -42,10 +42,10 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
     const { request } = event;
-    if (
-        request.method !== 'GET' ||
-        new URL(request.url).origin !== self.location.origin
-    ) {
+    if (request.method !== 'GET') return;
+    if (new URL(request.url).origin !== self.location.origin) {
+        // The page waits for the font's style sheet before it shows anything.
+        if (request.destination === 'style') event.respondWith(font(request));
         return;
     }
     if (request.mode === 'navigate') {
@@ -57,6 +57,14 @@ self.addEventListener('fetch', (event) => {
         );
     }
 });
+
+async function font(request) {
+    try {
+        return await fetch(request, { signal: AbortSignal.timeout(WAIT_MS) });
+    } catch {
+        return new Response('', { headers: { 'Content-Type': 'text/css' } });
+    }
+}
 
 async function page(request) {
     const saved = await caches.match(request, { ignoreSearch: true });

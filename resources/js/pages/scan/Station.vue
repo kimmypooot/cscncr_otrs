@@ -218,8 +218,9 @@ const recent = computed(() => scans.value.slice(-5).reverse());
             <Notice v-if="waiting.length" tone="warning">
                 {{ waiting.length }}
                 {{ waiting.length === 1 ? 'scan is' : 'scans are' }} still on
-                this phone. Open a new link for this training here and they will
-                be sent. Please do not clear this browser's data.
+                this phone. Open a new link for this training here to send
+                {{ waiting.length === 1 ? 'it' : 'them' }}. Please do not clear
+                this browser's data.
             </Notice>
         </section>
 

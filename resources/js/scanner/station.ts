@@ -26,7 +26,8 @@ export interface StationProps {
 }
 
 const BATCH = 200;
-const SEND_EVERY = 60_000;
+/** Venue Wi-Fi without internet looks connected to a phone, so nothing announces the signal's return. */
+const SEND_EVERY = 15_000;
 /** Often enough to see the other doors, rarely enough for mobile data. */
 const LIST_EVERY = 5 * 60_000;
 const CLOCK_LIMIT = 5 * 60_000;
@@ -328,7 +329,9 @@ export function useStation(props: StationProps) {
         if (online.value) void refresh();
     };
     const back = () => {
-        if (document.visibilityState === 'visible') now.value = new Date();
+        if (document.visibilityState !== 'visible') return;
+        now.value = new Date();
+        void send();
     };
 
     onMounted(async () => {

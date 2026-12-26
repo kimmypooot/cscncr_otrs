@@ -13,6 +13,10 @@ import type { TrainingHeading } from '@/types/otrs';
 const props = defineProps<{ heading: TrainingHeading }>();
 
 const page = usePage();
+/** The scanner is opened from the participants. */
+const current = computed(() =>
+    page.component === 'scanners/Index' ? 'participants/Index' : page.component,
+);
 const tabs = computed(() =>
     [
         {
@@ -77,11 +81,11 @@ const tabs = computed(() =>
                 :href="tab.href"
                 class="rounded-t-lg px-3 py-2.5 focus-visible:ring-3 focus-visible:ring-sun focus-visible:outline-none focus-visible:ring-inset sm:px-4"
                 :class="
-                    page.component === tab.page
+                    current === tab.page
                         ? 'bg-background font-semibold text-primary'
                         : 'text-white hover:bg-white/15'
                 "
-                :aria-current="page.component === tab.page ? 'page' : undefined"
+                :aria-current="current === tab.page ? 'page' : undefined"
                 >{{ tab.title }}</Link
             >
         </nav>

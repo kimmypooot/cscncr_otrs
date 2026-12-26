@@ -14,7 +14,7 @@
 
 ## Tasks
 
-- [ ] **1. Server.** `AttendanceService::mark(..., ?CarbonInterface $at, ?string $via): bool`; `AttendanceScanner` model and migration; `ScannerService::{issue, turnOff, visibleTo, grant, open, roster, sync}`; `ScannerController` (staff) and `ScanController` (phone); `routes/scanner.php`, the phone's three data routes without session or CSRF; camera allowed only on `scan.show`. Tests: `tests/Feature/OfflineScannerTest.php`.
-- [ ] **2. Phone.** `resources/js/scanner/{resolve,store,camera,station}.ts`, `public/scanner-sw.js`, `pages/scan/Station.vue`. Check: `scripts/scanner-check.ts` for the decisions; the rest in a browser with the network off.
-- [ ] **3. Staff.** `pages/scanners/Index.vue`; button on the training's Participants page; mention in Home's Record attendance.
-- [ ] **4. Checks.** Whole suite, format, lint, types, phpstan, build; phone, desktop and dark; offline reopen; pull request.
+- [x] **1. Server.** `AttendanceService::mark(..., ?CarbonInterface $at, ?string $via): bool`; `AttendanceScanner` model and migration; `ScannerService::{issue, turnOff, visibleTo, grant, open, roster, sync}`; `ScannerController` (staff) and `ScanController` (phone); `routes/scanner.php`, the phone's three data routes without session or CSRF; camera allowed only on `scan.show`. Tests: `tests/Feature/OfflineScannerTest.php`.
+- [x] **2. Phone.** `resources/js/scanner/{resolve,store,camera,station}.ts`, `public/scanner-sw.js`, `pages/scan/Station.vue`. Check: `scripts/scanner-check.ts` for the decisions; the rest in a browser with the network off.
+- [x] **3. Staff.** `pages/scanners/Index.vue`; button on the training's Participants page; mention in Home's Record attendance.
+- [x] **4. Checks.** Whole suite, format, lint, types, phpstan, build; phone, desktop and dark; offline reopen; pull request.

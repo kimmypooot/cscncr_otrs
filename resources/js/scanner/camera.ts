@@ -136,17 +136,20 @@ export class Camera {
     }
 }
 
+/** One for all scans: iPhones allow only a few. */
+let audio: AudioContext | undefined;
+
 /** The helper is looking at the person, not the screen: high for present, low for a problem. */
 export function signal(good: boolean) {
     navigator.vibrate?.(good ? 40 : [60, 60, 60]);
     try {
-        const audio = new AudioContext();
+        audio ??= new AudioContext();
+        void audio.resume();
         const tone = audio.createOscillator();
         const volume = audio.createGain();
         tone.frequency.value = good ? 880 : 300;
         volume.gain.value = 0.08;
         tone.connect(volume).connect(audio.destination);
-        tone.onended = () => void audio.close();
         tone.start();
         tone.stop(audio.currentTime + (good ? 0.12 : 0.3));
     } catch {
