@@ -87,7 +87,7 @@ class UndoService
             foreach ($decision['before'] as $id => $old) {
                 // Through the payment code, so whatever a payment change sets off happens here too.
                 array_key_exists('status', $old)
-                    ? $this->participants->recordPayment($rows[$id], (string) $old['status'], $old['orno'], $old['ordate'], $old['collecting_officer'], $actor)
+                    ? $this->participants->recordPayment($rows[$id], (string) $old['status'], $old['orno'], $old['ordate'], $old['collecting_officer'], $actor, notify: false)
                     : $rows[$id]->forceFill($old)->save();
             }
         });

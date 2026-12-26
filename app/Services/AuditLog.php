@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -148,6 +149,19 @@ final class AuditLog
             $changedAfter,
             $detail ?? 'Changed: ' . implode(', ', array_keys($changedAfter)),
         );
+    }
+
+    /**
+     * How far the database's clock is ahead of UTC, in minutes.
+     *
+     * `created_at` is filled in by the database, in its own time zone: Manila
+     * on some servers, UTC on others. Rounded, as the two clocks differ by seconds.
+     */
+    public static function clockOffset(): int
+    {
+        $now = CarbonImmutable::parse(DB::selectOne('SELECT CURRENT_TIMESTAMP as t')->t, 'UTC');
+
+        return (int) (round(CarbonImmutable::now('UTC')->diffInMinutes($now) / 15) * 15);
     }
 
     /**

@@ -16,6 +16,7 @@ import {
     ScanLine,
     Search,
     ShieldAlert,
+    UserMinus,
     UserPlus,
 } from '@lucide/vue';
 import type { LucideIcon } from '@lucide/vue';
@@ -45,7 +46,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { statusVariant } from '@/lib/status';
-import { dashboard } from '@/routes';
+import { activityLog, dashboard } from '@/routes';
 import { index as backupsIndex } from '@/routes/backups';
 import { index as collectionsIndex } from '@/routes/collections';
 import { index as certificatesIndex } from '@/routes/certificates';
@@ -91,6 +92,7 @@ const props = defineProps<{
         paidAmount: number;
         pendingAmount: number;
     };
+    withdrawals: { count: number; oldest: string | null };
     trend: { label: string; count: number }[];
     programmes: Programme[];
     upcoming: { id: number; name: string; dateRange: string }[];
@@ -218,6 +220,14 @@ const tasks = computed<Task[]>(() => {
             run: openReview,
         },
         {
+            show: props.withdrawals.count > 0,
+            icon: UserMinus,
+            count: props.withdrawals.count,
+            text: 'participants asked to withdraw',
+            action: 'Answer the oldest',
+            href: props.withdrawals.oldest ?? undefined,
+        },
+        {
             show: readyCount.value > 0,
             icon: Award,
             count: readyCount.value,
@@ -269,7 +279,8 @@ const tasks = computed<Task[]>(() => {
                 icon: ShieldAlert,
                 count: h.failedSignIns,
                 text: 'failed sign-ins in the last 24 hours',
-                action: '',
+                action: 'Open the activity log',
+                href: activityLog({ query: { action: 'LOGIN_FAILED' } }).url,
             },
         );
     }
@@ -666,6 +677,9 @@ defineOptions({
                         </p>
                     </li>
                 </ul>
+                <Button variant="outline" class="mt-3 w-full" as-child>
+                    <Link :href="activityLog()">Open the activity log</Link>
+                </Button>
             </section>
 
             <section

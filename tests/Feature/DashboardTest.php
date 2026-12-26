@@ -84,6 +84,17 @@ class DashboardTest extends TestCase
         );
     }
 
+    /** The same 20% as in Collections, or the two pages would disagree. */
+    public function test_the_prime_hrm_discount_is_taken_off_the_amounts(): void
+    {
+        $this->seedTwoRunsOfOneProgramme();
+        DB::table('participants')->where('location', 'DOH')->update(['prime_hrm_discount' => 'Yes']);
+
+        $this->actingAs($this->hrdAdmin())->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('totals.paidAmount', 2560)
+            ->where('totals.pendingAmount', 720));
+    }
+
     /** The page must not tell one office anything about another, or about the system. */
     public function test_a_field_office_sees_only_its_own_figures(): void
     {

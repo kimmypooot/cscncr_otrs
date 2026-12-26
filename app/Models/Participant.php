@@ -117,6 +117,9 @@ class Participant extends Model
         self::STATUS_NOT_QUALIFIED,
     ];
 
+    /** The ones that count against a training's slots. */
+    public const HOLDS_SLOT = [self::STATUS_PAID, self::STATUS_PENDING, self::STATUS_PROMISSORY_NOTE];
+
     public const TRAINING_NOT_COMPLETED = 'Not Completed';
 
     public const TRAINING_COMPLETED = 'Completed';
@@ -205,6 +208,12 @@ class Participant extends Model
     public function certificates(): HasMany
     {
         return $this->hasMany(IssuedCertificate::class)->orderBy('id');
+    }
+
+    /** @return HasMany<WithdrawalRequest, $this> */
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(WithdrawalRequest::class);
     }
 
     // ------------------------------------------------------------- querying

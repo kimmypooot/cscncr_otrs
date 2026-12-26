@@ -7,6 +7,7 @@ use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
 use Tests\Concerns\MakesRegistrations;
@@ -65,6 +66,30 @@ class UndoTest extends TestCase
         $this->assertSame(2, DB::table('audit_log')->where('action', 'PAYMENT_STATUS_CHANGED')->count());
         $this->assertSame(1, DB::table('audit_log')->where('action', 'DECISION_UNDONE')->count());
         $this->assertSame('error', $this->undo($token), 'one use only');
+    }
+
+    public function test_undo_does_not_email_payment_confirmed_again(): void
+    {
+        Mail::fake();
+        $this->travelTo('2026-02-25 03:00:00');
+        $person = $this->register($this->course, ['status' => 'Paid']);
+        $token = $this->post("/participants/{$person->id}/payment", ['status' => 'Cancelled'])
+            ->getSession()->get('inertia.flash_data')['toast']['undo'];
+
+        $this->assertSame('success', $this->undo($token));
+        $this->assertSame('Paid', $person->refresh()->status);
+        Mail::assertNothingSent();
+    }
+
+    public function test_someone_who_withdrew_gets_no_undo(): void
+    {
+        $person = $this->register($this->course, ['status' => 'Cancelled']);
+        DB::table('withdrawal_requests')->insert(['participant_id' => $person->id, 'reason' => 'x', 'status' => 'Approved', 'slot_returned' => true]);
+
+        $toast = $this->post("/participants/{$person->id}/payment", ['status' => 'Pending'])
+            ->assertSessionHasNoErrors()->getSession()->get('inertia.flash_data')['toast'];
+
+        $this->assertNull($toast['undo'] ?? null);
     }
 
     public function test_a_corrected_leading_zero_counts_as_a_change(): void

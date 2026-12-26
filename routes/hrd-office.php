@@ -5,10 +5,11 @@
 | HRD office tools — HRD ONLY
 |--------------------------------------------------------------------------
 |
-| Report of Collections, the HRD calendar and the maintenance switch. The
+| Report of Collections, the activity log, the HRD calendar and the maintenance switch. The
 | switch closes the public pages of BOTH applications, so it is a PUT.
 */
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CollectionsReportController;
 use App\Http\Controllers\HrdCalendarController;
 use App\Http\Controllers\ReportController;
@@ -25,6 +26,8 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
 
     Route::get('supervisory-courses', [SupervisoryController::class, 'index'])->name('supervisory.index');
     Route::put('supervisory-courses', [SupervisoryController::class, 'update'])->name('supervisory.update');
+
+    Route::get('activity-log', ActivityLogController::class)->name('activity-log');
 
     Route::get('site-maintenance', [SiteMaintenanceController::class, 'edit'])->name('site-maintenance.edit');
     Route::put('site-maintenance', [SiteMaintenanceController::class, 'update'])

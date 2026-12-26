@@ -68,6 +68,7 @@ class PaymentPanelTest extends TestCase
                 'collecting_officer' => 'SAMPLE OFFICER',
                 // Recorded, but the file is no longer on disk.
                 'proof'    => ['url' => null, 'image' => true],
+                'withdrawal' => null,
                 'officers' => ['SAMPLE OFFICER'],
             ]));
     }

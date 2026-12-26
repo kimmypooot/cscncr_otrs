@@ -18,11 +18,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Report of Collections. Port of admin/hrd/report-collections.php and
  * fetch_report_collections.php.
  *
- * The amounts reproduce the legacy arithmetic exactly — programme fee times
- * head count — so the two applications cannot give the office two different
- * totals for the same month. No peso amount is stored per participant, so that
- * arithmetic has known blind spots. The legacy report was silent about them;
- * this one counts them in `notes` rather than quietly changing the figures.
+ * Programme fee times head count, as in the legacy report, less the 20%
+ * PRIME-HRM discount, which that report ignores: the two totals differ by the
+ * `discountAmount` in `notes`. No peso amount is stored per participant, so the
+ * fee is the training's fee today. `notes` counts what the figures leave out.
  */
 class CollectionsReportController extends Controller
 {
@@ -39,6 +38,7 @@ class CollectionsReportController extends Controller
             'notes'   => [
                 'promissory' => $rows->sum('promissory'),
                 'discounted' => $rows->sum('discounted'),
+                'discountAmount' => $rows->sum('discountAmount'),
                 'withoutFee' => $rows->where('feeKnown', false)->sum(fn (array $r) => $r['pending'] + $r['paid']),
             ],
         ]);
@@ -89,6 +89,7 @@ class CollectionsReportController extends Controller
     public function rows(?int $month, ?int $year): Collection
     {
         $count = 'SUM(CASE WHEN p.status = ? THEN 1 ELSE 0 END)';
+        $discounted = "SUM(CASE WHEN p.status = ? AND p.prime_hrm_discount = 'Yes' THEN 1 ELSE 0 END)";
 
         return DB::table('participants as p')
             ->select('p.training', 'p.training_start_date', 'p.training_end_date')
@@ -105,10 +106,8 @@ class CollectionsReportController extends Controller
             ->selectRaw("$count as pending", [Participant::STATUS_PENDING])
             ->selectRaw("$count as paid", [Participant::STATUS_PAID])
             ->selectRaw("$count as promissory", [Participant::STATUS_PROMISSORY_NOTE])
-            ->selectRaw(
-                "SUM(CASE WHEN p.prime_hrm_discount = 'Yes' AND p.status IN (?, ?) THEN 1 ELSE 0 END) as discounted",
-                [Participant::STATUS_PENDING, Participant::STATUS_PAID],
-            )
+            ->selectRaw("$discounted as pending_discounted", [Participant::STATUS_PENDING])
+            ->selectRaw("$discounted as paid_discounted", [Participant::STATUS_PAID])
             ->when($year, fn (Builder $q) => $q->whereYear('p.training_start_date', $year))
             ->when($month, fn (Builder $q) => $q->whereMonth('p.training_start_date', $month))
             ->groupBy('p.training', 'p.training_start_date', 'p.training_end_date')
@@ -117,16 +116,19 @@ class CollectionsReportController extends Controller
             ->get()
             ->map(function (object $row): array {
                 $fee = Training::feeAmount($row->fee);
+                $pendingAmount = Training::amountDue($fee, (int) $row->pending, (int) $row->pending_discounted);
+                $paidAmount = Training::amountDue($fee, (int) $row->paid, (int) $row->paid_discounted);
 
                 return [
                     'training'      => $row->training,
                     'dates'         => $this->dates($row->training_start_date, $row->training_end_date),
                     'pending'       => (int) $row->pending,
-                    'pendingAmount' => $fee * $row->pending,
+                    'pendingAmount' => $pendingAmount,
                     'paid'          => (int) $row->paid,
-                    'paidAmount'    => $fee * $row->paid,
+                    'paidAmount'    => $paidAmount,
                     'promissory'    => (int) $row->promissory,
-                    'discounted'    => (int) $row->discounted,
+                    'discounted'    => $row->pending_discounted + $row->paid_discounted,
+                    'discountAmount' => $fee * ($row->pending + $row->paid) - $pendingAmount - $paidAmount,
                     'feeKnown'      => $row->fee !== null,
                 ];
             });

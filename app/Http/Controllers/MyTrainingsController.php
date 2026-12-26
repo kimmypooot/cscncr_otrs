@@ -16,6 +16,7 @@ use App\Services\CertificateService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
 use App\Services\SecureStorage;
+use App\Services\WithdrawalService;
 use App\Support\Office;
 use App\Support\RegistrationState;
 use Illuminate\Database\Eloquent\Builder;
@@ -394,6 +395,25 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.index')->with('received', $registration->id);
     }
 
+    public function withdraw(Request $request, int $participant, WithdrawalService $withdrawals): RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $registration = $this->registrations($email)->findOrFail($participant);
+        $reason = $request->validate(
+            ['reason' => ['required', 'string', 'max:500']],
+            ['reason.required' => 'Please tell us why you want to withdraw.'],
+        )['reason'];
+
+        $withdrawals->request($registration, $reason);
+
+        return to_route('my-trainings.index');
+    }
+
     public function profile(Request $request): Response|RedirectResponse
     {
         $email = $request->session()->get('participant_email');
@@ -541,6 +561,8 @@ class MyTrainingsController extends Controller
             'statusTraining' => $p->status_training,
             'hasProof'       => (string) $p->proof_file !== '',
             'canUpload'      => $canUpload,
+            'withdrawing'    => $p->withdrawals()->pending()->exists(),
+            'canWithdraw'    => app(WithdrawalService::class)->canRequest($p),
             'hasCertificate' => SecureStorage::resolveCertificatePath($p->cert_file) !== null,
             'certificates'   => $p->certificates->map->summary()->all(),
             'earlierCertificate' => $this->certificates->hasEarlier($p),
@@ -598,6 +620,7 @@ class MyTrainingsController extends Controller
             before: ['proof_file' => $previous],
             after: ['proof_file' => $folder . $name],
             detail: ($previous === '' ? 'Uploaded' : 'Replaced') . ' by the participant, for ' . $participant->fullName(),
+            actor: 'participant',
         );
     }
 }
