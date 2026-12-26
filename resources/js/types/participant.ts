@@ -37,7 +37,14 @@ export interface Registration {
     /** One issued before the current formats, kept as a file only. */
     earlierCertificate: boolean;
     /** Null unless the training is face to face. */
-    attendance: { date: string; today: boolean; time: string | null }[] | null;
+    attendance:
+        | {
+              date: string;
+              today: boolean;
+              status: string | null;
+              time: string | null;
+          }[]
+        | null;
     /** Null unless outputs are collected from this participant. */
     outputs: OutputDay[] | null;
 }

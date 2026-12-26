@@ -33,6 +33,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { longDay, sentence, steps } from '@/lib/registration';
+import { attendanceText } from '@/lib/status';
 import {
     file,
     offered,
@@ -607,11 +608,7 @@ const badge =
                                     Attendance, {{ day.date }}
                                 </dt>
                                 <dd>
-                                    {{
-                                        day.time
-                                            ? `Present, ${day.time}`
-                                            : 'Not recorded'
-                                    }}
+                                    {{ attendanceText(day) }}
                                 </dd>
                             </div>
                         </dl>
@@ -658,9 +655,7 @@ const badge =
                                         ...facts(r),
                                         ...(r.attendance ?? []).map((day) => [
                                             `Attendance, ${day.date}`,
-                                            day.time
-                                                ? `Present, ${day.time}`
-                                                : 'Not recorded',
+                                            attendanceText(day),
                                         ]),
                                     ]"
                                     :key="String(label)"

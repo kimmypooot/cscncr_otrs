@@ -125,7 +125,11 @@ class ScannerService
                     fn (Participant|ParticipantProfile $subject): string => hash('sha256', $this->attendance->code($subject)),
                     array_filter([$p, $profiles->get($this->email($p))]),
                 ),
-                'days'   => array_column($this->attendance->days($p, $training), 'time'),
+                // Marked by hand for a day already past, it has no time. Absent and Excused can still arrive.
+                'days'   => array_map(
+                    fn (array $day): ?string => in_array($day['status'], AttendanceService::ATTENDED, true) ? $day['time'] ?? 'time not recorded' : null,
+                    $this->attendance->days($p, $training),
+                ),
             ])->values(),
         ];
     }

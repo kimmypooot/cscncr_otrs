@@ -208,4 +208,36 @@ class OfflineScannerTest extends TestCase
         $this->get(route('scan.show', $scanner->token))->assertInertia(fn ($p) => $p->component('scan/Station', false));
         $this->getJson(route('scan.roster', $scanner->token), $header)->assertOk();
     }
+
+    public function test_marks_made_by_hand_are_respected(): void
+    {
+        $late = $this->register($this->training, ['lname' => 'ABAD', 'day2_status' => 'Late']);
+        $absent = $this->register($this->training, ['lname' => 'BELLO', 'day2_status' => 'Absent']);
+        [$scanner, $header] = $this->phone();
+
+        $this->getJson(route('scan.roster', $scanner->token), $header)
+            ->assertJsonPath('people.0.days.1', 'time not recorded')
+            ->assertJsonPath('people.1.days.1', null);
+
+        $this->send($scanner, $header, $late, '2026-03-03T00:05:00Z')->assertJsonPath('results.0.status', 'already');
+        $this->send($scanner, $header, $absent, '2026-03-03T00:05:00Z')->assertJsonPath('results.0.status', 'recorded');
+        $this->assertSame(['Late', 'Present 08:05 AM'], [$late->refresh()->day2_status, $absent->refresh()->day2_status]);
+    }
+
+    public function test_the_sidebar_links_list_the_right_trainings(): void
+    {
+        $online = $this->training(['name' => 'Online Course', 'mode' => 'Online']);
+        $this->training(['name' => 'Old Course', 'start_date' => '2025-01-06', 'end_date' => '2025-01-07']);
+        DB::table('output_trainings')->insert(['training_id' => $online->id, 'created_by' => 'x', 'created_at' => now()]);
+
+        $this->actingAs($this->hrd);
+        $this->get(route('choose.attendance'))->assertInertia(fn ($p) => $p->has('trainings', 1)->where('trainings.0.id', $this->training->id)->where('trainings.0.today', true));
+        $this->get(route('choose.outputs'))->assertInertia(fn ($p) => $p->has('trainings', 2));
+        $this->get(route('choose.certificates'))->assertInertia(fn ($p) => $p->has('trainings', 2));
+
+        $this->actingAs($this->fieldOffice('DOH'));
+        $this->get(route('choose.attendance'))->assertInertia(fn ($p) => $p->has('trainings', 1));
+        $this->get(route('choose.outputs'))->assertInertia(fn ($p) => $p->has('trainings', 1)->where('trainings.0.id', $online->id));
+        $this->get(route('choose.certificates'))->assertForbidden();
+    }
 }

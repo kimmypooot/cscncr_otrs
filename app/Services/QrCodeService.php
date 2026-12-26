@@ -73,14 +73,14 @@ class QrCodeService
         return config('otrs.qr.path_prefix') . $safeName . '.svg';
     }
 
-    /** Builds the SVG markup for a URL. Without the seal it is a fraction of the size. */
-    public function buildSvg(string $verifyUrl, bool $logo = true): string
+    /** Builds the SVG markup for a URL. */
+    public function buildSvg(string $verifyUrl): string
     {
-        return $this->buildSvgFromMatrix($this->matrix($verifyUrl, 'H'), $logo);
+        return $this->buildSvgFromMatrix($this->matrix($verifyUrl, 'H'));
     }
 
     /**
-     * @param  string  $level  'H' where a logo covers the centre. 'M' is enough without one, and its larger squares scan better.
+     * @param  string  $level  'H' or 'Q': the logo covers the centre, so anything lower may not scan. 'Q' has larger squares.
      * @return array<int, string> One string of 0s and 1s per row, without the quiet zone.
      */
     public function matrix(string $url, string $level): array
@@ -103,7 +103,7 @@ class QrCodeService
      *
      * @param  array<int, string>  $matrix
      */
-    public function buildSvgFromMatrix(array $matrix, bool $logo = true): string
+    public function buildSvgFromMatrix(array $matrix): string
     {
         $moduleCount = count($matrix);
         $quiet       = self::QUIET_ZONE_MODULES;
@@ -128,8 +128,14 @@ class QrCodeService
             . 'role="img" aria-label="QR code — scan to verify this document on the CSC NCR HRD verification page">'
             . '<rect width="100%" height="100%" fill="#ffffff"/>'
             . '<g fill="#000000">' . $rects . '</g>'
-            . ($logo ? $this->buildLogoOverlay($moduleCount, $quiet, $px, $sizePx) : '')
+            . $this->buildLogoOverlay($moduleCount, $quiet, $px, $sizePx)
             . '</svg>';
+    }
+
+    /** How many modules wide the logo is. Its white plate is one more on each side. */
+    public static function logoModules(int $moduleCount): int
+    {
+        return max(5, (int) round($moduleCount * self::LOGO_MODULE_FRACTION));
     }
 
     private function buildLogoOverlay(int $moduleCount, int $quiet, int $px, int $sizePx): string
@@ -143,8 +149,7 @@ class QrCodeService
             return '';
         }
 
-        $logoModules = max(5, (int) round($moduleCount * self::LOGO_MODULE_FRACTION));
-        $logoPx      = $logoModules * $px;
+        $logoPx = self::logoModules($moduleCount) * $px;
         $center      = $sizePx / 2;
 
         $platePad  = $px;

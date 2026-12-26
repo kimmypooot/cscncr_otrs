@@ -15,6 +15,7 @@ use App\Models\Training;
 use App\Models\WithdrawalRequest;
 use App\Services\AttendanceService;
 use App\Services\ParticipantService;
+use App\Services\RosterService;
 use App\Services\SecureStorage;
 use App\Services\SupervisoryService;
 use App\Services\UndoService;
@@ -23,6 +24,8 @@ use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -60,29 +63,90 @@ class ParticipantController extends Controller
      * computed from the scoped query, not from the table, or a field office
      * would be told how many registrations exist outside its own office.
      */
-    public function index(Request $request, Training $training): Response
+    public function index(Request $request, Training $training, RosterService $roster, SupervisoryService $supervisory): Response
     {
         $user = $request->user();
+        $tab = $request->string('tab')->toString();
+        $tab = $tab === 'attendance' || ($tab === 'offices' && $user->isHrdAdmin()) ? $tab : 'participants';
 
         $base = Participant::query()->forTraining($training)->visibleTo($user);
 
-        $rows = (clone $base)
-            ->search($request->string('q')->toString())
-            ->withPaymentStatus($request->string('status')->toString())
+        $today = RosterService::today($training);
+        $holding = (clone $base)->whereIn('status', Participant::HOLDS_SLOT);
+        $documents = $supervisory->covers($training)
+            ? DB::table('supervisory_documents')->whereIn('participant_id', (clone $holding)->select('id'))->get()->keyBy('participant_id')
+            : null;
+
+        $list = $roster->filtered($tab === 'attendance' ? clone $holding : clone $base, $request);
+        $unchecked = fn (Builder $query): Builder => $query->where("day{$today}_status", '');
+
+        if ($tab === 'attendance' && $today !== null && $request->boolean('unchecked')) {
+            $unchecked($list);
+        }
+
+        $rows = $roster->sorted($list, $request)
             ->withExclusiveFlag()
+            ->with('certificates')
             ->withExists(['withdrawals as withdrawing' => fn (Builder $query) => $query->where('status', WithdrawalRequest::PENDING)])
-            ->inRosterOrder()
             ->paginate(50)
             ->withQueryString()
-            ->through($this->present(...));
+            ->through(fn (Participant $p): array => $this->present($p) + [
+                'position'     => $p->positiontitle,
+                'ordate'       => $p->ordate,
+                'proof'        => (string) $p->proof_file === '' ? null : route('participants.file', [$p, 'proof']),
+                'certificates' => $p->certificates->map->summary()->all(),
+                'document'     => ($document = $documents?->get($p->id)) === null ? null : [
+                    'url'      => route('participants.file', [$p, 'supervisory']),
+                    'verified' => $document->verified_at !== null,
+                ],
+                'attendance'   => $this->marks($p, $training),
+            ]);
 
         // Somebody out of reach, or since moved to another training, is simply not shown.
         $person = $request->integer('person') > 0
             ? (clone $base)->find($request->integer('person'))
             : null;
 
+        $counts = $roster->counts(clone $base);
+
         return Inertia::render('participants/Index', [
             'heading'  => $training->heading(),
+            'tab'      => $tab,
+            'summary'  => [
+                'holding'      => $counts[Participant::STATUS_PENDING] + $counts[RosterService::FOR_VERIFICATION] + $counts[Participant::STATUS_PAID] + $counts[Participant::STATUS_PROMISSORY_NOTE],
+                // Null on a day the training is not held.
+                'checkedIn'    => $today === null ? null : (clone $holding)->where(function (Builder $query) use ($today): void {
+                    foreach (AttendanceService::ATTENDED as $status) {
+                        $query->orWhere("day{$today}_status", 'like', $status . '%');
+                    }
+                })->count(),
+                'unchecked'    => $today === null ? 0 : $unchecked(clone $holding)->count(),
+                'food'         => count($roster->restrictions(clone $base)),
+                'toVerify'     => $documents?->whereNull('verified_at')->count(),
+                // Finished, with no certificate in any format.
+                'certificates' => $user->isHrdAdmin()
+                    ? (clone $base)->where('status_training', Participant::TRAINING_COMPLETED)->whereIn('status', Participant::HOLDS_SLOT)
+                        ->whereDoesntHave('certificates')->where(fn (Builder $q) => $q->where('cert_file', '')->orWhereNull('cert_file'))->count()
+                    : 0,
+            ],
+            'days'     => array_map(fn ($date, int $i): array => [
+                'day'   => $i + 1,
+                'label' => $date->format('j M'),
+                'state' => $date->toDateString() <=> now('Asia/Manila')->toDateString(),
+            ], $dates = AttendanceService::dates($training), array_keys($dates)),
+            'attendanceStatuses' => AttendanceService::STATUSES,
+            // Health information: sent only when somebody opens the list.
+            'restrictions' => Inertia::optional(fn (): array => $roster->restrictions(clone $base)),
+            'revenue'      => $tab === 'participants' ? $roster->revenue(clone $base, $training) : null,
+            'offices'      => $tab === 'offices' ? $roster->offices(clone $base) : [],
+            'officers'     => CollectingOfficer::query()
+                ->when(! $user->isHrdAdmin(), fn (Builder $query) => $query->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($user->type)]))
+                ->orderBy('name')->distinct()->pluck('name'),
+            'history'      => Inertia::optional(fn (): array => $roster->history((clone $base)->findOrFail($request->integer('history')))),
+            // The attendance sheet to print: everyone still on the training, not one page of them.
+            'sheet'        => Inertia::optional(fn (): array => (clone $holding)->inRosterOrder()->get()->map(fn (Participant $p): array => [
+                'id' => $p->id, 'name' => $p->fullName(), 'agency' => $p->agency_name, 'office' => $p->officeCode(), 'attendance' => $this->marks($p, $training),
+            ])->all()),
             'person'   => $person ? $this->payment($person) : null,
             'training' => [
                 'id'        => $training->id,
@@ -91,12 +155,8 @@ class ParticipantController extends Controller
                 'slots'     => $training->slots,
             ],
             'participants' => $rows,
-            'filters'      => [
-                'q'      => $request->string('q')->toString(),
-                'status' => $request->string('status')->toString(),
-            ],
-            'counts'         => $this->counts(clone $base),
-            'statuses'       => Participant::PAYMENT_STATUSES,
+            'filters'      => RosterService::filters($request),
+            'counts'         => $counts,
             'emails'         => EmailTemplate::available()->map(fn (EmailTemplate $t): array => [
                 'key'        => $t->key(),
                 'name'       => $t->name,
@@ -222,6 +282,30 @@ class ParticipantController extends Controller
         return back();
     }
 
+    /** Attendance marked by hand, for any day up to today. */
+    public function attendance(Request $request, Training $training, int $participant, AttendanceService $attendance): RedirectResponse
+    {
+        $data = $request->validate([
+            'day'    => ['required', 'integer', 'between:1,5'],
+            'status' => ['present', 'nullable', Rule::in(AttendanceService::STATUSES)],
+        ]);
+        $person = Participant::query()->forTraining($training)->visibleTo($request->user())->findOrFail($participant);
+
+        $attendance->set($person, $training, (int) $data['day'], $data['status'], $request->user());
+
+        return back();
+    }
+
+    public function verifyDocument(Request $request, Participant $participant, SupervisoryService $supervisory): RedirectResponse
+    {
+        $this->participants->assertCanManage($request->user(), $participant);
+        $supervisory->verify($participant, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Document verified.']);
+
+        return back();
+    }
+
     public function decideWithdrawal(Request $request, Participant $participant, WithdrawalService $withdrawals): RedirectResponse
     {
         $this->participants->assertCanManage($request->user(), $participant);
@@ -339,6 +423,15 @@ class ParticipantController extends Controller
         ];
     }
 
+    /** @return list<array{status:?string, time:?string}> One per training day. */
+    private function marks(Participant $participant, Training $training): array
+    {
+        return array_map(
+            fn (int $day): array => AttendanceService::read($participant->{'day' . ($day + 1) . '_status'}),
+            array_keys(AttendanceService::dates($training)),
+        );
+    }
+
     /** @return array{url:string,days:list<array<string,mixed>>}|null Null unless face to face. */
     private function presentAttendance(Participant $participant): ?array
     {
@@ -428,25 +521,5 @@ class ParticipantController extends Controller
         }
 
         return $files;
-    }
-
-    /**
-     * @param  Builder<Participant>  $scoped
-     * @return array<string,int>
-     */
-    private function counts(Builder $scoped): array
-    {
-        $byStatus = (clone $scoped)
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        $counts = ['All' => (int) $byStatus->sum()];
-
-        foreach (Participant::PAYMENT_STATUSES as $status) {
-            $counts[$status] = (int) ($byStatus[$status] ?? 0);
-        }
-
-        return $counts;
     }
 }

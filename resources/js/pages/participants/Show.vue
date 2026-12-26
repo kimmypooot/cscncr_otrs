@@ -30,6 +30,7 @@ import EditParticipant from '@/components/EditParticipant.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileText, FileX, Trash2 } from '@lucide/vue';
+import { attendanceText } from '@/lib/status';
 import { dashboard } from '@/routes';
 import { index as participantsIndex } from '@/routes/participants';
 import { destroy as destroyProof } from '@/routes/participants/proof';
@@ -79,7 +80,12 @@ const props = defineProps<{
     trainingId: number | null;
     attendance: {
         url: string;
-        days: { date: string; today: boolean; time: string | null }[];
+        days: {
+            date: string;
+            today: boolean;
+            status: string | null;
+            time: string | null;
+        }[];
     } | null;
     record: InstanceType<typeof EditParticipant>['$props']['record'];
     choices: InstanceType<typeof EditParticipant>['$props']['choices'];
@@ -244,8 +250,10 @@ defineOptions({
                         >
                             <span>{{ day.date }}</span>
                             <span
-                                :class="day.time ? '' : 'text-muted-foreground'"
-                                >{{ day.time ?? 'Not recorded' }}</span
+                                :class="
+                                    day.status ? '' : 'text-muted-foreground'
+                                "
+                                >{{ attendanceText(day) }}</span
                             >
                         </p>
                         <Button

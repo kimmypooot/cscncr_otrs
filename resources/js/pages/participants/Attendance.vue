@@ -6,7 +6,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { statusVariant } from '@/lib/status';
+import { attendanceText, statusVariant } from '@/lib/status';
 import { dashboard } from '@/routes';
 import { store } from '@/routes/attendance';
 
@@ -18,7 +18,12 @@ interface Entry {
     officeLabel: string;
     status: string;
     training: string;
-    days: { date: string; today: boolean; time: string | null }[];
+    days: {
+        date: string;
+        today: boolean;
+        status: string | null;
+        time: string | null;
+    }[];
 }
 
 defineProps<{
@@ -35,6 +40,8 @@ defineOptions({
 });
 
 const today = (entry: Entry) => entry.days.find((day) => day.today);
+const arrived = (entry: Entry) =>
+    ['Present', 'Late'].includes(today(entry)?.status ?? '');
 
 const marking = ref<number | null>(null);
 const form = useForm({ present: true });
@@ -103,14 +110,18 @@ function mark(entry: Entry, present: boolean) {
 
                     <template v-if="today(entry)">
                         <div
-                            v-if="today(entry)?.time"
+                            v-if="arrived(entry)"
                             class="grid justify-items-center gap-2 rounded-xl bg-success p-5 text-success-foreground"
                             role="status"
                         >
                             <CircleCheck class="size-9" aria-hidden="true" />
                             <p>
-                                <strong>Present today</strong>, recorded at
-                                {{ today(entry)?.time }}
+                                <strong>{{ today(entry)?.status }} today</strong
+                                >{{
+                                    today(entry)?.time
+                                        ? ', recorded at ' + today(entry)?.time
+                                        : ''
+                                }}
                             </p>
                         </div>
                         <Button
@@ -122,7 +133,7 @@ function mark(entry: Entry, present: boolean) {
                             >Mark present</Button
                         >
                         <Button
-                            v-if="today(entry)?.time"
+                            v-if="arrived(entry)"
                             variant="outline"
                             class="h-auto min-h-11 whitespace-normal"
                             :disabled="form.processing"
@@ -150,8 +161,10 @@ function mark(entry: Entry, present: boolean) {
                         >
                             <span>{{ day.date }}</span>
                             <span
-                                :class="day.time ? '' : 'text-muted-foreground'"
-                                >{{ day.time ?? 'Not recorded' }}</span
+                                :class="
+                                    day.status ? '' : 'text-muted-foreground'
+                                "
+                                >{{ attendanceText(day) }}</span
                             >
                         </p>
                     </div>

@@ -373,7 +373,9 @@ function openReview() {
 const rosterOf = (p: Programme) =>
     participantsIndex(
         p.id!,
-        tab.value === REVIEW ? { query: { status: 'Pending' } } : undefined,
+        tab.value === REVIEW
+            ? { query: { status: 'For Verification' } }
+            : undefined,
     ).url;
 
 const greeting = computed(() => {

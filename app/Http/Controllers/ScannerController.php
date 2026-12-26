@@ -49,7 +49,7 @@ class ScannerController extends Controller
         [$scanner, $code] = $this->scanners->issue($training, $request->user(), $data['label'] ?? null, (bool) $data['practice']);
         $url = route('scan.show', $scanner->token);
 
-        Inertia::flash('scanner', ['url' => $url, 'code' => $code, 'practice' => $scanner->practice, 'qr' => $qr->buildSvg($url, logo: false)]);
+        Inertia::flash('scanner', ['url' => $url, 'code' => $code, 'practice' => $scanner->practice, 'qr' => $qr->buildSvg($url)]);
 
         return back();
     }

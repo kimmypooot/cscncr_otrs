@@ -264,7 +264,7 @@ class CertificatePdf extends \FPDF
     /** Drawn as squares, so it needs no image library and prints sharp at any size. */
     private function qrCode(IssuedCertificate $certificate): void
     {
-        $matrix = app(QrCodeService::class)->matrix($certificate->verifyUrl(), 'M');
+        $matrix = app(QrCodeService::class)->matrix($certificate->verifyUrl(), 'Q');
         $size = 110;
         $module = $size / count($matrix);
         [$left, $top] = [70, 915];
@@ -283,9 +283,31 @@ class CertificatePdf extends \FPDF
             }
         }
 
+        $this->qrLogo(count($matrix), $module, $left + $size / 2, $top + $size / 2);
+
         $this->font('Carlito', '', 12);
         $number = "Cert No: {$certificate->number}";
         $this->put($number, max(20, $left + ($size - $this->widthOf($number)) / 2), $top + $size + 12);
+    }
+
+    /** The CSC NCR logo on a white plate, as on the other QR codes. */
+    private function qrLogo(int $modules, float $module, float $centreX, float $centreY): void
+    {
+        $logo = (string) config('otrs.qr.logo');
+
+        // Without it the code still scans, which is what matters.
+        if (! is_file($logo)) {
+            return;
+        }
+
+        $height = QrCodeService::logoModules($modules) * $module;
+        [$pixelsWide, $pixelsHigh] = getimagesize($logo) ?: [1, 1];
+        $width = $height * $pixelsWide / $pixelsHigh;
+        $plate = $height + 2 * $module;
+
+        $this->SetFillColor(255);
+        $this->Rect($this->x($centreX - $plate / 2), $this->y($centreY - $plate / 2), $this->mm($plate), $this->mm($plate), 'F');
+        $this->Image($logo, $this->x($centreX - $width / 2), $this->y($centreY - $height / 2), $this->mm($width), $this->mm($height), 'PNG');
     }
 
     /**

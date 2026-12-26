@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AddParticipantController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\ChooseTrainingController;
 use App\Http\Controllers\CollectingOfficerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
@@ -184,6 +185,19 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('training')
         ->name('participants.export');
 
+    Route::post('trainings/{training}/participants/payment', [ParticipantBulkController::class, 'payment'])
+        ->whereNumber('training')
+        ->middleware('throttle:10,1')
+        ->name('participants.group-payment');
+
+    Route::post('trainings/{training}/participants/{participant}/attendance', [ParticipantController::class, 'attendance'])
+        ->whereNumber(['training', 'participant'])
+        ->name('participants.attendance');
+
+    Route::post('participants/{participant}/supervisory-document/verify', [ParticipantController::class, 'verifyDocument'])
+        ->whereNumber('participant')
+        ->name('participants.verify-document');
+
     Route::middleware('hrd')->whereNumber('training')->group(function () {
         Route::post('trainings/{training}/participants/training-status', [ParticipantBulkController::class, 'trainingStatus'])
             ->name('participants.training-status');
@@ -198,6 +212,11 @@ Route::middleware(['auth'])->group(function () {
     Route::put('participants/{participant}', [ParticipantController::class, 'update'])
         ->whereNumber('participant')
         ->name('participants.update');
+
+    // The sidebar's way to pages that belong to one training.
+    Route::get('attendance', [ChooseTrainingController::class, 'attendance'])->name('choose.attendance');
+    Route::get('training-outputs', [ChooseTrainingController::class, 'outputs'])->name('choose.outputs');
+    Route::get('training-certificates', [ChooseTrainingController::class, 'certificates'])->middleware('hrd')->name('choose.certificates');
 
     // Printed and saved by participants as their permanent QR code: this address and
     // APP_KEY must not change, or every code already given out stops working.

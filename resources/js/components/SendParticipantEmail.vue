@@ -99,48 +99,32 @@ function send() {
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-2">
-        <Button
-            v-for="item in KINDS"
-            :key="item.kind"
-            variant="outline"
-            size="sm"
-            :disabled="selected.length === 0"
-            @click="choose(item.kind)"
-        >
-            <component :is="item.icon" class="size-4" />
-            {{ item.button }}
-        </Button>
-        <DropdownMenu v-if="added.length">
-            <DropdownMenuTrigger as-child>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    :disabled="selected.length === 0"
-                >
-                    Other emails
-                    <ChevronDown class="size-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-                <DropdownMenuItem
-                    v-for="email in added"
-                    :key="email.key"
-                    @select="choose(email.key)"
-                    >{{ email.name }}</DropdownMenuItem
-                >
-            </DropdownMenuContent>
-        </DropdownMenu>
-        <p class="text-sm text-muted-foreground" aria-live="polite">
-            {{
-                selected.length
-                    ? selected.length + ' selected'
-                    : 'Select participants to email them'
-            }}
-        </p>
-    </div>
+    <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="sm" :disabled="!selected.length">
+                <Mail aria-hidden="true" />Send an email<ChevronDown
+                    aria-hidden="true"
+                />
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+            <DropdownMenuItem
+                v-for="item in KINDS"
+                :key="item.kind"
+                @select="choose(item.kind)"
+                ><component :is="item.icon" aria-hidden="true" />{{
+                    item.button
+                }}</DropdownMenuItem
+            >
+            <DropdownMenuItem
+                v-for="email in added"
+                :key="email.key"
+                @select="choose(email.key)"
+                >{{ email.name }}</DropdownMenuItem
+            >
+        </DropdownMenuContent>
+    </DropdownMenu>
 
-    <!-- Kept open while sending: closing it would hide that emails are going out. -->
     <Dialog :open="open" @update:open="(v) => !form.processing && (open = v)">
         <DialogContent class="max-h-[85vh] overflow-y-auto">
             <DialogHeader>

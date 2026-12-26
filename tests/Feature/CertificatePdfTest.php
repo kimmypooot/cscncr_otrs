@@ -136,6 +136,12 @@ class CertificatePdfTest extends TestCase
         $this->assertStringNotContainsString('Cert No', $this->text($pdf));
         $this->assertSame(0, substr_count($pdf, ' re f'));
         $this->assertGreaterThan(200, substr_count($this->draw($this->certificate(CertificateType::Completion)), ' re f'));
+
+        // The logo in the centre of the code.
+        $size = getimagesize(config('otrs.qr.logo'));
+        $logo = "/Width {$size[0]}\n/Height {$size[1]}";
+        $this->assertStringNotContainsString($logo, $pdf);
+        $this->assertStringContainsString($logo, $this->draw($this->certificate(CertificateType::Completion)));
         $this->assertStringContainsString('shall not substitute for the Certificate of Training', $this->text($pdf));
         $this->assertStringContainsString('at the Sample Hall for whatever purpose it may serve.', $this->text($pdf));
         $this->assertStringContainsString(

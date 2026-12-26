@@ -10,13 +10,13 @@ import { edit as programmeEdit } from '@/routes/programmes';
 import type { TrainingHeading } from '@/types/otrs';
 
 /** The top of everything about one training: what it is, then its pages as tabs. */
-const props = defineProps<{ heading: TrainingHeading }>();
+const props = defineProps<{
+    heading: TrainingHeading;
+    /** Which of the participants page's own tabs is open. */
+    tab?: 'participants' | 'attendance' | 'offices';
+}>();
 
 const page = usePage();
-/** The scanner is opened from the participants. */
-const current = computed(() =>
-    page.component === 'scanners/Index' ? 'participants/Index' : page.component,
-);
 const tabs = computed(() =>
     [
         {
@@ -28,6 +28,23 @@ const tabs = computed(() =>
             title: 'Participants',
             href: participantsIndex(props.heading.id).url,
             page: 'participants/Index',
+            tab: 'participants',
+        },
+        {
+            title: 'Attendance',
+            href: participantsIndex(props.heading.id, {
+                query: { tab: 'attendance' },
+            }).url,
+            page: 'participants/Index',
+            tab: 'attendance',
+        },
+        {
+            title: 'By Field Office',
+            href: participantsIndex(props.heading.id, {
+                query: { tab: 'offices' },
+            }).url,
+            page: 'participants/Index',
+            tab: 'offices',
         },
         {
             title: 'Outputs',
@@ -44,9 +61,14 @@ const tabs = computed(() =>
             page.props.auth?.isHrdAdmin ||
             (tab.title === 'Outputs'
                 ? props.heading.outputs
-                : tab.title !== 'Details'),
+                : !['Details', 'By Field Office'].includes(tab.title)),
     ),
 );
+
+/** The scanner belongs to attendance. */
+const isOpen = (tab: { page: string; tab?: string }) =>
+    page.component.replace('scanners/Index', 'participants/Index') ===
+        tab.page && tab.tab === props.tab;
 </script>
 
 <template>
@@ -74,18 +96,21 @@ const tabs = computed(() =>
                 <slot />
             </div>
         </div>
-        <nav aria-label="This training" class="flex gap-1 px-2 sm:px-4">
+        <nav
+            aria-label="This training"
+            class="flex [scrollbar-width:thin] gap-1 overflow-x-auto px-2 whitespace-nowrap sm:px-4"
+        >
             <Link
                 v-for="tab in tabs"
                 :key="tab.title"
                 :href="tab.href"
                 class="rounded-t-lg px-3 py-2.5 focus-visible:ring-3 focus-visible:ring-sun focus-visible:outline-none focus-visible:ring-inset sm:px-4"
                 :class="
-                    current === tab.page
+                    isOpen(tab)
                         ? 'bg-background font-semibold text-primary'
                         : 'text-white hover:bg-white/15'
                 "
-                :aria-current="current === tab.page ? 'page' : undefined"
+                :aria-current="isOpen(tab) ? 'page' : undefined"
                 >{{ tab.title }}</Link
             >
         </nav>

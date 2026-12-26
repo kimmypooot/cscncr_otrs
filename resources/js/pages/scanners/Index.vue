@@ -91,7 +91,7 @@ defineOptions({
     <Head :title="'Scanner - ' + heading.name" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
-        <TrainingHeader :heading="heading" />
+        <TrainingHeader :heading="heading" tab="attendance" />
 
         <p class="max-w-[70ch] text-muted-foreground">
             A scanner link turns any phone into an attendance scanner for this

@@ -6,13 +6,16 @@ use App\Models\Participant;
 use App\Models\Training;
 use App\Services\AuditLog;
 use App\Services\ParticipantService;
+use App\Services\RosterService;
 use App\Services\UndoService;
 use App\Support\Office;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,7 +23,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Actions on several participants of one training at once. */
 class ParticipantBulkController extends Controller
 {
-    public function __construct(private readonly ParticipantService $participants) {}
+    public function __construct(private readonly ParticipantService $participants, private readonly RosterService $roster) {}
 
     public function trainingStatus(Request $request, Training $training, UndoService $undo): RedirectResponse
     {
@@ -48,6 +51,57 @@ class ParticipantBulkController extends Controller
         ));
     }
 
+    /** One receipt, or one promissory note, for several people. Each gets their own payment record. */
+    public function payment(Request $request, Training $training, UndoService $undo): RedirectResponse
+    {
+        $data = $request->validate([
+            // Everybody newly Paid is emailed, and the server runs no queue: hence the low limit.
+            'ids'                => ['required', 'array', 'max:50'],
+            'ids.*'              => ['integer'],
+            'status'             => ['required', Rule::in([Participant::STATUS_PAID, Participant::STATUS_PROMISSORY_NOTE])],
+            'orno'               => ['nullable', 'required_if:status,' . Participant::STATUS_PAID, 'string', 'max:12'],
+            'ordate'             => ['nullable', 'required_if:status,' . Participant::STATUS_PAID, 'date_format:Y-m-d'],
+            'collecting_officer' => ['nullable', 'string', 'max:64'],
+        ], [
+            'ids.max'            => 'Choose up to 50 people at a time.',
+            'orno.required_if'   => 'Enter the OR number.',
+            'ordate.required_if' => 'Enter the date of the OR.',
+        ]);
+
+        $paid = $data['status'] === Participant::STATUS_PAID;
+        $after = [
+            'status'             => $data['status'],
+            'orno'               => $paid ? $data['orno'] : '',
+            'ordate'             => $paid ? $data['ordate'] : '',
+            'collecting_officer' => $paid ? (string) ($data['collecting_officer'] ?? '') : '',
+        ];
+
+        $before = DB::transaction(function () use ($request, $training, $after): array {
+            // Only people who still owe: nobody's own receipt is replaced by the group's.
+            $people = Participant::query()->forTraining($training)->visibleTo($request->user())->whereKey($request->input('ids'))
+                ->whereIn('status', array_diff([Participant::STATUS_PENDING, Participant::STATUS_PROMISSORY_NOTE], [$after['status']]))
+                ->lockForUpdate()->get();
+
+            foreach ($people as $person) {
+                $before[$person->id] = $person->only(array_keys($after));
+                $this->participants->recordPayment($person, $after['status'], $after['orno'], $after['ordate'], $after['collecting_officer'], $request->user());
+            }
+
+            return $before ?? [];
+        });
+
+        if ($before === []) {
+            throw ValidationException::withMessages(['ids' => 'None of the people you chose still owe a payment.']);
+        }
+
+        $skipped = count(array_unique($data['ids'])) - count($before);
+
+        return $this->done(
+            count($before) . ' participant(s) marked ' . $after['status'] . '.' . ($skipped > 0 ? " {$skipped} skipped: they do not owe a payment." : ''),
+            $undo->offer($request->user(), 'payment of ' . count($before) . ' participant(s) — ' . $training->name, $before, $after),
+        );
+    }
+
     public function reschedule(Request $request, Training $training): RedirectResponse
     {
         $data = $request->validate([
@@ -72,7 +126,8 @@ class ParticipantBulkController extends Controller
     {
         $user = $request->user();
         $hrd = $user->isHrdAdmin();
-        $query = $this->filtered($request, $training)->withExclusiveFlag()->inRosterOrder();
+        $query = $this->filtered($request, $training)->withExclusiveFlag();
+        $this->roster->sorted($query, $request);
 
         $columns = array_filter([
             'Name of Participant'   => fn (Participant $p) => $p->fullName(),
@@ -169,11 +224,7 @@ class ParticipantBulkController extends Controller
     /** @return Builder<Participant> */
     private function filtered(Request $request, Training $training): Builder
     {
-        return Participant::query()
-            ->forTraining($training)
-            ->visibleTo($request->user())
-            ->search($request->string('q')->toString())
-            ->withPaymentStatus($request->string('status')->toString());
+        return $this->roster->filtered(Participant::query()->forTraining($training)->visibleTo($request->user()), $request);
     }
 
     private function done(string $message, ?string $undo = null): RedirectResponse
