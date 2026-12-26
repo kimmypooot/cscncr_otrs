@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { ClipboardCheck, Download, Search, TriangleAlert } from '@lucide/vue';
 import DataPagination from '@/components/DataPagination.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -68,7 +69,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -133,18 +134,13 @@ function exportTrainings() {
 </script>
 
 <template>
-    <Head title="Manage Participants Data" />
+    <Head title="All participants" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                Manage Participants Data
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                Everyone who has registered, across all trainings. People are
-                matched by name.
-            </p>
-        </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            title="All participants"
+            text="Everyone who has registered, across all trainings. People are matched by name."
+        />
 
         <div class="flex flex-wrap items-end gap-3">
             <div class="grid gap-1">
@@ -174,7 +170,7 @@ function exportTrainings() {
             </div>
         </div>
 
-        <Card>
+        <Card class="overflow-hidden py-0">
             <CardContent class="p-0">
                 <Table>
                     <TableHeader>

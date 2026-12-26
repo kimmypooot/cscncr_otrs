@@ -137,6 +137,7 @@ class ParticipantController extends Controller
             'choices'  => RegisterParticipantRequest::options() + ['training_statuses' => Participant::TRAINING_STATUSES],
             'offices'  => $request->user()->isHrdAdmin() ? Office::options() : [],
             'payment'  => $this->payment($participant),
+            'trainingId' => $this->participants->trainingOf($participant)?->id,
         ]);
     }
 

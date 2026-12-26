@@ -11,16 +11,16 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import PageHeader from '@/components/PageHeader.vue';
 import PaymentPanel from '@/components/PaymentPanel.vue';
 import type { PersonPayment } from '@/types/otrs';
 import EditParticipant from '@/components/EditParticipant.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { statusVariant } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileText, FileX, Trash2, Users } from '@lucide/vue';
 import { dashboard } from '@/routes';
+import { index as participantsIndex } from '@/routes/participants';
 import { destroy as destroyProof } from '@/routes/participants/proof';
 import {
     destroy as participantDestroy,
@@ -64,6 +64,8 @@ const props = defineProps<{
     files: { slot: string; label: string; available: boolean }[];
     statuses: string[];
     payment: PersonPayment;
+    /** Null when no training matches the name and dates on the registration any more. */
+    trainingId: number | null;
     attendance: {
         url: string;
         days: { date: string; today: boolean; time: string | null }[];
@@ -131,7 +133,7 @@ const details = computed(
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -139,39 +141,34 @@ defineOptions({
 <template>
     <Head :title="participant.name" />
 
-    <div class="flex flex-1 flex-col gap-5 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl font-semibold tracking-tight">
-                    {{ participant.name }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ participant.training }}
-                    <Badge
-                        class="ml-2"
-                        :variant="statusVariant(participant.status)"
-                    >
-                        {{ participant.status }}
-                    </Badge>
-                </p>
-            </div>
-            <div class="flex gap-2">
-                <EditParticipant
-                    :id="participant.id"
-                    :record="record"
-                    :choices="choices"
-                    :offices="offices"
-                />
-                <Button
-                    variant="outline"
-                    size="sm"
-                    @click="confirmingDelete = true"
-                >
-                    <Trash2 class="size-4" />
-                    Delete Participant
-                </Button>
-            </div>
-        </div>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            :title="participant.name"
+            :text="
+                [participant.training, participant.dateTraining]
+                    .filter(Boolean)
+                    .join(', ')
+            "
+            :back="
+                trainingId
+                    ? {
+                          title: 'Back to participants',
+                          href: participantsIndex(trainingId).url,
+                      }
+                    : undefined
+            "
+        >
+            <EditParticipant
+                :id="participant.id"
+                :record="record"
+                :choices="choices"
+                :offices="offices"
+            />
+            <Button variant="outline" @click="confirmingDelete = true">
+                <Trash2 aria-hidden="true" />
+                Delete Participant
+            </Button>
+        </PageHeader>
 
         <Alert v-if="duplicates.emails.length || duplicates.hidden">
             <Users class="size-4" />
@@ -200,19 +197,19 @@ defineOptions({
                 <CardContent>
                     <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                         <div v-for="[label, value] in details" :key="label">
-                            <dt
-                                class="text-xs tracking-wide text-muted-foreground uppercase"
-                            >
+                            <dt class="text-sm text-muted-foreground">
                                 {{ label }}
                             </dt>
-                            <dd class="text-sm">{{ value }}</dd>
+                            <dd class="font-medium wrap-anywhere">
+                                {{ value }}
+                            </dd>
                         </div>
                     </dl>
                 </CardContent>
             </Card>
 
             <div class="flex flex-col gap-5">
-                <Card>
+                <Card class="gap-4 pb-0">
                     <CardHeader>
                         <CardTitle>Payment</CardTitle>
                     </CardHeader>
@@ -284,7 +281,7 @@ defineOptions({
                                     title="Recorded in the database, but the file is no longer on disk"
                                 >
                                     <FileX class="size-4" />
-                                    {{ item.label }} — missing
+                                    {{ item.label }} (file missing)
                                 </span>
                                 <Button
                                     v-if="item.slot === 'proof'"

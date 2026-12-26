@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { CircleCheck } from '@lucide/vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -28,7 +30,7 @@ defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 
@@ -47,13 +49,15 @@ function mark(entry: Entry, present: boolean) {
 <template>
     <Head title="Attendance" />
 
-    <div class="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 p-4">
+    <div class="mx-auto flex w-full max-w-lg grow flex-col gap-4 p-4 sm:p-6">
+        <PageHeader title="Attendance" />
+
         <Card v-if="!entries.length" class="gap-3 border-destructive">
-            <CardHeader
-                ><h1 class="text-2xl font-semibold">
+            <CardHeader>
+                <h2 class="text-xl font-semibold">
                     {{ person ?? 'No training today' }}
-                </h1></CardHeader
-            >
+                </h2>
+            </CardHeader>
             <CardContent>
                 <p>
                     No face to face training today for this participant{{
@@ -73,13 +77,15 @@ function mark(entry: Entry, present: boolean) {
 
         <Card v-for="entry in entries" :key="entry.id">
             <CardHeader>
-                <h1 class="text-2xl font-semibold">{{ entry.name }}</h1>
+                <h2 class="wide text-2xl font-semibold wrap-anywhere">
+                    {{ entry.name }}
+                </h2>
                 <p class="text-sm text-muted-foreground">{{ entry.agency }}</p>
             </CardHeader>
             <CardContent class="flex flex-col gap-4">
-                <p>{{ entry.training }}</p>
+                <p class="font-medium">{{ entry.training }}</p>
                 <p class="flex flex-wrap items-center gap-2 text-sm">
-                    Payment Status
+                    Payment
                     <Badge :variant="statusVariant(entry.status)">{{
                         entry.status
                     }}</Badge>
@@ -91,24 +97,29 @@ function mark(entry: Entry, present: boolean) {
                 <template v-if="today(entry)">
                     <div
                         v-if="today(entry)?.time"
-                        class="rounded-md border border-green-600 bg-green-50 px-4 py-3 text-green-900"
+                        class="flex items-center gap-3 rounded-xl bg-success px-4 py-4 text-success-foreground"
                         role="status"
                     >
-                        <strong>Present today</strong>, recorded at
-                        {{ today(entry)?.time }}.
+                        <CircleCheck
+                            class="size-7 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <p>
+                            <strong>Present today</strong>, recorded at
+                            {{ today(entry)?.time }}
+                        </p>
                     </div>
                     <Button
                         v-else
                         size="lg"
-                        class="h-14 text-lg"
+                        class="h-16 w-full text-xl"
                         :disabled="form.processing"
                         @click="mark(entry, true)"
-                        >Mark as Present</Button
+                        >Mark present</Button
                     >
                     <Button
                         v-if="today(entry)?.time"
                         variant="outline"
-                        size="sm"
                         :disabled="form.processing"
                         @click="mark(entry, false)"
                     >

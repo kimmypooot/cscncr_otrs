@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import PageHeader from '@/components/PageHeader.vue';
 import { ArrowLeft } from '@lucide/vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Home', href: dashboard() }],
     },
 });
 </script>
@@ -30,27 +31,17 @@ defineOptions({
 <template>
     <Head title="Add Participant" />
 
-    <div class="flex flex-1 flex-col gap-4 p-4">
-        <Button variant="ghost" size="sm" class="self-start" as-child>
-            <Link :href="participantsIndex(training.id)">
-                <ArrowLeft class="size-4" />
-                Back to List of Participants
-            </Link>
-        </Button>
+    <div class="grow space-y-6 p-4 sm:p-6">
+        <PageHeader
+            :title="`Add Participant for ${training.name}, ${training.dateRange}`"
+            :text="`${training.slots ?? 0} slots left. Salary grade, position level and employment status may be left blank. No email is sent to the participant.`"
+            :back="{
+                title: 'Back to List of Participants',
+                href: participantsIndex(training.id).url,
+            }"
+        />
 
-        <div>
-            <h1 class="text-xl font-semibold tracking-tight">
-                Add Participant for {{ training.name }},
-                {{ training.dateRange }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                {{ training.slots ?? 0 }} slots left. Salary grade, position
-                level and employment status may be left blank. No email is sent
-                to the participant.
-            </p>
-        </div>
-
-        <div class="max-w-5xl rounded-2xl border bg-card p-5 sm:p-7">
+        <div class="rounded-2xl border bg-card p-5 sm:p-7">
             <RegistrationForm
                 staff
                 :action="participantStore(training.id).url"
