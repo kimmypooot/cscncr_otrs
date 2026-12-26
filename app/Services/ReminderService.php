@@ -37,7 +37,7 @@ class ReminderService
         return $this->startingSoon()->orderBy('start_date')->orderBy('name')->get()
             ->map(function (Training $training) use ($actor): array {
                 $everyone = $this->recipients($training, $actor)->pluck('id');
-                $waiting = $everyone->diff($this->reminded($training))->count();
+                $waiting = $everyone->diff($this->recorded($training, 'sent'))->count();
 
                 return [
                     'id'       => $training->id,
@@ -70,7 +70,10 @@ class ReminderService
         set_time_limit(300);
 
         try {
-            $waiting = $this->recipients($training, $actor)->whereKeyNot($this->reminded($training)->all())->inRosterOrder()->get();
+            // Whoever failed before goes last, so a few bad addresses cannot hold up everybody else.
+            $failedBefore = $this->recorded($training, 'failed');
+            $waiting = $this->recipients($training, $actor)->whereKeyNot($this->recorded($training, 'sent')->all())->inRosterOrder()->get()
+                ->sortBy(fn (Participant $p): bool => $failedBefore->contains($p->id));
             $sent = [];
             $failed = [];
             $streak = 0;
@@ -80,9 +83,16 @@ class ReminderService
                     Mail::to($participant->email)->send(new TrainingReminder($participant, $training));
                     $sent[] = $participant->id;
                     $streak = 0;
+
+                    if (! $this->remember($training, 'sent', $participant)) {
+                        throw ValidationException::withMessages(['training' => 'Stopped after ' . count($sent) . ' email(s): the audit log could not be written, so people could be reminded twice. Please tell the administrator.']);
+                    }
+                } catch (ValidationException $e) {
+                    throw $e;
                 } catch (Throwable $e) {
                     Log::error('[training-reminder] not sent', ['participant' => $participant->id, 'error' => $e->getMessage()]);
-                    $failed[$participant->id] = $participant->fullName();
+                    $failed[] = $participant->fullName();
+                    $this->remember($training, 'failed', $participant);
 
                     if (++$streak >= self::GIVE_UP_AFTER) {
                         break;
@@ -90,17 +100,7 @@ class ReminderService
                 }
             }
 
-            if ($sent !== [] || $failed !== []) {
-                AuditLog::record(
-                    self::ACTION,
-                    'training',
-                    $training->id,
-                    after: ['sent' => $sent, 'failed' => array_keys($failed)],
-                    detail: sprintf('%d sent, %d failed — %s', count($sent), count($failed), $training->name),
-                );
-            }
-
-            return ['sent' => count($sent), 'failed' => array_values($failed), 'left' => $waiting->count() - count($sent) - count($failed)];
+            return ['sent' => count($sent), 'failed' => $failed, 'left' => $waiting->count() - count($sent) - count($failed)];
         } finally {
             $lock->release();
         }
@@ -145,14 +145,38 @@ class ReminderService
             ->where('email', '<>', '');
     }
 
-    /** @return Collection<int, int> Ids already emailed, by any office, from the audit log. */
-    private function reminded(Training $training): Collection
+    /** One row per person, straight after their email: a request cut short must not lose who was reminded. */
+    private function remember(Training $training, string $outcome, Participant $participant): bool
     {
+        $after = ['date' => $training->start_date?->toDateString(), $outcome => $participant->id];
+
+        AuditLog::record(
+            self::ACTION,
+            'training',
+            $training->id,
+            after: $after,
+            detail: "Reminder {$outcome}: {$participant->fullName()} — {$training->name}",
+        );
+
+        // The audit log never reports a failed write, so look.
+        return DB::table('audit_log')->where('action', self::ACTION)->where('after_json', json_encode($after))->exists();
+    }
+
+    /**
+     * Registrations already tried for this start date, by any office. By date and not by
+     * training, so a postponed run is reminded again and a run listed twice is not.
+     *
+     * @return Collection<int, int>
+     */
+    private function recorded(Training $training, string $outcome): Collection
+    {
+        $prefix = '{"date":"' . $training->start_date?->toDateString() . '","' . $outcome . '":';
+
         return DB::table('audit_log')
             ->where('action', self::ACTION)
-            ->where('entity_id', (string) $training->id)
+            ->where('after_json', 'like', $prefix . '%')
             ->pluck('after_json')
-            ->flatMap(fn (?string $json): array => json_decode((string) $json, true)['sent'] ?? [])
+            ->map(fn (string $json): int => (int) json_decode($json, true)[$outcome])
             ->values();
     }
 }

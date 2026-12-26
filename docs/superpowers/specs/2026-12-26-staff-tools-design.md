@@ -28,8 +28,8 @@ people, find anyone quickly, take back a slip, and recover from a bad update.
    the database name to be typed. The check exits with an error so an update can stop on it.
 6. **Supervisory courses.** HRD marks a course by name, which covers every run of it, past and
    future. A list shows who attended
-   which. The salary grade rule (refuse below one grade, ask for a document below another) is
-   off until NCR's two numbers are in `.env`. "N/A" is never refused. Staff adding someone by
+   which. The salary grade rule (refuse below one grade, ask for a document below another) uses
+   NCR's grades, 15 and 18, confirmed on 26 December 2026. "N/A" is never refused. Staff adding someone by
    hand are not stopped.
 
 ## Approaches

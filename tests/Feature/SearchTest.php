@@ -42,6 +42,15 @@ class SearchTest extends TestCase
         $this->actingAs($doh)->get('/search?q=leadership')->assertInertia(fn ($page) => $page->has('trainings', 1));
     }
 
+    public function test_a_curly_quote_is_made_plain_and_an_emoji_finds_nothing(): void
+    {
+        $this->register($this->training(), ['lname' => "O'BRIEN"]);
+        $this->actingAs($this->hrdAdmin());
+
+        $this->get('/search?q=' . urlencode('O’Brien'))->assertInertia(fn ($page) => $page->has('participants', 1));
+        $this->get('/search?q=' . urlencode('santos 😀'))->assertInertia(fn ($page) => $page->where('tooShort', false)->has('participants', 0));
+    }
+
     public function test_one_letter_returns_nothing_and_a_visitor_must_sign_in(): void
     {
         $this->get('/search?q=santos')->assertRedirect('/login');

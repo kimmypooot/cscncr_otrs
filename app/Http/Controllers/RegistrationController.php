@@ -125,7 +125,10 @@ class RegistrationController extends Controller
             $result = DB::transaction(function () use ($data, $request): array {
                 $result = $this->registrations->register($data);
 
-                if ($result['success'] && $request->hasFile('supervisory_document')) {
+                // Only when it was asked for.
+                if ($result['success'] && $request->hasFile('supervisory_document')
+                    && SupervisoryRule::needsDocument((string) $request->validated('salary_grade'))
+                    && $this->supervisory->covers(Training::query()->find($request->integer('training_id')))) {
                     $this->supervisory->attach($result['participant'], $request->file('supervisory_document'));
                 }
 

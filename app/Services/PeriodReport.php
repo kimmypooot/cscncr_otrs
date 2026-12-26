@@ -51,15 +51,19 @@ class PeriodReport
         $trainings = Training::query()
             ->whereDate('start_date', '>=', $from->toDateString())
             ->whereDate('start_date', '<=', $to->toDateString())
-            ->whereNotIn('status_trng', [Training::CYCLE_CANCELLED, Training::CYCLE_SCHEDULED])
-            ->get();
+            ->get()->toBase();
+
+        // Cancelled, or not going ahead for now: neither the training nor its people count.
+        [$off, $trainings] = $trainings->partition(fn (Training $t): bool => in_array($t->status_trng, [Training::CYCLE_CANCELLED, Training::CYCLE_SCHEDULED], true));
+        $offRuns = $off->map($this->trainingKey(...))->diff($trainings->map($this->trainingKey(...)));
 
         $people = Participant::query()->toBase()
             ->whereDate('training_start_date', '>=', $from->toDateString())
             ->whereDate('training_start_date', '<=', $to->toDateString())
             ->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])
             ->orderBy('training_start_date')->orderBy('training')
-            ->get(['id', 'email', 'location', 'training', 'training_start_date', 'training_end_date', 'status_training', ...array_values(self::BREAKDOWN)]);
+            ->get(['id', 'email', 'location', 'training', 'training_start_date', 'training_end_date', 'status_training', ...array_values(self::BREAKDOWN)])
+            ->reject(fn (stdClass $p): bool => $offRuns->contains($this->runKey($p)))->values();
 
         return [
             'title' => match ($period) {
@@ -98,7 +102,7 @@ class PeriodReport
     private function pillars(Collection $trainings, Collection $people): array
     {
         $name = fn (?Training $t): string => trim((string) $t?->pillar) ?: self::NO_PILLAR;
-        $byRun = $trainings->keyBy(fn (Training $t): string => Training::runKey($t->name, $t->start_date?->toDateString(), $t->end_date?->toDateString()));
+        $byRun = $trainings->keyBy($this->trainingKey(...));
         $conducted = $trainings->countBy($name);
         $completed = $this->completed($people)->groupBy(fn (stdClass $p): string => $name($byRun->get($this->runKey($p))));
 
@@ -200,6 +204,11 @@ class PeriodReport
     private function persons(Collection $people): int
     {
         return $people->unique(fn (stdClass $p): string => mb_strtolower(trim((string) $p->email)) ?: 'registration ' . $p->id)->count();
+    }
+
+    private function trainingKey(Training $t): string
+    {
+        return Training::runKey($t->name, $t->start_date?->toDateString(), $t->end_date?->toDateString());
     }
 
     private function runKey(stdClass $p): string

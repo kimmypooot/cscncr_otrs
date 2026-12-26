@@ -208,7 +208,8 @@ defineOptions({
                         :href="collectionsIndex()"
                         class="text-primary hover:underline"
                         >Collections</Link
-                    >. The amount each person paid is not recorded.
+                    >, so cancelled trainings are included. The amount each
+                    person paid is not recorded.
                 </p>
                 <Table>
                     <TableHeader>

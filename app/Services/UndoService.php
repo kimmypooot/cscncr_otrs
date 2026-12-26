@@ -117,7 +117,11 @@ class UndoService
      */
     private function same(array $one, array $other): bool
     {
-        return array_map(strval(...), $one) == array_map(strval(...), $other);
+        ksort($one);
+        ksort($other);
+
+        // Strictly: "0123" and "123" are different OR numbers.
+        return array_map(strval(...), $one) === array_map(strval(...), $other);
     }
 
     private function refuse(string $why): never

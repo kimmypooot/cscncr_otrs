@@ -67,9 +67,10 @@ class SupervisoryController extends Controller
                 ->unique(fn (string $name): string => mb_strtolower(trim($name)))
                 ->map(fn (string $name): array => [
                     'name'   => $name,
-                    'marked' => $marked->contains(fn (string $m): bool => mb_strtolower($m) === mb_strtolower($name)),
+                    'marked' => $marked->contains(fn (string $m): bool => mb_strtolower(trim($m)) === mb_strtolower(trim($name))),
                 ])
-                ->sortBy(fn (array $c): string => ($c['marked'] ? 0 : (stripos($c['name'], 'supervis') !== false ? 1 : 2)) . mb_strtolower($c['name']))
+                // Not by tick: the list must not move under the pointer.
+                ->sortBy(fn (array $c): string => (stripos($c['name'], 'supervis') !== false ? 0 : 1) . mb_strtolower($c['name']))
                 ->values(),
             'rule' => SupervisoryRule::isOn() ? ['minimum' => SupervisoryRule::minimum(), 'assumed' => SupervisoryRule::assumed()] : null,
         ]);

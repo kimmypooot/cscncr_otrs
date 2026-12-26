@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ListChecks } from '@lucide/vue';
+import { toast } from 'vue-sonner';
 import DataPagination from '@/components/DataPagination.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,14 @@ const mark = (name: string, supervisory: boolean) =>
     router.put(
         update().url,
         { name, supervisory },
-        { preserveState: true, preserveScroll: true },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            onError: (errors) =>
+                toast.error(
+                    Object.values(errors)[0] ?? 'The course was not saved.',
+                ),
+        },
     );
 
 defineOptions({
@@ -98,8 +106,7 @@ defineOptions({
                 required.
             </template>
             <template v-else>
-                The salary grade rule is off. It starts once CSC NCR confirms
-                its two salary grades and they are set on the server.
+                The salary grade rule is switched off on the server.
             </template>
         </p>
 

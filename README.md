@@ -400,9 +400,9 @@ Design and reasons: `docs/superpowers/specs/2026-12-26-staff-tools-design.md`.
   that table would let people be reminded twice.
 - **Undo** lasts 30 seconds and goes through `ParticipantService::recordPayment()` for payments.
 - **Reports** take their revenue from `CollectionsReportController`, so both always agree.
-- **Supervisory courses** are marked by name. The salary grade rule stays off until `.env` has both
-  `SUPERVISORY_MINIMUM_GRADE` (below it, refused) and `SUPERVISORY_ASSUMED_GRADE` (from it up, no
-  document asked). The old OTRS does not apply this rule.
+- **Supervisory courses** are marked by name. Below Salary Grade 15 is refused, 15 to 17 attach
+  a document, 18 and up do not. Change that with `SUPERVISORY_MINIMUM_GRADE` and
+  `SUPERVISORY_ASSUMED_GRADE` in `.env`; empty both to switch it off. The old OTRS does not apply this rule.
 
 ### Restoring a backup
 
@@ -412,7 +412,9 @@ php artisan otrs:restore <name> --database=<empty one>  # practise; the live dat
 php artisan otrs:restore <name>                         # replace the live database
 ```
 
-The last one saves the database as it is now, then asks for its name to be typed. **Close both
-sites first**: anything registered while it runs is lost. A backup holds the database only, not
+The last one asks for the database's name to be typed, closes this site, and saves the database as
+it is now. The site stays closed until `php artisan up`: run `migrate` and `otrs:check` first.
+**Block the old OTRS at the web server yourself before you start.** The Maintenance page is not
+enough: its switch is in the database being replaced, so the old site reopens half way. A backup holds the database only, not
 uploaded files, certificates or QR images. Practising needs a second database that the same
 database user can open; where the host does not allow one, use `scripts/verify-restore.php`.

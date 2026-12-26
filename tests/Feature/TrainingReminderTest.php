@@ -6,6 +6,8 @@ use App\Mail\TrainingReminder;
 use App\Models\Training;
 use App\Services\ReminderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\MailManager;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
@@ -104,5 +106,52 @@ class TrainingReminderTest extends TestCase
 
         Mail::assertSentCount(1);
         (new TrainingReminder($person, $training))->assertSeeInHtml('bring your QR code');
+    }
+
+    public function test_a_postponed_training_is_reminded_again_and_a_run_listed_twice_is_not(): void
+    {
+        $training = $this->starting('2026-03-05');
+        $person = $this->register($training);
+        $twin = $this->starting('2026-03-05');
+        $hrd = $this->hrdAdmin();
+        $this->actingAs($hrd)->post("/trainings/{$training->id}/remind");
+        $this->post("/trainings/{$twin->id}/remind");
+        Mail::assertSentCount(1);
+
+        $training->forceFill(['start_date' => '2026-03-12', 'end_date' => '2026-03-12'])->save();
+        $person->forceFill(['training_start_date' => '2026-03-12', 'training_end_date' => '2026-03-12'])->save();
+        $this->travelTo('2026-03-11 10:00:00');
+        app(ReminderService::class)->send($training, $hrd); // The browser session has timed out by now.
+        Mail::assertSentCount(2);
+    }
+
+    public function test_bad_addresses_do_not_hold_up_the_rest(): void
+    {
+        Mail::swap(new MailManager($this->app)); // The real mailer refuses a malformed address.
+        config(['mail.default' => 'array']);
+        $training = $this->starting('2026-03-05');
+
+        foreach (range(1, 3) as $i) {
+            $this->register($training, ['lname' => 'AAA' . $i, 'email' => 'not an address']);
+        }
+        $this->register($training, ['lname' => 'ZED']);
+        $hrd = $this->hrdAdmin();
+
+        $first = app(ReminderService::class)->send($training, $hrd);
+        $second = app(ReminderService::class)->send($training, $hrd);
+
+        $this->assertSame([0, 1], [$first['sent'], $first['left']]);
+        $this->assertSame(1, $second['sent']);
+    }
+
+    public function test_it_stops_when_who_was_reminded_cannot_be_recorded(): void
+    {
+        $training = $this->starting('2026-03-05');
+        $this->register($training);
+        $this->register($training);
+        DB::statement("CREATE TRIGGER no_audit BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'full'); END");
+
+        $this->actingAs($this->hrdAdmin())->post("/trainings/{$training->id}/remind")->assertSessionHasErrors('training');
+        Mail::assertSentCount(1);
     }
 }

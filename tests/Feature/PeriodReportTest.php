@@ -78,4 +78,12 @@ class PeriodReportTest extends TestCase
         // Nonsense in the address falls back instead of failing.
         $this->get('/reports?period=x&year=9&number=77')->assertOk();
     }
+
+    public function test_people_of_a_cancelled_training_are_not_counted(): void
+    {
+        $this->register($this->training(['name' => 'Off', 'start_date' => '2026-08-03', 'end_date' => '2026-08-03', 'status_trng' => 'Cancelled']));
+
+        $r = app(PeriodReport::class)->build('month', 2026, 8);
+        $this->assertSame([0, 0, []], [$r['trainings'], $r['participants'], $r['offices']['rows']]);
+    }
 }

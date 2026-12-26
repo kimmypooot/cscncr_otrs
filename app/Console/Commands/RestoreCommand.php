@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\AuditLog;
 use App\Services\DatabaseBackupService;
 use App\Services\DatabaseRestoreService;
+use App\Services\MaintenanceMode;
 use App\Services\SecureStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,7 @@ class RestoreCommand extends Command
             }
 
             $this->components->warn("This replaces EVERYTHING in {$live}, for the old OTRS too. All registrations and payments since {$dump['taken']} will be gone from it.");
+            $this->components->warn('This site is closed while it runs. The OLD OTRS is not: block it at the web server first, or people will use a half-loaded database.');
 
             if ($this->ask('Type the name of the database to continue') !== $live) {
                 $this->components->error('That is not its name. Nothing was changed.');
@@ -77,14 +79,26 @@ class RestoreCommand extends Command
                 return self::FAILURE;
             }
 
+            // A file, not the Maintenance page's switch: that is in the database being replaced.
+            $this->call('down');
+            $maintenance = MaintenanceMode::settings();
+
             if (! $this->option('skip-backup')) {
                 $safety = $backups->create('otrs:restore', keep: $file);
                 $this->components->info('The database as it is now was saved first, as ' . $safety['filename'] . '.');
             }
 
             $restores->restore($path, DB::connection());
+
+            if ($maintenance['enabled']) {
+                MaintenanceMode::save(true, $maintenance['title'], $maintenance['message'], $maintenance['eta'], 'otrs:restore');
+            }
         } catch (Throwable $e) {
             $this->components->error($e->getMessage());
+
+            if (app()->isDownForMaintenance()) {
+                $this->line('  This site is still closed. Open it with php artisan up once the database is right.');
+            }
 
             return self::FAILURE;
         }
@@ -94,6 +108,7 @@ class RestoreCommand extends Command
         $this->components->info("Restored {$live}.");
         $this->line('  Now run: php artisan migrate   (the backup has the tables as they were that day)');
         $this->line('  Then:    php artisan otrs:check');
+        $this->line('  Last:    php artisan up        (this site stays closed until then)');
 
         return self::SUCCESS;
     }

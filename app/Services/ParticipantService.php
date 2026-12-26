@@ -306,6 +306,11 @@ class ParticipantService
         $training = $participant->training;
         $status = $participant->status;
         $files = $participant->uploadedFiles();
+        $document = app(SupervisoryService::class)->documentOf($participant);
+
+        if ($document !== null) {
+            $snapshot['supervisory_document'] = $files['Supervisory document'] = $document;
+        }
 
         $run = $this->trainingOf($participant);
 

@@ -135,4 +135,30 @@ class SupervisoryTest extends TestCase
         $this->put('/supervisory-courses', ['name' => 'SDC Track 2', 'supervisory' => false]);
         $this->get('/supervisory-courses?year=2025')->assertInertia(fn ($page) => $page->has('people.data', 0));
     }
+
+    public function test_a_document_nobody_asked_for_is_not_kept(): void
+    {
+        $this->ruleOn();
+        $this->registerWith('18', ['supervisory_document' => UploadedFile::fake()->create('order.pdf', 20, 'application/pdf')])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Participant::query()->count());
+        $this->assertSame(0, DB::table('supervisory_documents')->count());
+    }
+
+    public function test_a_course_name_with_an_outer_space_shows_as_ticked(): void
+    {
+        DB::table('supervisory_courses')->update(['name' => $this->course->name . ' ']);
+
+        $this->actingAs($this->hrdAdmin())->get('/supervisory-courses')->assertInertia(fn ($page) => $page->where('courses.0.marked', true));
+    }
+
+    public function test_deleting_a_person_records_where_their_document_is(): void
+    {
+        $person = $this->register($this->course);
+        DB::table('supervisory_documents')->insert(['participant_id' => $person->id, 'file_path' => 'x/order.pdf']);
+
+        $this->actingAs($this->hrdAdmin())->delete("/participants/{$person->id}");
+
+        $this->assertStringContainsString('x/order.pdf', (string) DB::table('audit_log')->where('action', 'PARTICIPANT_DELETED')->value('before_json'));
+    }
 }

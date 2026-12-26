@@ -67,6 +67,17 @@ class UndoTest extends TestCase
         $this->assertSame('error', $this->undo($token), 'one use only');
     }
 
+    public function test_a_corrected_leading_zero_counts_as_a_change(): void
+    {
+        $person = $this->register($this->course, ['status' => 'Pending', 'orno' => '123456']);
+        $token = $this->post("/participants/{$person->id}/payment", ['status' => 'Cancelled', 'orno' => '123456'])
+            ->getSession()->get('inertia.flash_data')['toast']['undo'];
+        $person->refresh()->forceFill(['orno' => '0' . $person->orno])->save();
+
+        $this->assertSame('error', $this->undo($token));
+        $this->assertSame('Cancelled', $person->refresh()->status);
+    }
+
     public function test_a_bulk_decision_returns_each_person_to_what_they_had(): void
     {
         $a = $this->register($this->course);

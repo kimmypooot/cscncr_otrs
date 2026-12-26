@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RegisterParticipantRequest;
 use App\Models\Participant;
 use App\Models\Training;
 use Illuminate\Http\Request;
@@ -20,7 +21,10 @@ class SearchController extends Controller
         $q = trim($request->string('q')->toString());
 
         // Each word on its own, so "Juan Santos" is found across two columns.
-        $words = mb_strlen($q) < 2 ? [] : array_slice(preg_split('/[\s,]+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 10);
+        // The columns are latin1: a curly quote is made plain, and what still does not fit cannot be in them.
+        $text = RegisterParticipantRequest::foldToLatin1($q);
+        $tooShort = mb_strlen($q) < 2;
+        $words = $tooShort || ! RegisterParticipantRequest::isLatin1Representable($text) ? [] : array_slice(preg_split('/[\s,]+/', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 10);
 
         $trainings = Training::query();
         $participants = Participant::query()->visibleTo($request->user());
@@ -32,7 +36,7 @@ class SearchController extends Controller
 
         return Inertia::render('Search', [
             'q'         => $q,
-            'tooShort'  => $words === [],
+            'tooShort'  => $tooShort,
             'trainings' => $words === [] ? [] : $trainings
                 ->orderByDesc('start_date')->limit(self::MAX_TRAININGS)->get()
                 ->map(fn (Training $t): array => ['id' => $t->id, 'name' => $t->name, 'dates' => $t->dateRange()]),

@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Which salary grades may take a supervisory course.
  *
- * Off until NCR confirms its own numbers: the ones in csc-tims are Region VIII's.
+ * The grades are NCR's, in config/otrs.php. Without both, the rule is off.
  */
 final class SupervisoryRule
 {
