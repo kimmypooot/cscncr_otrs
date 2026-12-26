@@ -114,6 +114,7 @@ Route::middleware('maintenance')->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('search', SearchController::class)->name('search');
+    Route::inertia('help', 'Help')->name('help');
     Route::post('undo', UndoController::class)->name('undo');
     Route::post('trainings/{training}/remind', TrainingReminderController::class)
         ->whereNumber('training')
