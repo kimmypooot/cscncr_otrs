@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { BadgeCheck } from '@lucide/vue';
 import PageBanner from '@/components/public/PageBanner.vue';
+import VerifyResult from '@/components/public/VerifyResult.vue';
 
 /** Public: anyone who scans the QR code sees this, and only what the server sent. */
 const props = defineProps<{
@@ -32,33 +33,17 @@ const fields = computed(() => [
 <template>
     <Head title="Certificate Verification" />
 
-    <PageBanner title="Verify a Certificate" />
-    <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
-        <div class="public-card">
-            <div class="flex items-center gap-3">
-                <BadgeCheck
-                    class="size-10 shrink-0 text-emerald-600"
-                    aria-hidden="true"
-                />
-                <div>
-                    <h2 class="text-[1.125rem] font-semibold text-ink">
-                        This certificate is authentic
-                    </h2>
-                    <p class="text-[0.9375rem] text-ink/75">
-                        Please check that these details match the certificate in
-                        front of you.
-                    </p>
-                </div>
-            </div>
-
-            <dl class="mt-6 flex flex-col gap-4 border-t border-rule pt-6">
-                <div v-for="field in fields" :key="field.label">
-                    <dt class="text-sm text-ink/65">{{ field.label }}</dt>
-                    <dd class="text-[1.0625rem] break-words text-ink">
-                        {{ field.value }}
-                    </dd>
-                </div>
-            </dl>
-        </div>
-    </div>
+    <PageBanner title="Verify a certificate" />
+    <VerifyResult
+        :icon="BadgeCheck"
+        tone="good"
+        title="This certificate is authentic"
+        text="Please check that these details match the certificate in front of you."
+        :fields="fields"
+    >
+        <p>
+            If any detail does not match what is printed, do not accept it.
+            Contact the Human Resource Division.
+        </p>
+    </VerifyResult>
 </template>

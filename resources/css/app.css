@@ -298,22 +298,6 @@
 /* ---- Public site, after the legacy assets/css/style.css ---- */
 
 /* Staff login, after the legacy admin/login.php. */
-.auth-brand {
-    background:
-        radial-gradient(
-            circle at 15% 100%,
-            rgb(233 51 63 / 0.35),
-            transparent 55%
-        ),
-        linear-gradient(
-            160deg,
-            rgb(11 28 69 / 0.92),
-            rgb(20 44 102 / 0.88) 45%,
-            rgb(233 51 63 / 0.55)
-        ),
-        #142c66 url('/assets/img/cscroncr.jpg') center / cover;
-}
-
 .auth-site :is([data-slot='input'], button[type='submit']) {
     height: 2.875rem;
     border-radius: 0.625rem;
@@ -366,7 +350,7 @@
 }
 
 /* The legacy red asterisk, taken from the field itself so the two cannot disagree. */
-.registration-form
+.marks-required
     label:has(:is(input:not([type='checkbox']), select, textarea):required)
     > span:first-child::after {
     content: ' *';

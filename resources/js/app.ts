@@ -15,18 +15,7 @@ void createInertiaApp({
         switch (true) {
             // The public site: its own masthead and footer, never the
             // authenticated sidebar.
-            case name.startsWith('public/'):
-                return PublicLayout;
-            // The verification result pages are reached by scanning a QR on a
-            // printed Order/Memo, so they stand alone. They must not be wrapped
-            // in the authenticated sidebar layout the default branch would hand
-            // them.
-            case name === 'verify/Show' || name === 'verify/NotFound':
-                return null;
-            // verify/Landing, by contrast, is an ordinary page reached from the
-            // masthead, so it keeps the masthead — bare, it would be a dead end
-            // with no way back into the site.
-            case name.startsWith('verify/'):
+            case name.startsWith('public/') || name.startsWith('verify/'):
                 return PublicLayout;
             case name.startsWith('participant/'):
                 return ParticipantLayout;

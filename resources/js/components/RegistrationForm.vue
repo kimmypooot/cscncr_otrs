@@ -179,7 +179,7 @@ const fieldClass =
 </script>
 
 <template>
-    <form class="registration-form" novalidate @submit.prevent="submit">
+    <form class="marks-required" novalidate @submit.prevent="submit">
         <p
             v-if="editing"
             class="mb-7 flex gap-2 rounded-lg bg-warning px-4 py-3 text-warning-foreground"

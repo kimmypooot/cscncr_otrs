@@ -50,7 +50,7 @@ defineOptions({
             </p>
         </div>
 
-        <div class="public-card max-w-5xl">
+        <div class="max-w-5xl rounded-2xl border bg-card p-5 sm:p-7">
             <RegistrationForm
                 staff
                 :action="participantStore(training.id).url"

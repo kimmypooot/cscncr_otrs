@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ArrowLeft, FilePlus2, FileUp } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import FileDrop from '@/components/FileDrop.vue';
 import PageBanner from '@/components/public/PageBanner.vue';
 import { computed, ref, watch } from 'vue';
@@ -60,6 +62,21 @@ const today = () => new Date().toISOString().slice(0, 10);
 const workflow = ref<'choose' | 'encode' | 'upload'>(
     props.lookup ? 'upload' : 'choose',
 );
+
+const WAYS = [
+    [
+        'encode',
+        FilePlus2,
+        'Encode a document',
+        "Record a new document's details. HRD's log assigns the next series number for you.",
+    ],
+    [
+        'upload',
+        FileUp,
+        'Upload a signed copy',
+        'Attach the signed file to a document you already encoded. Nothing to retype.',
+    ],
+] as const;
 
 // ---------------------------------------------------------------- encode
 
@@ -145,9 +162,9 @@ const submitFile = () => {
 // ---------------------------------------------------------------- shared
 
 const fieldClass =
-    'w-full border border-rule bg-white px-3 py-2 text-[0.9375rem] text-ink focus:border-seal focus:ring-2 focus:ring-seal/20 focus:outline-none disabled:bg-wash disabled:text-ink/50';
+    'min-h-10 w-full min-w-0 rounded-md border border-input bg-card px-3 py-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
 
-const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
+const labelClass = 'mb-1.5 block text-sm font-medium';
 </script>
 
 <template>
@@ -163,15 +180,15 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
         becomes a verifiable record.
     </PageBanner>
 
-    <div class="mx-auto max-w-3xl px-5 pt-4 pb-16">
-        <div class="public-card">
+    <div class="page-width py-10">
+        <div class="max-w-4xl rounded-2xl border bg-card p-5 sm:p-7">
             <!-- No passphrase configured: say so plainly rather than letting every
              submission fail as an invalid code. -->
-            <div v-if="closed" class="mt-9 border-y border-rule py-7">
-                <h2 class="text-[1.125rem] font-semibold text-ink">
+            <div v-if="closed">
+                <h2 class="text-lg font-semibold">
                     This form is not currently open
                 </h2>
-                <p class="mt-2 text-[0.9375rem] leading-relaxed text-ink/75">
+                <p class="mt-2 leading-relaxed text-muted-foreground">
                     Document submission is unavailable at the moment. Contact
                     the Human Resource Division, who can record the document for
                     you or reissue the access code for your division.
@@ -182,72 +199,54 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 <!-- ------------------------------------------------ choose -->
                 <div
                     v-if="workflow === 'choose'"
-                    class="mt-9 grid gap-4 sm:grid-cols-2"
+                    class="grid gap-4 sm:grid-cols-2"
                 >
                     <button
+                        v-for="[key, icon, title, text] in WAYS"
+                        :key="key"
                         type="button"
-                        class="flex h-full flex-col items-start gap-2 border border-rule bg-white px-5 py-5 text-left transition-colors hover:border-seal focus-visible:border-seal focus-visible:outline-none"
-                        @click="workflow = 'encode'"
+                        class="flex items-start gap-4 rounded-xl border-2 p-5 text-left hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                        @click="workflow = key"
                     >
-                        <span class="text-[1.0625rem] font-semibold text-ink">
-                            Encode a document
-                        </span>
+                        <component
+                            :is="icon"
+                            class="size-7 shrink-0 text-primary"
+                            aria-hidden="true"
+                        />
                         <span
-                            class="flex-1 text-[0.875rem] leading-relaxed text-ink/70"
-                        >
-                            Record a new document's details. HRD's log assigns
-                            the next series number for you.
-                        </span>
-                        <span class="text-[0.8125rem] font-semibold text-seal"
-                            >Start →</span
-                        >
-                    </button>
-
-                    <button
-                        type="button"
-                        class="flex h-full flex-col items-start gap-2 border border-rule bg-white px-5 py-5 text-left transition-colors hover:border-seal focus-visible:border-seal focus-visible:outline-none"
-                        @click="workflow = 'upload'"
-                    >
-                        <span class="text-[1.0625rem] font-semibold text-ink">
-                            Upload a signed copy
-                        </span>
-                        <span
-                            class="flex-1 text-[0.875rem] leading-relaxed text-ink/70"
-                        >
-                            Attach the signed file to a document you already
-                            encoded. Nothing to retype.
-                        </span>
-                        <span class="text-[0.8125rem] font-semibold text-seal"
-                            >Start →</span
+                            ><b class="block">{{ title }}</b
+                            ><span class="text-muted-foreground">{{
+                                text
+                            }}</span></span
                         >
                     </button>
                 </div>
 
                 <!-- ------------------------------------------------ encode -->
                 <form
+                    class="marks-required"
                     v-else-if="workflow === 'encode'"
-                    class="mt-9"
                     novalidate
                     @submit.prevent="submitEncode"
                 >
-                    <button
+                    <Button
                         type="button"
-                        class="text-[0.875rem] text-seal underline underline-offset-4"
+                        variant="outline"
+                        size="sm"
                         @click="workflow = 'choose'"
+                        ><ArrowLeft aria-hidden="true" />Back</Button
                     >
-                        ← Back
-                    </button>
 
                     <div
                         v-if="encodeForm.hasErrors"
-                        class="mt-6 border border-urgent/40 bg-white px-5 py-4"
+                        class="mt-6 rounded-xl border border-late px-5 py-4"
                         role="alert"
                     >
-                        <p class="text-[0.9375rem] font-semibold text-urgent">
+                        <p class="font-semibold text-late">
                             This entry could not be submitted
                         </p>
                         <ul
-                            class="mt-2 flex list-disc flex-col gap-1 pl-5 text-[0.875rem] text-ink/75"
+                            class="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground"
                         >
                             <li
                                 v-for="(message, field) in encodeForm.errors"
@@ -258,10 +257,8 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         </ul>
                     </div>
 
-                    <fieldset class="mt-7 border-t border-rule pt-6">
-                        <legend class="text-[1.125rem] font-semibold text-ink">
-                            Access
-                        </legend>
+                    <fieldset class="mt-7 border-t border-border pt-6">
+                        <legend class="text-lg font-semibold">Access</legend>
 
                         <label class="mt-4 block">
                             <span :class="labelClass">Access code</span>
@@ -274,7 +271,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                 required
                             />
                             <span
-                                class="mt-1 block text-[0.8125rem] text-ink/55"
+                                class="mt-1 block text-sm text-muted-foreground"
                             >
                                 Issued by HRD to your division. Ask your focal
                                 person if you do not have it.
@@ -282,8 +279,8 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         </label>
                     </fieldset>
 
-                    <fieldset class="mt-9 border-t border-rule pt-6">
-                        <legend class="text-[1.125rem] font-semibold text-ink">
+                    <fieldset class="mt-9 border-t border-border pt-6">
+                        <legend class="text-lg font-semibold">
                             The document
                         </legend>
 
@@ -319,15 +316,16 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                         :class="fieldClass"
                                         required
                                     />
-                                    <button
+                                    <Button
                                         type="button"
-                                        class="ml-2 shrink-0 border border-rule bg-white px-3 text-[0.875rem] text-ink/70 hover:border-seal hover:text-seal"
+                                        variant="outline"
+                                        class="ml-2 h-10"
                                         @click="
                                             encodeForm.date_issued = today()
                                         "
                                     >
                                         Today
-                                    </button>
+                                    </Button>
                                 </span>
                             </label>
                         </div>
@@ -353,7 +351,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                 required
                             ></textarea>
                             <span
-                                class="mt-1 block text-right text-[0.75rem] text-ink/45 tabular-nums"
+                                class="mt-1 block text-right text-sm text-muted-foreground tabular-nums"
                             >
                                 {{ encodeForm.subject.length }} / 255
                             </span>
@@ -362,7 +360,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         <label class="mt-2 block">
                             <span :class="labelClass">
                                 Remarks
-                                <span class="text-ink/45"
+                                <span class="text-muted-foreground"
                                     >(optional, internal)</span
                                 >
                             </span>
@@ -375,8 +373,8 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         </label>
                     </fieldset>
 
-                    <fieldset class="mt-9 border-t border-rule pt-6">
-                        <legend class="text-[1.125rem] font-semibold text-ink">
+                    <fieldset class="mt-9 border-t border-border pt-6">
+                        <legend class="text-lg font-semibold">
                             Submitted by
                         </legend>
 
@@ -408,7 +406,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                         <div class="mt-4">
                             <label for="signed_copy" :class="labelClass"
                                 >Signed copy
-                                <span class="text-ink/45">
+                                <span class="text-muted-foreground">
                                     (optional — PDF, JPG or PNG, max
                                     {{ maxFileMb }}MB)
                                 </span> </label
@@ -420,7 +418,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                             />
                             <p
                                 id="signed-copy-hint"
-                                class="mt-1 text-[0.8125rem] text-ink/55"
+                                class="mt-1 text-sm text-muted-foreground"
                             >
                                 Not signed yet? Leave this empty and attach it
                                 later under “Upload a signed copy”.
@@ -429,11 +427,11 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                     </fieldset>
 
                     <div
-                        class="mt-9 flex items-center gap-4 border-t border-rule pt-6"
+                        class="mt-9 flex items-center gap-4 border-t border-border pt-6"
                     >
-                        <button
+                        <Button
                             type="submit"
-                            class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
+                            size="lg"
                             :disabled="encodeForm.processing"
                         >
                             {{
@@ -441,8 +439,8 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                     ? 'Submitting…'
                                     : 'Submit for review'
                             }}
-                        </button>
-                        <p class="text-[0.8125rem] text-ink/55">
+                        </Button>
+                        <p class="text-sm text-muted-foreground">
                             HRD reviews every entry before it becomes
                             verifiable.
                         </p>
@@ -450,24 +448,26 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                 </form>
 
                 <!-- ------------------------------------------------ upload -->
-                <div v-else class="mt-9">
-                    <button
+                <div v-else>
+                    <Button
                         type="button"
-                        class="text-[0.875rem] text-seal underline underline-offset-4"
+                        variant="outline"
+                        size="sm"
                         @click="workflow = 'choose'"
+                        ><ArrowLeft aria-hidden="true" />Back</Button
                     >
-                        ← Back
-                    </button>
 
-                    <form novalidate @submit.prevent="findEntry">
-                        <fieldset class="mt-7 border-t border-rule pt-6">
-                            <legend
-                                class="text-[1.125rem] font-semibold text-ink"
-                            >
+                    <form
+                        class="marks-required"
+                        novalidate
+                        @submit.prevent="findEntry"
+                    >
+                        <fieldset class="mt-7 border-t border-border pt-6">
+                            <legend class="text-lg font-semibold">
                                 Find your entry
                             </legend>
                             <p
-                                class="mt-2 text-[0.9375rem] leading-relaxed text-ink/70"
+                                class="mt-2 leading-relaxed text-muted-foreground"
                             >
                                 Only entries still waiting on a file can be
                                 found here. If HRD has already activated the
@@ -523,9 +523,10 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                             placeholder="e.g. 431"
                                             required
                                         />
-                                        <button
+                                        <Button
                                             type="submit"
-                                            class="ml-2 shrink-0 border border-rule bg-white px-3 text-[0.875rem] text-ink/70 hover:border-seal hover:text-seal disabled:opacity-60"
+                                            variant="outline"
+                                            class="ml-2 h-10"
                                             :disabled="lookupForm.processing"
                                         >
                                             {{
@@ -533,7 +534,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                                     ? 'Finding…'
                                                     : 'Find'
                                             }}
-                                        </button>
+                                        </Button>
                                     </span>
                                 </label>
                             </div>
@@ -541,7 +542,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                             <p
                                 v-for="(message, field) in lookupForm.errors"
                                 :key="field"
-                                class="mt-3 text-[0.875rem] leading-relaxed text-urgent"
+                                class="mt-3 text-sm leading-relaxed text-late"
                                 role="alert"
                             >
                                 {{ message }}
@@ -550,14 +551,13 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                     </form>
 
                     <form
+                        class="marks-required"
                         v-if="matches.length"
                         novalidate
                         @submit.prevent="submitFile"
                     >
-                        <fieldset class="mt-9 border-t border-rule pt-6">
-                            <legend
-                                class="text-[1.125rem] font-semibold text-ink"
-                            >
+                        <fieldset class="mt-9 border-t border-border pt-6">
+                            <legend class="text-lg font-semibold">
                                 {{
                                     matches.length > 1
                                         ? 'Which entry?'
@@ -567,7 +567,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
 
                             <p
                                 v-if="matches.length > 1"
-                                class="mt-2 text-[0.9375rem] text-ink/70"
+                                class="mt-2 text-muted-foreground"
                             >
                                 That number was used in more than one series
                                 year. Choose the one you mean.
@@ -577,35 +577,35 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                 <label
                                     v-for="match in matches"
                                     :key="match.id"
-                                    class="flex cursor-pointer gap-3 border bg-white px-4 py-3.5"
+                                    class="flex cursor-pointer gap-3 rounded-xl border-2 px-4 py-3.5"
                                     :class="
                                         selectedId === match.id
-                                            ? 'border-seal'
-                                            : 'border-rule hover:border-seal/40'
+                                            ? 'border-primary'
+                                            : 'border-border hover:border-primary'
                                     "
                                 >
                                     <input
                                         v-model="selectedId"
                                         type="radio"
                                         :value="match.id"
-                                        class="mt-1 size-4 shrink-0 accent-[#010483]"
+                                        class="mt-1 size-4 shrink-0 accent-primary"
                                     />
                                     <span class="flex flex-col gap-1">
                                         <span
-                                            class="text-[1rem] font-semibold text-ink"
+                                            class="text-base font-semibold text-foreground"
                                         >
                                             {{ match.series_label }}
                                         </span>
                                         <span
-                                            class="text-[0.875rem] text-ink/75"
+                                            class="text-sm text-muted-foreground"
                                         >
                                             {{ match.subject }}
                                         </span>
                                         <span
-                                            class="text-[0.8125rem] text-ink/55"
+                                            class="text-sm text-muted-foreground"
                                         >
-                                            To / For {{ match.to_for }} ·
-                                            {{ match.date_issued }} · submitted
+                                            To / For {{ match.to_for }} ,
+                                            {{ match.date_issued }}, submitted
                                             by {{ match.submitted_by }}
                                         </span>
                                     </span>
@@ -617,7 +617,7 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                     for="signed_copy_later"
                                     :class="labelClass"
                                     >Signed copy
-                                    <span class="text-ink/45">
+                                    <span class="text-muted-foreground">
                                         (PDF, JPG or PNG, max {{ maxFileMb }}MB)
                                     </span> </label
                                 ><FileDrop
@@ -631,18 +631,18 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                             <p
                                 v-for="(message, field) in fileForm.errors"
                                 :key="field"
-                                class="mt-3 text-[0.875rem] leading-relaxed text-urgent"
+                                class="mt-3 text-sm leading-relaxed text-late"
                                 role="alert"
                             >
                                 {{ message }}
                             </p>
 
                             <div
-                                class="mt-7 flex items-center gap-4 border-t border-rule pt-6"
+                                class="mt-7 flex items-center gap-4 border-t border-border pt-6"
                             >
-                                <button
+                                <Button
                                     type="submit"
-                                    class="rounded-md bg-seal px-5 py-2.5 text-[0.9375rem] font-medium text-white transition-colors hover:bg-seal-ink focus-visible:ring-2 focus-visible:ring-seal/40 focus-visible:outline-none disabled:opacity-60"
+                                    size="lg"
                                     :disabled="
                                         fileForm.processing ||
                                         !selectedMatch ||
@@ -654,8 +654,8 @@ const labelClass = 'mb-1 block text-[0.8125rem] text-ink/65';
                                             ? 'Uploading…'
                                             : 'Attach signed copy'
                                     }}
-                                </button>
-                                <p class="text-[0.8125rem] text-ink/55">
+                                </Button>
+                                <p class="text-sm text-muted-foreground">
                                     The entry stays a draft until HRD activates
                                     it.
                                 </p>
