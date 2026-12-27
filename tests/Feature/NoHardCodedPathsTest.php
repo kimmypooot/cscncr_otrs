@@ -131,4 +131,18 @@ class NoHardCodedPathsTest extends TestCase
             }
         }
     }
+
+    /** The browser tab icons: written "/favicon.ico", they would be the old site's. */
+    public function test_the_icons_are_this_sites_own_files(): void
+    {
+        foreach (['app', 'maintenance'] as $view) {
+            preg_match_all('/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/', (string) file_get_contents(resource_path("views/{$view}.blade.php")), $links);
+
+            $this->assertCount(4, $links[1], $view);
+            foreach ($links[1] as $href) {
+                $this->assertMatchesRegularExpression("/^\\{\\{ asset\\('[^']+'\\) \\}\\}$/", $href, $view);
+                $this->assertFileExists(public_path(explode("'", $href)[1]));
+            }
+        }
+    }
 }

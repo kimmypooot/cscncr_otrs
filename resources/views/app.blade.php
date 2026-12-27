@@ -30,9 +30,10 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48">
+        <link rel="icon" href="{{ asset('favicon.png') }}" type="image/png" sizes="32x32">
+        <link rel="icon" href="{{ asset('favicon-192.png') }}" type="image/png" sizes="192x192">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
         @fonts
 
