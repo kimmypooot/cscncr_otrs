@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ArrowLeft, Check } from '@lucide/vue';
-import SunRays from '@/components/SunRays.vue';
-import { sealUrl } from '@/lib/seal';
+import {
+    ArrowLeft,
+    BadgeCheck,
+    CreditCard,
+    ClipboardList,
+    GraduationCap,
+    Users,
+} from '@lucide/vue';
+import { loginBackground, sealUrl } from '@/lib/seal';
 import { home } from '@/routes';
 
 defineProps<{
@@ -13,14 +19,17 @@ defineProps<{
 }>();
 
 const PARTICIPANT = [
-    'Register without filling in your details again',
-    'Follow your payment',
-    'View your certificates',
+    {
+        icon: ClipboardList,
+        text: 'Register without filling in your details again',
+    },
+    { icon: CreditCard, text: 'Follow your payment' },
+    { icon: BadgeCheck, text: 'View your certificates' },
 ];
 const STAFF = [
-    'Publish trainings and accept registrations',
-    'Check payments and record attendance',
-    'Issue and verify certificates',
+    { icon: GraduationCap, text: 'Manage trainings and schedules' },
+    { icon: Users, text: 'Track participant registrations' },
+    { icon: BadgeCheck, text: 'Issue and verify certificates' },
 ];
 </script>
 
@@ -29,46 +38,62 @@ const STAFF = [
         class="auth-site grid min-h-svh bg-background text-foreground lg:grid-cols-[1fr_1.1fr]"
     >
         <aside
-            class="relative isolate hidden overflow-hidden bg-seal p-12 text-white lg:flex lg:flex-col"
+            class="hidden flex-col justify-between gap-9 bg-seal bg-cover bg-center px-11 py-12 text-white lg:flex"
+            :style="loginBackground"
         >
-            <SunRays
-                class="absolute -bottom-52 -left-44 -z-10 w-[720px] text-white/6"
-            />
             <Link :href="home()" class="flex items-center gap-3 self-start">
                 <img
                     :src="sealUrl"
                     alt=""
-                    width="44"
-                    height="44"
-                    class="size-11 rounded-full bg-white p-0.5"
+                    width="46"
+                    height="46"
+                    class="size-11.5 rounded-[10px] bg-white object-contain p-1"
                 />
                 <span class="leading-tight">
-                    <b class="block">CSC National Capital Region</b>
+                    <b class="block text-lg">Civil Service Commission</b>
                     <span class="text-sm text-white/85"
-                        >Online Training Registration System</span
+                        >National Capital Region</span
                     >
                 </span>
             </Link>
-            <div class="my-auto max-w-md">
-                <p class="wide text-3xl font-bold">
+
+            <div>
+                <p class="wide text-5xl leading-[1.15] font-extrabold">
+                    Online Training<br />Registration System
+                </p>
+                <p
+                    class="mt-5 max-w-md text-base leading-relaxed text-white/90"
+                >
                     {{
                         participant
                             ? 'One account for all your CSC NCR trainings.'
-                            : 'Manage trainings from registration to certificate.'
+                            : 'The administrative portal for managing CSC NCR trainings, participant registrations, payments, and certificate issuance across field offices.'
                     }}
                 </p>
-                <ul class="mt-7 space-y-3.5 text-base">
+            </div>
+
+            <div>
+                <ul class="space-y-3.5 font-semibold">
                     <li
                         v-for="item in participant ? PARTICIPANT : STAFF"
-                        :key="item"
-                        class="flex gap-3"
+                        :key="item.text"
+                        class="flex items-center gap-3"
                     >
-                        <Check
-                            class="mt-1 size-5 shrink-0 text-sun"
-                            aria-hidden="true"
-                        />{{ item }}
+                        <span
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15"
+                        >
+                            <component
+                                :is="item.icon"
+                                class="size-4"
+                                aria-hidden="true"
+                            /> </span
+                        >{{ item.text }}
                     </li>
                 </ul>
+                <p class="mt-9 text-sm text-white/85">
+                    &copy; {{ new Date().getFullYear() }} Civil Service
+                    Commission &mdash; NCR. All rights reserved.
+                </p>
             </div>
         </aside>
 

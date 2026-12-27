@@ -17,7 +17,6 @@ import {
 import DateTile from '@/components/DateTile.vue';
 import Schedule from '@/components/public/Schedule.vue';
 import SpecialEventLabel from '@/components/public/SpecialEventLabel.vue';
-import SunRays from '@/components/SunRays.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -28,6 +27,7 @@ import {
 import { legacyAsset } from '@/lib/legacy';
 import { OFFICE } from '@/lib/office';
 import { featured } from '@/lib/schedule';
+import { heroBackground } from '@/lib/seal';
 import {
     forgot as setPassword,
     index as myTrainings,
@@ -135,11 +135,9 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
     <Head title="Online Training Registration System" />
 
     <section
-        class="public-hero relative isolate overflow-hidden pt-48 pb-32 text-white md:pt-44"
+        class="relative bg-deep bg-cover bg-center pt-48 pb-32 text-white md:pt-44"
+        :style="heroBackground"
     >
-        <SunRays
-            class="absolute -top-40 -right-44 -z-10 w-[820px] text-white/7"
-        />
         <div
             class="page-width grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr]"
         >
