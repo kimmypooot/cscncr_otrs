@@ -54,7 +54,7 @@ class CertificateController extends Controller
                 'name'         => $participant->rosterName(),
                 'office'       => $participant->officeCode(),
                 'officeLabel'  => Office::label($participant->location),
-                'payment'      => $participant->status,
+                'payment'      => $training->statusLabel($participant->status),
                 'held'         => $this->certificates->heldForPayment($participant, $training, CertificateType::Completion),
                 'earlier'      => $this->certificates->hasEarlier($participant),
                 'certificates' => $participant->certificates->map->summary()->all(),

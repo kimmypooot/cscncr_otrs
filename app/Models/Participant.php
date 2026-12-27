@@ -117,6 +117,9 @@ class Participant extends Model
         self::STATUS_NOT_QUALIFIED,
     ];
 
+    /** How a held slot reads when the training has no fee. Never stored: see Training::statusLabel(). */
+    public const STATUS_FREE = 'Free';
+
     /** The ones that count against a training's slots. */
     public const HOLDS_SLOT = [self::STATUS_PAID, self::STATUS_PENDING, self::STATUS_PROMISSORY_NOTE];
 

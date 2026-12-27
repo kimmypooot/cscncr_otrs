@@ -3,6 +3,7 @@ import type { BadgeVariants } from '@/components/ui/badge';
 /** One colour per meaning across payments, programme cycles and documents. */
 const VARIANTS: Record<string, BadgeVariants['variant']> = {
     Paid: 'success',
+    Free: 'success',
     Pending: 'warning',
     'Promissory Note': 'info',
     'Not Qualified': 'destructive',

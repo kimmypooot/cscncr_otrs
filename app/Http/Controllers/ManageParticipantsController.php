@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
+use App\Models\Training;
 use App\Services\ParticipantService;
 use App\Support\Office;
 use Illuminate\Http\Request;
@@ -72,13 +73,14 @@ class ManageParticipantsController extends Controller
             ->whereIn('person.id', $ids)
             ->orderByDesc('r.training_start_date')->orderByDesc('r.id')
             ->get([
-                'person.id as person_id', 'r.id', 'r.training', 'r.date_training', 'r.timereg',
+                'person.id as person_id', 'r.id', 'r.training', 'r.training_start_date', 'r.training_end_date', 'r.date_training', 'r.timereg',
                 'r.status', 'r.status_training', 'r.email', 'r.positiontitle', 'r.agency_name',
             ])
             ->groupBy('person_id');
+        $runs = Training::query()->get()->keyBy(fn (Training $t): string => Training::runKey($t->name, $t->start_date?->toDateString(), $t->end_date?->toDateString()));
 
         return Inertia::render('participants/Manage', [
-            'participants' => $people->through(function (stdClass $row) use ($latest, $trainings): array {
+            'participants' => $people->through(function (stdClass $row) use ($latest, $trainings, $runs): array {
                 $p = $latest[$row->id];
 
                 return [
@@ -94,7 +96,7 @@ class ManageParticipantsController extends Controller
                         'training'       => $t->training,
                         'date'           => $t->date_training,
                         'registered'     => $t->timereg,
-                        'status'         => $t->status,
+                        'status'         => $runs->get(Training::runKey($t->training, $t->training_start_date, $t->training_end_date))?->statusLabel($t->status) ?? $t->status,
                         'statusTraining' => $t->status_training,
                         'email'          => $t->email,
                         'position'       => $t->positiontitle,

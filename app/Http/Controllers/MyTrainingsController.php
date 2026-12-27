@@ -364,6 +364,11 @@ class MyTrainingsController extends Controller
             return to_route('my-trainings.profile');
         }
 
+        // They scanned the code of an online session. It stays in the session: the check-in itself needs it.
+        if (CheckInController::granted($request) !== null) {
+            return to_route('my-trainings.check-in');
+        }
+
         // They came from the code on the wall, and the session is ending now.
         if ($evaluating = $request->session()->pull('evaluating')) {
             return to_route('evaluate', $evaluating);
@@ -377,7 +382,7 @@ class MyTrainingsController extends Controller
     /** Signs out, or goes back to entering a different email address. */
     public function signOut(Request $request): RedirectResponse
     {
-        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_code', 'registering_for', 'evaluating']);
+        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_code', 'registering_for', 'evaluating', 'checking_in']);
         $request->session()->regenerate();
 
         return to_route('my-trainings.index');

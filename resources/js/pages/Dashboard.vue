@@ -74,6 +74,7 @@ interface Programme {
     ended: boolean;
     registered: number;
     paid: number;
+    free: number;
     pending: number;
     promissory: number;
     toReview: number;
@@ -86,6 +87,7 @@ const props = defineProps<{
     totals: {
         registered: number;
         paid: number;
+        free: number;
         pending: number;
         promissory: number;
         closed: number;
@@ -305,6 +307,7 @@ const statuses = computed(() => [
         fill: 'bg-[#8fa2ff]',
     },
     { label: 'Pending', count: props.totals.pending, fill: 'bg-sun' },
+    { label: 'Free', count: props.totals.free, fill: 'bg-[#7fd4e8]' },
     {
         label: 'Cancelled or Not Qualified',
         count: props.totals.closed,
@@ -609,7 +612,7 @@ defineOptions({
                         :title="status.label + ': ' + n(status.count)"
                     ></div>
                 </div>
-                <dl class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <dl class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
                     <div v-for="status in statuses" :key="status.label">
                         <dt
                             class="flex items-start gap-2 text-sm text-white/90"
@@ -896,7 +899,11 @@ defineOptions({
                             n(programme.registered)
                         }}</TableCell>
                         <TableCell>
-                            <div class="flex items-center gap-2 tabular-nums">
+                            <p v-if="programme.free">Free</p>
+                            <div
+                                v-else
+                                class="flex items-center gap-2 tabular-nums"
+                            >
                                 <div
                                     class="h-2 flex-1 overflow-hidden rounded bg-accent"
                                     aria-hidden="true"

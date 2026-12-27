@@ -36,11 +36,20 @@ const form = useForm({
 
 /** Only what this person's status can become from where it is now. */
 const options = computed(() => {
-    const { status, proof } = props.person;
+    const { status, proof, free } = props.person;
     const owes = status === 'Pending' || status === 'Promissory Note';
     const list: { value: string; label?: string; hint: string }[] = [];
 
-    if (status === 'Paid') {
+    if (free) {
+        if (status !== 'Free') {
+            list.push({
+                // Stored as Pending: "Free" is how it reads on a training with no fee.
+                value: 'Pending',
+                label: 'Free',
+                hint: 'They are taking part after all. There is nothing to pay.',
+            });
+        }
+    } else if (status === 'Paid') {
         list.push({
             value: 'Paid',
             label: 'Correct the receipt',
@@ -63,7 +72,7 @@ const options = computed(() => {
         });
     }
 
-    if (status !== 'Promissory Note') {
+    if (!free && status !== 'Promissory Note') {
         list.push({
             value: 'Promissory Note',
             hint:
@@ -73,7 +82,7 @@ const options = computed(() => {
         });
     }
 
-    if (status !== 'Pending') {
+    if (!free && status !== 'Pending') {
         list.push({
             value: 'Pending',
             hint:

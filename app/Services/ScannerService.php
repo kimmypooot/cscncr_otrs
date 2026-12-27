@@ -126,7 +126,7 @@ class ScannerService
                 'id'     => $p->id,
                 'name'   => $p->rosterName(),
                 'agency' => $p->agency_name,
-                'status' => $p->status,
+                'status' => $training->statusLabel($p->status),
                 // Digests only, so a lost phone holds no working QR code.
                 'codes'  => array_map(
                     fn (Participant|ParticipantProfile $subject): string => hash('sha256', $this->attendance->code($subject)),

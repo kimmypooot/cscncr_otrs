@@ -385,6 +385,14 @@ class Training extends Model
         return DB::table('output_trainings')->where('training_id', $this->id)->exists();
     }
 
+    /** A payment status as staff read it: nobody owes or pays for a free training. */
+    public function statusLabel(string $status): string
+    {
+        return $this->feeLabel() === 'Free' && in_array($status, Participant::HOLDS_SLOT, true)
+            ? Participant::STATUS_FREE
+            : $status;
+    }
+
     /** Fee as display text. Blank or "0" means no fee is charged. */
     public function feeLabel(): string
     {

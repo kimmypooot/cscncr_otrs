@@ -56,8 +56,17 @@ class EmailTemplate extends Model
     }
 
     /** @return list<string> The payment statuses it may go to. */
-    public function recipients(): array
+    public function recipients(Training $training): array
     {
-        return ParticipantNotice::RECIPIENTS[$this->code ?? ''] ?? Participant::PAYMENT_STATUSES;
+        $statuses = ParticipantNotice::RECIPIENTS[$this->code ?? ''] ?? Participant::PAYMENT_STATUSES;
+
+        if ($training->feeLabel() !== 'Free') {
+            return $statuses;
+        }
+
+        // Everybody holding a slot is confirmed, and nobody is asked to pay.
+        return in_array(Participant::STATUS_PAID, $statuses, true)
+            ? array_values(array_unique([...$statuses, ...Participant::HOLDS_SLOT]))
+            : array_values(array_diff($statuses, Participant::HOLDS_SLOT));
     }
 }

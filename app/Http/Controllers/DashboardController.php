@@ -58,6 +58,7 @@ class DashboardController extends Controller
             'totals'     => [
                 'registered'    => $programmes->sum('registered'),
                 'paid'          => $programmes->sum('paid'),
+                'free'          => $programmes->sum('free'),
                 'pending'       => $programmes->sum('pending'),
                 'promissory'    => $programmes->sum('promissory'),
                 'closed'        => $programmes->sum('closed'),
@@ -125,6 +126,13 @@ class DashboardController extends Controller
                 $waiting = $training ? $ready->get($key) : null;
                 $free = $this->certificates->isFree((new Training)->forceFill(['fee' => $training?->fee]));
 
+                $closed = $row->registered - $row->paid - $row->pending - $row->promissory;
+
+                // Nobody pays, or owes, for a free training. One no longer in Manage Trainings has no known fee.
+                if ($training && $free) {
+                    $row->paid = $row->pending = $row->promissory = $row->to_review = 0;
+                }
+
                 return [
                     'id'         => $training?->id,
                     'name'       => $row->training,
@@ -138,7 +146,8 @@ class DashboardController extends Controller
                     'paid'       => (int) $row->paid,
                     'pending'    => (int) $row->pending,
                     'promissory' => (int) $row->promissory,
-                    'closed'     => $row->registered - $row->paid - $row->pending - $row->promissory,
+                    'closed'     => $closed,
+                    'free'       => $row->registered - $closed - $row->paid - $row->pending - $row->promissory,
                     'toReview'   => (int) $row->to_review,
                     'certificatesReady' => (int) ($free ? $waiting?->everyone : $waiting?->paid),
                 ];
@@ -222,6 +231,9 @@ class DashboardController extends Controller
         $offset = AuditLog::clockOffset();
         $lastBackup = collect($backups->list())->max('modified');
 
+        $free = Training::query()->get()->filter(fn (Training $t): bool => $t->feeLabel() === 'Free')
+            ->keyBy(fn (Training $t): string => Training::runKey($t->name, $t->start_date?->toDateString(), $t->end_date?->toDateString()));
+
         return [
             'siteClosed'      => MaintenanceMode::isEnabled(),
             'published'       => Training::query()->published()->count(),
@@ -237,15 +249,20 @@ class DashboardController extends Controller
                 ->selectRaw('UPPER(TRIM(location)) as office, COUNT(*) as registered')
                 ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as paid', [Participant::STATUS_PAID])
                 ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending', [Participant::STATUS_PENDING])
-                ->groupBy('office')
-                ->orderByDesc('pending')
+                ->addSelect('training', 'training_start_date', 'training_end_date')
+                ->groupBy('office', 'training', 'training_start_date', 'training_end_date')
                 ->get()
-                ->map(fn (object $o): array => [
-                    'office'     => $o->office !== '' ? $o->office : 'No office recorded',
-                    'registered' => (int) $o->registered,
-                    'paid'       => (int) $o->paid,
-                    'pending'    => (int) $o->pending,
-                ]),
+                // A free training has no payment to follow up.
+                ->reject(fn (object $r): bool => $free->has(Training::runKey($r->training, $r->training_start_date, $r->training_end_date)))
+                ->groupBy('office')
+                ->map(fn (Collection $rows, string $office): array => [
+                    'office'     => $office !== '' ? $office : 'No office recorded',
+                    'registered' => (int) $rows->sum('registered'),
+                    'paid'       => (int) $rows->sum('paid'),
+                    'pending'    => (int) $rows->sum('pending'),
+                ])
+                ->sortByDesc('pending')
+                ->values(),
             // Routine sign-ins outnumber everything else and would bury it.
             'activity'        => DB::table('audit_log')
                 ->whereNotIn('action', ['LOGIN_SUCCESS', 'LOGOUT'])

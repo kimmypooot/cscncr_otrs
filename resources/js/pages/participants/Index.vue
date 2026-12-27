@@ -6,6 +6,7 @@ import {
     ArrowUp,
     Download,
     Printer,
+    QrCode,
     ScanLine,
     Search,
     ShieldCheck,
@@ -46,6 +47,7 @@ import { index as certificatesIndex } from '@/routes/certificates';
 import {
     attendance as attendanceStore,
     camera as cameraStore,
+    checkInCode,
     create as participantCreate,
     exportMethod,
     index as participantsIndex,
@@ -131,6 +133,8 @@ const props = defineProps<{
     canTransfer: boolean;
     /** Held in person, so attendance can be scanned. */
     canScan: boolean;
+    /** Online or hybrid, and held today: HRD can show the code people check in with. */
+    canCheckIn: boolean;
     trainingStatuses: string[];
     transferTargets: { id: number; label: string; slots: number | null }[];
     officeLabel: string;
@@ -320,7 +324,7 @@ function openPerson(id: number | null) {
 }
 
 const holds = (row: ParticipantRow) =>
-    ['Paid', 'Pending', 'Promissory Note'].includes(row.status);
+    ['Paid', 'Free', 'Pending', 'Promissory Note'].includes(row.status);
 
 const historyOf = ref<ParticipantRow | null>(null);
 const loadingHistory = ref(false);
@@ -480,6 +484,15 @@ const exportUrl = computed(
                 >
             </Button>
             <Button
+                v-if="canCheckIn"
+                class="bg-white/15 text-white hover:bg-white/25"
+                as-child
+            >
+                <Link :href="checkInCode(training.id)"
+                    ><QrCode aria-hidden="true" />Show check-in QR</Link
+                >
+            </Button>
+            <Button
                 class="bg-white/15 text-white hover:bg-white/25"
                 :disabled="printing"
                 @click="printSheet"
@@ -569,8 +582,10 @@ const exportUrl = computed(
             <div class="px-6 py-5">
                 <h2 class="text-base font-semibold">By field office</h2>
                 <p class="text-sm text-muted-foreground">
-                    Which office to follow up for a payment. Participants counts
-                    everyone still holding a slot.
+                    <template v-if="heading.fee !== 'Free'"
+                        >Which office to follow up for a payment.</template
+                    >
+                    Participants counts everyone still holding a slot.
                 </p>
             </div>
             <Table class="[&_td:not(:first-child)]:text-right">
@@ -578,14 +593,16 @@ const exportUrl = computed(
                     <TableRow>
                         <TableHead class="pl-6">Field office</TableHead>
                         <TableHead class="text-right">Participants</TableHead>
-                        <TableHead class="text-right">Paid</TableHead>
-                        <TableHead class="text-right"
-                            >Promissory Note</TableHead
-                        >
-                        <TableHead class="text-right"
-                            >For Verification</TableHead
-                        >
-                        <TableHead class="text-right">Pending</TableHead>
+                        <template v-if="heading.fee !== 'Free'">
+                            <TableHead class="text-right">Paid</TableHead>
+                            <TableHead class="text-right"
+                                >Promissory Note</TableHead
+                            >
+                            <TableHead class="text-right"
+                                >For Verification</TableHead
+                            >
+                            <TableHead class="text-right">Pending</TableHead>
+                        </template>
                         <TableHead class="pr-6 text-right"
                             >Cancelled or Not Qualified</TableHead
                         >
@@ -603,15 +620,19 @@ const exportUrl = computed(
                         <TableCell class="font-semibold">{{
                             office.holding
                         }}</TableCell>
-                        <TableCell>{{ office.paid }}</TableCell>
-                        <TableCell>{{ office.promissory }}</TableCell>
-                        <TableCell>{{ office.checking }}</TableCell>
-                        <TableCell
-                            :class="
-                                office.pending ? 'font-semibold text-late' : ''
-                            "
-                            >{{ office.pending }}</TableCell
-                        >
+                        <template v-if="heading.fee !== 'Free'">
+                            <TableCell>{{ office.paid }}</TableCell>
+                            <TableCell>{{ office.promissory }}</TableCell>
+                            <TableCell>{{ office.checking }}</TableCell>
+                            <TableCell
+                                :class="
+                                    office.pending
+                                        ? 'font-semibold text-late'
+                                        : ''
+                                "
+                                >{{ office.pending }}</TableCell
+                            >
+                        </template>
                         <TableCell class="pr-6">{{ office.closed }}</TableCell>
                     </TableRow>
                 </TableBody>
@@ -1135,6 +1156,7 @@ const exportUrl = computed(
                     class="flex gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:p-1 sm:ml-auto sm:flex-wrap"
                 >
                     <GroupPayment
+                        v-if="heading.fee !== 'Free'"
                         :training-id="training.id"
                         :selected="selected"
                         :officers="officers"

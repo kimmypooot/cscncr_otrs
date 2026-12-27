@@ -58,6 +58,7 @@ class RosterService
             self::FOR_VERIFICATION => $query->where('status', Participant::STATUS_PENDING)->where('proof_file', '<>', ''),
             Participant::STATUS_PENDING => $query->where('status', Participant::STATUS_PENDING)
                 ->where(fn (Builder $q) => $q->where('proof_file', '')->orWhereNull('proof_file')),
+            Participant::STATUS_FREE => $query->whereIn('status', Participant::HOLDS_SLOT),
             Participant::TRAINING_COMPLETED => $query->where('status_training', Participant::TRAINING_COMPLETED),
             default => $query->withPaymentStatus($filters['status']),
         };
@@ -97,16 +98,20 @@ class RosterService
      * @param  Builder<Participant>  $scoped
      * @return array<string, int>
      */
-    public function counts(Builder $scoped): array
+    public function counts(Builder $scoped, Training $training): array
     {
         $counts = $this->tally($scoped)->first();
 
-        return array_map(intval(...), [
-            'All'                              => $counts->total ?? 0,
+        $holding = [
             Participant::STATUS_PENDING        => $counts->pending ?? 0,
             self::FOR_VERIFICATION             => $counts->checking ?? 0,
             Participant::STATUS_PAID           => $counts->paid ?? 0,
             Participant::STATUS_PROMISSORY_NOTE => $counts->promissory ?? 0,
+        ];
+
+        return array_map(intval(...), [
+            'All'                              => $counts->total ?? 0,
+            ...($training->feeLabel() === 'Free' ? [Participant::STATUS_FREE => array_sum($holding)] : $holding),
             Participant::STATUS_NOT_QUALIFIED  => $counts->not_qualified ?? 0,
             Participant::STATUS_CANCELLED      => $counts->cancelled ?? 0,
             Participant::TRAINING_COMPLETED    => $counts->completed ?? 0,
@@ -217,7 +222,7 @@ class RosterService
      *
      * @return array<int, array{at:string, by:string, what:string, detail:?string}>
      */
-    public function history(Participant $participant): array
+    public function history(Participant $participant, Training $training): array
     {
         $offset = AuditLog::clockOffset();
 
@@ -230,7 +235,7 @@ class RosterService
             ])
             ->orderBy('id')
             ->get()
-            ->map(function (object $entry) use ($offset): array {
+            ->map(function (object $entry) use ($offset, $training): array {
                 $before = json_decode((string) $entry->before_json, true) ?: [];
                 $after = json_decode((string) $entry->after_json, true) ?: [];
 
@@ -239,7 +244,7 @@ class RosterService
                     // Only staff accounts have a role.
                     'by'     => $entry->actor_role ? $entry->actor : 'Participant',
                     'what'   => match ($entry->action) {
-                        'PAYMENT_STATUS_CHANGED'   => isset($after['status']) ? 'Marked ' . $after['status'] : 'Receipt details changed',
+                        'PAYMENT_STATUS_CHANGED'   => isset($after['status']) ? 'Marked ' . $training->statusLabel($after['status']) : 'Receipt details changed',
                         'PROOF_OF_PAYMENT_DELETED' => 'Proof returned to the participant',
                         default                    => Str::ucfirst(Str::lower(str_replace('_', ' ', $entry->action))),
                     },

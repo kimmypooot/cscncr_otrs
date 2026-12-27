@@ -31,7 +31,7 @@ class ParticipantNoticeService
             ->forTraining($training)
             ->visibleTo($actor)
             ->whereKey($ids)
-            ->whereIn('status', $template->recipients())
+            ->whereIn('status', $template->recipients($training))
             ->inRosterOrder()
             ->get();
 

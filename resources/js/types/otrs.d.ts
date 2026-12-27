@@ -61,6 +61,8 @@ export interface PersonPayment {
     position: string | null;
     office: string;
     status: string;
+    /** The training has no fee, so a held slot reads "Free" and there is nothing to pay. */
+    free: boolean;
     orno: string | null;
     ordate: string | null;
     collecting_officer: string | null;

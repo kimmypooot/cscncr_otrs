@@ -497,7 +497,12 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                             >
                                 <b>{{ row.registrations.toLocaleString() }}</b>
                                 <p class="text-sm text-muted-foreground">
-                                    {{ row.paid.toLocaleString() }} paid
+                                    {{
+                                        row.fee_label === 'Free'
+                                            ? 'Free'
+                                            : row.paid.toLocaleString() +
+                                              ' paid'
+                                    }}
                                 </p>
                                 <p
                                     v-if="row.slots !== null"

@@ -365,6 +365,8 @@ class TrainingService
             ->get()
             ->map(function (Training $t) use ($runs, $today): array {
                 $run = $runs->get(Training::runKey($t->name, $t->start_date?->toDateString(), $t->end_date?->toDateString()));
+                // Nobody owes anything on a free training.
+                $outstanding = $t->feeLabel() === 'Free' ? 0 : (int) ($run->outstanding ?? 0);
                 $ended = $t->end_date !== null && $t->end_date->toDateString() < $today;
 
                 return [
@@ -376,11 +378,11 @@ class TrainingService
                         // No matching registrations can mean a rescheduled training
                         // whose people are stored under the old dates, so it is not
                         // proof that everyone has settled.
-                        $ended && $run !== null && (int) $run->outstanding === 0 => Training::CYCLE_COMPLETED,
+                        $ended && $run !== null && $outstanding === 0 => Training::CYCLE_COMPLETED,
                         $ended || $t->registrationClosed() => Training::CYCLE_ACCEPTING_PAYMENTS,
                         default => $t->status_trng,
                     },
-                    'outstanding' => (int) ($run->outstanding ?? 0),
+                    'outstanding' => $outstanding,
                 ];
             })
             ->filter(fn (array $s): bool => $s['suggested'] !== $s['current'])
