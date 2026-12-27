@@ -49,6 +49,7 @@ class NoHardCodedPathsTest extends TestCase
         'collections',
         'hrd-calendar',
         'site-maintenance',
+        'landing-page',
         'staff-passwords',
         'duplicate-accounts',
     ];

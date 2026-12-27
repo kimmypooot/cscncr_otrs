@@ -49,6 +49,7 @@ final class HrdOnlyAccessTest extends TestCase
         ['get', 'activity-log'],
         ['get', 'hrd-calendar'],
         ['get', 'site-maintenance'],
+        ['get', 'landing-page'],
         ['get', 'staff-passwords'],
         ['get', 'duplicate-accounts'],
         ['get', 'supervisory-courses'],

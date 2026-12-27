@@ -30,13 +30,16 @@ import { featured } from '@/lib/schedule';
 import { heroBackground } from '@/lib/seal';
 import {
     forgot as setPassword,
-    index as myTrainings,
     register as participantRegister,
 } from '@/routes/my-trainings';
+import { lines, paragraphs } from '@/lib/text';
+import type { LandingContent } from '@/types/landing';
 import type { RegisterEntry } from '@/types/otrs';
 
-/** The pictures, video and PDF are served by the legacy site, so an update there shows here. */
-const props = defineProps<{ register: RegisterEntry[] }>();
+const props = defineProps<{
+    register: RegisterEntry[];
+    content: LandingContent;
+}>();
 
 const search = ref('');
 const chosen = ref<RegisterEntry | null>(null);
@@ -63,69 +66,21 @@ const closes = (entry: RegisterEntry) => {
           : `Closes in ${days} days`;
 };
 
-const STEPS = [
-    [
-        ClipboardPen,
-        'Register',
-        'Choose a schedule and fill in your details once.',
-    ],
-    [
-        ReceiptText,
-        'Pay',
-        'Upload your receipt. Your account shows when it is confirmed.',
-    ],
-    [
-        QrCode,
-        'Attend',
-        'Face to face: show your QR code at the venue. Online: scan the code shown in the session and check in.',
-    ],
-    [Award, 'Get your certificate', 'View or download it from your account.'],
-] as const;
+/** The words come from HRD's Landing Page page; the icons stay in this order. */
+const STEP_ICONS = [ClipboardPen, ReceiptText, QrCode, Award];
+const LINK_ICONS = {
+    receipt: ReceiptText,
+    calendar: CalendarDays,
+    file: FileText,
+    form: ClipboardList,
+};
 
-const LINKS = [
-    [
-        ReceiptText,
-        'Upload your proof of payment',
-        'Already paid for an offered training? Send your receipt here.',
-        myTrainings().url,
-    ],
-    [
-        CalendarDays,
-        '2026 L&D Training Calendar',
-        'See every training planned for the year.',
-        'https://drive.google.com/drive/folders/1snos7HsIy5TU5okW_ZU9S09HRZ1F9TdH?usp=drive_link',
-    ],
-    [
-        FileText,
-        'Letter invites',
-        'Download the invitation for your agency.',
-        '/%5BOTRS%5D%20APPROVED-TEMPLATE_Invite-Letter_training.pdf',
-    ],
-    [
-        ClipboardList,
-        'Agency-Nominated Forms',
-        'For participants nominated by their agency.',
-        'https://docs.google.com/document/d/15MgfHCHgafHdfWouA1jJEZ0UpDz9V1qq/edit?usp=sharing&ouid=104951555359252420233&rtpof=true&sd=true',
-    ],
-] as const;
-
-const guidelines = [
-    {
-        src: legacyAsset('assets/img/ncr_guidelines1_rd_daisy.jpg'),
-        alt: 'CSC NCR Agency-Requested Trainings: the six steps for requesting a training',
-    },
-    {
-        src: legacyAsset('assets/img/ncr_guidelines2.jpg'),
-        alt: 'Trainings offered on request to government agencies, with their package rates',
-    },
-];
-const enlarged = ref<(typeof guidelines)[number] | null>(null);
-
-const mandate = [
-    'Promote morale, efficiency, and integrity in the civil service.',
-    'Enhance the skills and capabilities of government employees.',
-    'Adopt measures to promote responsiveness in public service.',
-];
+/** Another site, or a file: beside this page, not instead of it. */
+const opensNew = (url: string) => !url.startsWith('/') || /\.pdf$/i.test(url);
+const enlarged = ref<LandingContent['announcements']['photos'][number] | null>(
+    null,
+);
+const points = computed(() => lines(props.content.about.points));
 
 const h2 = 'wide text-[1.375rem] font-bold sm:text-[1.625rem]';
 const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
@@ -136,7 +91,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
 
     <section
         class="relative bg-deep bg-cover bg-center pt-48 pb-32 text-white md:pt-44"
-        :style="heroBackground"
+        :style="heroBackground(content.hero.photo)"
     >
         <div
             class="page-width grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr]"
@@ -145,17 +100,15 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                 <h1 class="text-balance">
                     <span
                         class="mb-3 block text-lg font-medium tracking-wide text-white/85 sm:text-xl"
-                        >Welcome to CSC NCR</span
+                        >{{ content.hero.welcome }}</span
                     >
                     <span
                         class="block text-[1.5rem] leading-[1.15] font-bold tracking-[0.01em] uppercase sm:text-[2.25rem] lg:text-[2.5rem]"
-                        ><span class="block">Online Training</span>
-                        <span class="block">Registration System</span></span
+                        >{{ content.hero.title }}</span
                     >
                 </h1>
                 <p class="mt-5 max-w-[46ch] text-base text-white/90">
-                    Register for CSC NCR trainings, follow your payment, and
-                    keep every certificate in one account.
+                    {{ content.hero.text }}
                 </p>
                 <form
                     class="mt-8 flex max-w-lg items-center gap-2 rounded-xl bg-white p-2 text-[#14173a] focus-within:ring-4 focus-within:ring-sun"
@@ -267,17 +220,17 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
     </div>
 
     <section id="user-guide" class="page-width py-20">
-        <h2 :class="h2">From registration to certificate</h2>
+        <h2 :class="h2">{{ content.steps.heading }}</h2>
         <p class="mt-3 text-muted-foreground">
-            Four steps, all online except face to face trainings.
+            {{ content.steps.text }}
         </p>
         <ol class="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            <li v-for="([icon, title, text], i) in STEPS" :key="title">
+            <li v-for="(step, i) in content.steps.items" :key="i">
                 <div
                     class="grid h-32 place-items-center rounded-xl bg-secondary"
                 >
                     <component
-                        :is="icon"
+                        :is="STEP_ICONS[i]"
                         class="size-12 text-primary"
                         stroke-width="1.4"
                         aria-hidden="true"
@@ -287,9 +240,9 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                     <span
                         class="grid size-8 place-items-center rounded-full bg-primary text-base text-primary-foreground"
                         >{{ i + 1 }}</span
-                    >{{ title }}
+                    >{{ step.title }}
                 </h3>
-                <p class="mt-1.5 text-muted-foreground">{{ text }}</p>
+                <p class="mt-1.5 text-muted-foreground">{{ step.text }}</p>
             </li>
         </ol>
         <div class="mt-14 grid items-center gap-10 lg:grid-cols-2">
@@ -308,16 +261,17 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
             </video>
             <div>
                 <h3 class="wide text-xl font-semibold">
-                    Watch the video tutorial
+                    {{ content.steps.video_heading }}
                 </h3>
-                <p class="mt-3 max-w-[60ch]">
-                    A step-by-step walkthrough of the entire process, from
-                    selecting a training course to generating your registration
-                    slip.
-                </p>
-                <p class="mt-3 max-w-[60ch] text-muted-foreground">
-                    Ensure you have a stable internet connection before starting
-                    the registration to avoid data loss.
+                <p
+                    v-for="(paragraph, i) in paragraphs(
+                        content.steps.video_text,
+                    )"
+                    :key="i"
+                    class="mt-3 max-w-[60ch]"
+                    :class="i > 0 ? 'text-muted-foreground' : ''"
+                >
+                    {{ paragraph }}
                 </p>
             </div>
         </div>
@@ -325,29 +279,27 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
 
     <section class="page-width grid gap-12 pb-20 lg:grid-cols-[1fr_440px]">
         <div>
-            <h2 :class="h2">Forms and guides</h2>
+            <h2 :class="h2">{{ content.links.heading }}</h2>
             <ul class="mt-5 divide-y border-y">
-                <li v-for="[icon, title, text, href] in LINKS" :key="title">
+                <li v-for="(link, i) in content.links.items" :key="i">
                     <a
-                        :href="href"
-                        :target="
-                            href === myTrainings().url ? undefined : '_blank'
-                        "
+                        :href="link.url"
+                        :target="opensNew(link.url) ? '_blank' : undefined"
                         rel="noopener noreferrer"
                         class="group flex items-center gap-4 py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
                     >
                         <component
-                            :is="icon"
+                            :is="LINK_ICONS[link.icon]"
                             class="size-6 shrink-0 text-primary"
                             aria-hidden="true"
                         />
                         <span class="min-w-0 flex-1">
                             <b
                                 class="group-hover:underline group-hover:underline-offset-4"
-                                >{{ title }}</b
+                                >{{ link.title }}</b
                             >
                             <span class="block text-muted-foreground">{{
-                                text
+                                link.text
                             }}</span>
                         </span>
                         <ArrowUpRight
@@ -376,11 +328,14 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
         </div>
     </section>
 
-    <section class="border-t bg-card py-16">
+    <section
+        v-if="content.announcements.photos.length"
+        class="border-t bg-card py-16"
+    >
         <div class="page-width">
-            <h2 :class="h2">Announcements and guidelines</h2>
+            <h2 :class="h2">{{ content.announcements.heading }}</h2>
             <p class="mt-2 text-muted-foreground">
-                How an agency can request a training, and the package rates.
+                {{ content.announcements.text }}
                 Select a picture to enlarge it. If you cannot read the pictures,
                 email
                 <a
@@ -390,9 +345,9 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                 >
                 for the details in text.
             </p>
-            <div class="mt-6 grid gap-6 md:grid-cols-2">
+            <div class="mt-6 grid items-start gap-6 md:grid-cols-2">
                 <button
-                    v-for="image in guidelines"
+                    v-for="image in content.announcements.photos"
                     :key="image.src"
                     type="button"
                     class="lift overflow-hidden rounded-2xl border hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
@@ -401,8 +356,6 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                     <img
                         :src="image.src"
                         :alt="image.alt"
-                        width="940"
-                        height="788"
                         loading="lazy"
                         class="h-auto w-full"
                     />
@@ -433,28 +386,16 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
     <section id="about" class="page-width scroll-mt-4 py-16">
         <div class="grid items-center gap-10 lg:grid-cols-2">
             <div class="max-w-[68ch]">
-                <h2 :class="h2">About CSC NCR</h2>
-                <p class="mt-4">
-                    The Civil Service Commission (CSC) is the central personnel
-                    agency of the Philippine government. CSC NCR is committed to
-                    delivering efficient and effective personnel administration
-                    services to all government agencies within the National
-                    Capital Region.
+                <h2 :class="h2">{{ content.about.heading }}</h2>
+                <p
+                    v-for="(paragraph, i) in paragraphs(content.about.text)"
+                    :key="i"
+                    class="mt-4"
+                >
+                    {{ paragraph }}
                 </p>
-                <p class="mt-4">
-                    Through this Online Training Registration System (OTRS)
-                    developed by Information Technology Group (ITG) of the Civil
-                    Service Commission Regional Office VIII (CSC RO VIII), we
-                    aim to streamline the registration process for our Learning
-                    and Development interventions, ensuring that public servants
-                    have easier access to professional growth opportunities.
-                </p>
-                <ul class="mt-5 grid gap-2.5">
-                    <li
-                        v-for="item in mandate"
-                        :key="item"
-                        class="flex gap-2.5"
-                    >
+                <ul v-if="points.length" class="mt-5 grid gap-2.5">
+                    <li v-for="item in points" :key="item" class="flex gap-2.5">
                         <CircleCheck
                             class="mt-0.5 size-5 shrink-0 text-primary"
                             aria-hidden="true"
@@ -464,8 +405,8 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                 </ul>
             </div>
             <img
-                :src="legacyAsset('assets/img/cscncr_main_hrd.jpg')"
-                alt="CSC NCR Human Resource Division"
+                :src="content.about.photo"
+                :alt="content.about.alt"
                 loading="lazy"
                 class="h-auto w-full rounded-2xl"
             />

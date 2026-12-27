@@ -5,6 +5,7 @@ node_modules
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
+/public/site-photos
 /storage/*.key
 /storage/pail
 /resources/js/actions

@@ -6,6 +6,7 @@ use App\Models\Participant;
 use App\Models\Training;
 use App\Services\ParticipantService;
 use App\Services\RegistrationService;
+use App\Support\LandingContent;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,6 +31,7 @@ class PublicSiteController extends Controller
 
         return Inertia::render('public/Landing', [
             'register' => $open,
+            'content'  => LandingContent::current(),
         ]);
     }
 

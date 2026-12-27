@@ -12,10 +12,12 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CollectionsReportController;
 use App\Http\Controllers\HrdCalendarController;
+use App\Http\Controllers\LandingContentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SiteMaintenanceController;
 use App\Http\Controllers\SupervisoryController;
 use App\Http\Controllers\VisitorController;
+use App\Support\LandingContent;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'hrd'])->group(function (): void {
@@ -39,6 +41,13 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
     Route::put('site-maintenance/courier', [SiteMaintenanceController::class, 'courier'])
         ->middleware('throttle:20,1')
         ->name('site-maintenance.courier');
+
+    Route::get('landing-page', [LandingContentController::class, 'edit'])->name('landing-page.edit');
+    // POST, not PUT: PHP reads uploaded files from a POST only.
+    Route::post('landing-page/{section}', [LandingContentController::class, 'update'])
+        ->whereIn('section', LandingContent::SECTIONS)->middleware('throttle:60,1')->name('landing-page.update');
+    Route::delete('landing-page/{section}', [LandingContentController::class, 'restore'])
+        ->whereIn('section', LandingContent::SECTIONS)->name('landing-page.restore');
 
     Route::get('hrd-calendar', [HrdCalendarController::class, 'index'])->name('hrd-calendar.index');
     Route::post('hrd-calendar', [HrdCalendarController::class, 'store'])->name('hrd-calendar.store');

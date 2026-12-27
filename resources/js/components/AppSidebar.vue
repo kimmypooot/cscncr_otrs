@@ -14,6 +14,7 @@ import {
     FileText,
     GraduationCap,
     History,
+    Images,
     KeyRound,
     House,
     Mail,
@@ -66,6 +67,7 @@ import { index as emailLogIndex } from '@/routes/email-log';
 import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { index as agencyRequestsIndex } from '@/routes/agency-requests';
+import { edit as landingPageEdit } from '@/routes/landing-page';
 import { index as mailedReceiptsIndex } from '@/routes/mailed-receipts';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
@@ -280,6 +282,13 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: backupsIndex(),
         icon: Database,
+    },
+    {
+        title: 'Landing Page',
+        group: 'System',
+        hrdOnly: true,
+        href: landingPageEdit(),
+        icon: Images,
     },
     {
         title: 'Site Settings',
