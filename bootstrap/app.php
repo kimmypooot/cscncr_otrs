@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(__DIR__ . '/../routes/mailed-receipts.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/agency-requests.php');
             Route::middleware('web')->group(__DIR__ . '/../routes/hrd-office.php');
+            Route::middleware('web')->group(__DIR__ . '/../routes/duplicate-accounts.php');
             // Sets its own middleware: phones use it without a session.
             Route::group([], __DIR__ . '/../routes/scanner.php');
         },

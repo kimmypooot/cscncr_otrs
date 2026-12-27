@@ -18,6 +18,7 @@ import {
     House,
     Mail,
     MailCheck,
+    Merge,
     Mic,
     PackageCheck,
     PenLine,
@@ -60,6 +61,7 @@ import { index as backupsIndex } from '@/routes/backups';
 import { index as collectionsIndex } from '@/routes/collections';
 import { index as certificateListsIndex } from '@/routes/certificate-lists';
 import { edit as signatoryEdit } from '@/routes/certificate-signatory';
+import { index as duplicateAccountsIndex } from '@/routes/duplicate-accounts';
 import { index as emailLogIndex } from '@/routes/email-log';
 import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
@@ -256,6 +258,14 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: staffPasswordsIndex(),
         icon: KeyRound,
+    },
+    {
+        // Temporary: see DuplicateAccountService.
+        title: 'Duplicate Accounts',
+        group: 'System',
+        hrdOnly: true,
+        href: duplicateAccountsIndex(),
+        icon: Merge,
     },
     {
         title: 'Activity Log',

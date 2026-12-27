@@ -50,6 +50,7 @@ class NoHardCodedPathsTest extends TestCase
         'hrd-calendar',
         'site-maintenance',
         'staff-passwords',
+        'duplicate-accounts',
     ];
 
     public function test_no_vue_file_hard_codes_an_internal_path(): void
