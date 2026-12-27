@@ -112,6 +112,7 @@ class MyTrainingsController extends Controller
                     'name'     => $r->training->name,
                     'dates'    => $r->training->dateRange(),
                     'until'    => $r->isHeld() ? $r->until() : null,
+                    'by'       => $r->invited_by === null ? null : $r->inviter_name,
                 ])->values(),
         ]);
     }

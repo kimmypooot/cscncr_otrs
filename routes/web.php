@@ -10,6 +10,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
 use App\Http\Controllers\DocumentSubmissionController;
 use App\Http\Controllers\EventPageController;
+use App\Http\Controllers\GroupRegistrationController;
 use App\Http\Controllers\ManageParticipantsController;
 use App\Http\Controllers\MyTrainingsController;
 use App\Http\Controllers\ParticipantBulkController;
@@ -88,6 +89,9 @@ Route::middleware('maintenance')->group(function () {
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::post('waitlist/{training}', [WaitlistController::class, 'join'])->whereNumber('training')->middleware('throttle:30,5')->name('waitlist.join');
         Route::delete('waitlist/{slotRequest}', [WaitlistController::class, 'leave'])->whereNumber('slotRequest')->name('waitlist.leave');
+        Route::get('group/{training}', [GroupRegistrationController::class, 'create'])->whereNumber('training')->name('group.create');
+        Route::post('group/{training}', [GroupRegistrationController::class, 'store'])->whereNumber('training')->middleware('throttle:10,10')->name('group.store');
+        Route::delete('group/people/{slotRequest}', [GroupRegistrationController::class, 'destroy'])->whereNumber('slotRequest')->name('group.destroy');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');
         // Reached from the code of an online session, below.

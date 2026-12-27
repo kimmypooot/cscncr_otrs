@@ -27,11 +27,16 @@ class SlotHeld extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'A slot is held for you: ' . $this->request->training?->name);
+        return new Envelope(subject: ($this->request->invited_by ? 'A slot is reserved for you: ' : 'A slot is held for you: ') . $this->request->training?->name);
     }
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.slot-held');
+        // Typed by whoever reserved it, and sent to somebody else: nothing that could make a link.
+        $plain = fn (?string $text): string => trim((string) preg_replace("/[^\p{L}\p{N} ,.&'()\-]+|(?<=\S)\.(?=\S)/u", ' ', (string) $text));
+
+        return new Content(markdown: 'mail.slot-held', with: [
+            'inviter' => $plain($this->request->inviter_name) . (blank($this->request->inviter_agency) ? '' : ' of ' . $plain($this->request->inviter_agency)),
+        ]);
     }
 }

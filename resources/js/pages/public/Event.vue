@@ -8,6 +8,7 @@ import SpecialEventLabel from '@/components/public/SpecialEventLabel.vue';
 import { Button } from '@/components/ui/button';
 import { deadlineText, isNear, isOpen } from '@/lib/schedule';
 import { paragraphs } from '@/lib/text';
+import { create as groupCreate } from '@/routes/my-trainings/group';
 import { create as registrationCreate } from '@/routes/registration';
 import { index as trainingsIndex } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
@@ -88,6 +89,16 @@ const h2 = 'wide text-xl font-semibold sm:text-2xl';
                     <Link :href="registrationCreate(event.id)">{{
                         open ? 'Register for this event' : 'Join the waitlist'
                     }}</Link>
+                </Button>
+                <Button
+                    v-if="open && $page.props.auth.participant"
+                    size="lg"
+                    variant="outline"
+                    as-child
+                >
+                    <Link :href="groupCreate(event.id)"
+                        >Reserve slots for a group</Link
+                    >
                 </Button>
                 <p
                     v-if="

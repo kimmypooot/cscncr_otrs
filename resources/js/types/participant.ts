@@ -96,4 +96,6 @@ export interface SlotRequest {
     dates: string;
     /** Until when the slot is held; null while waiting. */
     until: string | null;
+    /** Whoever reserved it for them; null from a waitlist. */
+    by: string | null;
 }

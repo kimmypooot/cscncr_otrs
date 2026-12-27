@@ -32,6 +32,8 @@ interface Person {
     held: boolean;
     since: string | null;
     until: string | null;
+    /** Whoever reserved the slot, for a group. */
+    by: string | null;
 }
 
 defineProps<{
@@ -65,18 +67,18 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Waitlist" />
+    <Head title="Waitlist and Groups" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Waitlist"
-            text="People waiting for a slot in a full training. A free slot is held for the next person for 24 hours, and they are emailed."
+            title="Waitlist and Groups"
+            text="People waiting for a slot in a full training, and slots reserved for an agency's group. A held slot is already taken off the free slots."
         />
 
         <div v-if="!trainings.length" class="rounded-2xl border bg-card">
             <EmptyState
-                title="Nobody is waiting"
-                text="When a training is full, participants can join its waitlist. They will be listed here."
+                title="Nobody is waiting and no slots are held"
+                text="People who join the waitlist of a full training, or have a slot reserved by their agency, will be listed here."
             />
         </div>
 
@@ -134,6 +136,11 @@ defineOptions({
                                 v-if="person.held"
                                 class="mt-1 block text-muted-foreground"
                                 >Until {{ person.until }}</span
+                            >
+                            <span
+                                v-if="person.by"
+                                class="block text-muted-foreground"
+                                >Reserved by {{ person.by }}</span
                             >
                         </TableCell>
                         <TableCell>{{ person.since }}</TableCell>

@@ -27,6 +27,7 @@ import {
     PhilippinePeso,
     ScanLine,
     Star,
+    TrendingUp,
     Undo2,
     Users,
     UserStar,
@@ -66,6 +67,7 @@ import { edit as signatoryEdit } from '@/routes/certificate-signatory';
 import { index as duplicateAccountsIndex } from '@/routes/duplicate-accounts';
 import { index as emailLogIndex } from '@/routes/email-log';
 import { index as emailTemplatesIndex } from '@/routes/email-templates';
+import { index as demandIndex } from '@/routes/demand';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import { index as agencyRequestsIndex } from '@/routes/agency-requests';
 import { edit as landingPageEdit } from '@/routes/landing-page';
@@ -132,7 +134,7 @@ const allNavItems: GatedNavItem[] = [
         icon: Users,
     },
     {
-        title: 'Waitlist',
+        title: 'Waitlist and Groups',
         group: 'Trainings',
         hrdOnly: true,
         href: waitlistIndex(),
@@ -227,6 +229,13 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: reportsIndex(),
         icon: ChartColumn,
+    },
+    {
+        title: 'Demand Report',
+        group: 'Records and Reports',
+        hrdOnly: true,
+        href: demandIndex(),
+        icon: TrendingUp,
     },
     {
         title: 'Collections',

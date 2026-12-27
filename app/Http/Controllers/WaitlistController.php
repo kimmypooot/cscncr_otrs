@@ -63,6 +63,7 @@ class WaitlistController extends Controller
                     'held'   => $r->status === SlotRequest::OFFERED,
                     'since'  => $r->queued_at?->setTimezone('Asia/Manila')->format('F j, Y, g:i A'),
                     'until'  => $r->until(),
+                    'by'     => $r->invited_by === null ? null : implode(', ', array_filter([$r->inviter_name, $r->inviter_agency])),
                 ])->values(),
             ])->values();
 

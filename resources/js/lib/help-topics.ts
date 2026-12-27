@@ -10,6 +10,7 @@ import { index as documents } from '@/routes/documents';
 import { index as visitors } from '@/routes/visitors';
 import { index as emailLog } from '@/routes/email-log';
 import { index as emailTemplates } from '@/routes/email-templates';
+import { index as demand } from '@/routes/demand';
 import { index as calendar } from '@/routes/hrd-calendar';
 import { manage as allParticipants } from '@/routes/participants';
 import { index as mailedReceipts } from '@/routes/mailed-receipts';
@@ -130,6 +131,15 @@ export const topics: Topic[] = [
                     'Open the full training, select Join waitlist and log in.',
                     'When a slot opens, it is held for the first person on the list for 24 hours. They are emailed, and My Trainings shows it too.',
                     'Register before the time is up, or give up the slot so the next person gets it.',
+                ],
+            },
+            {
+                title: 'Reserve slots for a group',
+                steps: [
+                    'Log in, open Find a Training, select the training, then Reserve slots for a group.',
+                    'Enter the first name, last name and own email address of each person, up to 20.',
+                    'Each person is emailed and registers with that email address within 3 days. Nobody is registered until they do it themselves.',
+                    'The same page shows who has registered, and can release a slot that is not needed.',
                 ],
             },
             {
@@ -694,9 +704,9 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Waitlist',
+        title: 'Waitlist and Groups',
         group: 'Trainings',
-        text: 'People waiting for a slot in a full training.',
+        text: 'People waiting for a slot in a full training, and slots reserved for a group.',
         hrdOnly: true,
         href: waitlist().url,
         guides: [
@@ -717,6 +727,7 @@ export const topics: Topic[] = [
         ],
         notes: [
             'While people are waiting, visitors see the training as full, even when a slot is free.',
+            'Slots reserved for a group are held for 3 days, but not past the registration deadline. Unused ones are released.',
             'No slot is offered after registration closes.',
             'There is no timer on the server. The list moves when somebody opens the site, at most once a minute.',
         ],
@@ -739,6 +750,28 @@ export const topics: Topic[] = [
         notes: [
             'A report covers trainings that started in the period.',
             'Only people marked Completed count as trained.',
+        ],
+    },
+    {
+        title: 'Demand Report',
+        group: 'Records and reports',
+        text: 'Which trainings people want, to help plan the next schedule.',
+        hrdOnly: true,
+        href: demand().url,
+        guides: [
+            {
+                title: 'See what to offer again',
+                steps: [
+                    'Choose the year.',
+                    'Look at the trainings marked High demand. Somebody waited and did not get a slot, or at least 90% of the slots were filled.',
+                    'See Trainings agencies asked for, at the bottom, for what agencies requested.',
+                    'Select Export to Excel or Print.',
+                ],
+            },
+        ],
+        notes: [
+            'Waitlist figures start from the day the waitlist was added. Earlier trainings show 0.',
+            'Filled is only as right as the slots entered in Manage Trainings.',
         ],
     },
     {

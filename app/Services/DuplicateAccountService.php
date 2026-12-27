@@ -118,7 +118,7 @@ class DuplicateAccountService
                 $this->changed();
             }
 
-            $undo = ['emails' => $rows->mapWithKeys(fn (Participant $p): array => [$p->id => $p->email])->all(), 'requests' => [], 'slots' => [], 'profiles' => []];
+            $undo = ['emails' => $rows->mapWithKeys(fn (Participant $p): array => [$p->id => $p->email])->all(), 'requests' => [], 'slots' => [], 'groups' => [], 'profiles' => []];
             Participant::query()->whereKey($ids)->update(['email' => $keep]);
 
             foreach ($from as $email) {
@@ -138,6 +138,9 @@ class DuplicateAccountService
                     $undo['slots'][$slot->id] = $email;
                     $slot->update(['email' => $keep]);
                 }
+                // The slots they reserved for others.
+                $undo['groups'][$email] = SlotRequest::query()->where('invited_by', $email)->pluck('id')->all();
+                SlotRequest::query()->whereKey($undo['groups'][$email])->update(['invited_by' => $keep]);
 
                 if (($moved = $this->moveProfile($email, $keep, $group['keys'], $accounts[$keep]['sharedWith'] > 0)) !== null) {
                     $undo['profiles'][] = $moved;
@@ -230,6 +233,10 @@ class DuplicateAccountService
 
         foreach ($undo['slots'] ?? [] as $id => $email) {
             SlotRequest::query()->whereKey($id)->where('email', $kept)->update(['email' => $email]);
+        }
+
+        foreach ($undo['groups'] ?? [] as $email => $ids) {
+            SlotRequest::query()->whereKey($ids)->where('invited_by', $kept)->update(['invited_by' => $email]);
         }
 
         foreach (array_reverse($undo['profiles']) as $moved) {

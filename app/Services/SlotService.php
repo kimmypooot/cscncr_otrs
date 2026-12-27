@@ -29,6 +29,11 @@ class SlotService
 {
     public const OFFER_HOURS = 24;
 
+    public const GROUP_DAYS = 3;
+
+    /** For each account and training. */
+    public const GROUP_LIMIT = 20;
+
     /** Each one is an email, and the server runs no queue. The rest follow a minute later. */
     private const OFFERS_AT_ONCE = 20;
 
@@ -156,8 +161,79 @@ class SlotService
                 'status'     => SlotRequest::WAITING,
                 'queued_at'  => now(),
                 'expires_at' => null,
+                'invited_by' => null,
             ]);
         });
+    }
+
+    /** What a visitor may still take: nothing while others wait their turn. */
+    public function freeFor(Training $training): int
+    {
+        return ! $training->isPublished() || $training->registrationClosed() || $this->begun($training)
+            || SlotRequest::query()->queue($training->id)->exists() ? 0 : max(0, (int) $training->slots);
+    }
+
+    /**
+     * Holds a slot for each of these people, all or none, and emails them.
+     *
+     * @param  array<int, array{fname: string, lname: string, email: string}>  $people
+     */
+    public function reserve(Training $training, string $by, array $people): int
+    {
+        $inviter = ParticipantProfile::valuesFor($by);
+
+        $reserved = DB::transaction(function () use ($training, $by, $people, $inviter): array {
+            $training = Training::query()->lockForUpdate()->findOrFail($training->id);
+            $free = $this->freeFor($training);
+
+            if ($free < count($people)) {
+                throw ValidationException::withMessages(['people' => $free === 0
+                    ? 'This training has no free slots right now.'
+                    : "Only {$free} " . ($free === 1 ? 'slot is' : 'slots are') . ' left. Take some people off the list.']);
+            }
+
+            $before = SlotRequest::query()->where('training_id', $training->id)->lockForUpdate()->get()->keyBy('email');
+            $used = $before->where('invited_by', $by)->whereIn('status', [SlotRequest::OFFERED, SlotRequest::REGISTERED])->count();
+
+            if ($used + count($people) > self::GROUP_LIMIT) {
+                throw ValidationException::withMessages(['people' => 'You can reserve up to ' . self::GROUP_LIMIT . " slots in one training, and you already have {$used}."]);
+            }
+
+            // The same words for each reason: who is registered is not this account's to know.
+            $taken = array_filter($people, fn (array $person): bool => $before->get($person['email'])?->status === SlotRequest::OFFERED
+                || $this->registrations->has($training, $person));
+
+            if ($taken !== []) {
+                throw ValidationException::withMessages(array_fill_keys(
+                    array_map(fn (int $row): string => "people.{$row}.email", array_keys($taken)),
+                    'We cannot reserve a slot for this person. They may already have one.',
+                ));
+            }
+
+            $this->take($training->id, count($people));
+            // Not past the closing date either: that is when HRD counts who is coming.
+            $close = $training->deadline === null || $training->acceptsLateRegistration() ? null
+                : CarbonImmutable::parse($training->deadline->toDateString(), 'Asia/Manila')->endOfDay()->utc();
+            $until = $this->endsBy($training, now()->addDays(self::GROUP_DAYS)->toImmutable());
+
+            return array_map(fn (array $person): SlotRequest => SlotRequest::query()->updateOrCreate(
+                ['training_id' => $training->id, 'email' => $person['email']],
+                [
+                    'name'           => $person['fname'] . ' ' . $person['lname'],
+                    'status'         => SlotRequest::OFFERED,
+                    'queued_at'      => now(),
+                    'expires_at'     => $close !== null && $close->isBefore($until) ? $close : $until,
+                    'invited_by'     => $by,
+                    'inviter_name'   => trim(($inviter['fname'] ?? '') . ' ' . ($inviter['lname'] ?? '')),
+                    'inviter_agency' => $inviter['agency_name'] ?? null,
+                ],
+            ), $people);
+        });
+
+        // After the response: twenty emails take a while.
+        defer(fn () => array_walk($reserved, fn (SlotRequest $request) => SlotHeld::notify($request)));
+
+        return count($reserved);
     }
 
     /**

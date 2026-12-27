@@ -11,6 +11,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CollectionsReportController;
+use App\Http\Controllers\DemandReportController;
 use App\Http\Controllers\HrdCalendarController;
 use App\Http\Controllers\LandingContentController;
 use App\Http\Controllers\ReportController;
@@ -27,6 +28,9 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+
+    Route::get('demand', [DemandReportController::class, 'index'])->name('demand.index');
+    Route::get('demand/export', [DemandReportController::class, 'export'])->name('demand.export');
 
     Route::get('supervisory-courses', [SupervisoryController::class, 'index'])->name('supervisory.index');
     Route::put('supervisory-courses', [SupervisoryController::class, 'update'])->name('supervisory.update');

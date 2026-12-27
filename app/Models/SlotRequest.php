@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $status
  * @property CarbonImmutable|null $queued_at
  * @property CarbonImmutable|null $expires_at
+ * @property string|null $invited_by The account that reserved it for them.
+ * @property string|null $inviter_name
+ * @property string|null $inviter_agency
  * @property-read Training|null $training
  */
 class SlotRequest extends Model

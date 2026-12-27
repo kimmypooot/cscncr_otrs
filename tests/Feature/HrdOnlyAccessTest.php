@@ -55,6 +55,8 @@ final class HrdOnlyAccessTest extends TestCase
         ['get', 'supervisory-courses'],
         ['get', 'reports'],
         ['get', 'waitlist'],
+        ['get', 'demand'],
+        ['get', 'demand/export'],
         ['get', 'reports/export'],
         ['get', 'email-templates'],
         ['get', 'email-templates/create'],

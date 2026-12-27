@@ -49,7 +49,7 @@ function confirm() {
                     >
                         {{
                             slot.until
-                                ? `A slot is held for you until ${slot.until}.`
+                                ? `${slot.by ? `${slot.by} reserved this slot for you. It is held` : 'A slot is held for you'} until ${slot.until}.`
                                 : 'You are on the waitlist. We will email you when a slot opens.'
                         }}
                     </p>
@@ -83,7 +83,7 @@ function confirm() {
                         >{{ leaving?.name }}.
                         {{
                             leaving?.until
-                                ? 'It goes to the next person.'
+                                ? 'Somebody else can then take it.'
                                 : 'If you join again, you start at the end.'
                         }}</DialogDescription
                     >

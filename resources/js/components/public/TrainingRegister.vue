@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/sheet';
 import { deadlineText, isNear } from '@/lib/schedule';
 import { create as registrationCreate } from '@/routes/registration';
+import { create as groupCreate } from '@/routes/my-trainings/group';
 import { show } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
 
@@ -277,6 +278,20 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                                     ? 'Join the waitlist'
                                     : 'Register for this training'
                             }}</Link>
+                        </Button>
+                        <Button
+                            v-if="
+                                $page.props.auth.participant &&
+                                !isFull(chosen) &&
+                                !chosen.registration_closed
+                            "
+                            size="lg"
+                            variant="outline"
+                            as-child
+                        >
+                            <Link :href="groupCreate(chosen.id)"
+                                >Reserve slots for a group</Link
+                            >
                         </Button>
                         <Button
                             v-if="chosen.special_event"

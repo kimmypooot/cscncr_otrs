@@ -6,6 +6,7 @@ use App\Models\AccountMerge;
 use App\Models\AgencyRequest;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
+use App\Models\SlotRequest;
 use App\Services\DuplicateAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -174,6 +175,26 @@ class DuplicateAccountMergeTest extends TestCase
         $this->assertSame([$id, 'new@example.ph'], [$profile->id, $profile->email]);
         $this->assertTrue(Hash::check('a long password', (string) $profile->password));
         $this->assertSame('new@example.ph', DB::table('agency_requests')->value('email'));
+    }
+
+    public function test_waitlist_places_and_reserved_slots_follow_and_come_back_on_undo(): void
+    {
+        $this->registered('old@example.ph');
+        $this->registered('new@example.ph');
+        $row = fn (int $training, string $email, ?string $by = null) => SlotRequest::query()->create(['training_id' => $training, 'email' => $email, 'name' => 'J', 'status' => 'waiting', 'invited_by' => $by]);
+        $row(1, 'old@example.ph');
+        // Both addresses are on this list: each stays.
+        $row(2, 'old@example.ph');
+        $row(2, 'new@example.ph');
+        $row(3, 'colleague@example.ph', 'old@example.ph');
+        $now = fn (): array => SlotRequest::query()->orderBy('id')->get()->map(fn (SlotRequest $r): array => [$r->email, $r->invited_by])->all();
+        $before = $now();
+
+        $this->merge('new@example.ph', ['old@example.ph', 'new@example.ph'])->assertSessionHasNoErrors();
+        $this->assertSame([['new@example.ph', null], ['old@example.ph', null], ['new@example.ph', null], ['colleague@example.ph', 'new@example.ph']], $now());
+
+        $this->undo()->assertSessionHasNoErrors();
+        $this->assertSame($before, $now());
     }
 
     public function test_the_kept_account_keeps_its_details_and_only_its_blanks_are_filled(): void
