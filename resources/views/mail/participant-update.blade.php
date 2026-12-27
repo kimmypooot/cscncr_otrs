@@ -2,6 +2,17 @@
 Dear {{ $participant->fullName() }},
 
 @switch($news)
+@case(\App\Mail\ParticipantUpdate::ADDED)
+CSC NCR has registered you for **{{ $participant->training }}** ({{ $participant->date_training }}).
+
+@if ($needsPassword)
+To see your registration and what to do next, set a password for your account. Enter this email address and we will send you a code.
+@else
+My Trainings shows what to do next.
+@endif
+
+If you did not expect this, please contact us.
+@break
 @case(\App\Mail\ParticipantUpdate::PAID)
 Your payment is confirmed for **{{ $participant->training }}** ({{ $participant->date_training }}).
 
@@ -43,8 +54,8 @@ This is about your refund for **{{ $participant->training }}** ({{ $participant-
 @break
 @endswitch
 
-<x-mail::button :url="route('my-trainings.index')">
-Open My Trainings
+<x-mail::button :url="route($needsPassword ? 'my-trainings.forgot' : 'my-trainings.index')">
+{{ $needsPassword ? 'Set your password' : 'Open My Trainings' }}
 </x-mail::button>
 
 Human Resource Division

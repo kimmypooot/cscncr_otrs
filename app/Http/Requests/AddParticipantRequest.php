@@ -2,15 +2,13 @@
 
 namespace App\Http\Requests;
 
-use App\Support\Office;
 use Illuminate\Validation\Rule;
 
 /**
  * Staff adding a participant, as the legacy Add Participant window did.
  *
- * The public rules, except that the training need not be published, a few
- * employment details may be left blank, and a field office can only add
- * participants to itself.
+ * The public rules, except that the training need not be published and a few
+ * employment details may be left blank.
  */
 class AddParticipantRequest extends RegisterParticipantRequest
 {
@@ -26,10 +24,6 @@ class AddParticipantRequest extends RegisterParticipantRequest
         )));
 
         $this->merge($blanks);
-
-        if (! $this->user()->isHrdAdmin()) {
-            $this->merge(['location' => self::locationFor($this->user()->type)]);
-        }
     }
 
     /** @return array<string, mixed> */
@@ -57,17 +51,5 @@ class AddParticipantRequest extends RegisterParticipantRequest
     protected function gradeRequired(): bool
     {
         return false;
-    }
-
-    /** The stored spelling of an office code: 'HREP' signs in, 'HRep' is stored. */
-    public static function locationFor(?string $office): ?string
-    {
-        foreach (self::LOCATIONS as $location) {
-            if (Office::normalize($location) === Office::normalize($office)) {
-                return $location;
-            }
-        }
-
-        return null;
     }
 }

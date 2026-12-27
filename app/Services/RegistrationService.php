@@ -94,18 +94,6 @@ class RegistrationService
                 ];
             }
 
-            // Legacy rule: field offices only while the training is taking people.
-            if ($staff !== null && ! $staff->isHrdAdmin() && ! in_array(
-                $training->status_trng,
-                [Training::CYCLE_ONGOING_REGISTRATION, Training::CYCLE_ACCEPTING_PAYMENTS],
-                true,
-            )) {
-                return [
-                    'success' => false,
-                    'message' => 'Registration for this training is not currently open. Current status: ' . $training->status_trng,
-                ];
-            }
-
             if (! $bypassCapacity) {
                 if ($staff === null && $training->registrationClosed()) {
                     return [

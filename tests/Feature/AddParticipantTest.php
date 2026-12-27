@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ParticipantUpdate;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use App\Models\Training;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -99,29 +101,42 @@ class AddParticipantTest extends TestCase
         $this->assertSame(['DOH', 'Pending', ''], [$p->location, $p->status, $p->position_level]);
         $this->assertSame(4, $training->fresh()->slots);
         $this->assertSame('PARTICIPANT_ADDED', DB::table('audit_log')->value('action'));
-        Mail::assertNothingSent();
+        Mail::assertSentCount(1);
+        Mail::assertSent(ParticipantUpdate::class, function (ParticipantUpdate $mail): bool {
+            $mail->assertSeeInHtml('Records Management Course')->assertSeeInHtml('Set your password')->assertSeeInHtml(route('my-trainings.forgot'));
+
+            return $mail->hasTo('juan.santos@example.gov.ph');
+        });
     }
 
-    public function test_a_field_office_always_adds_to_itself(): void
+    public function test_someone_with_a_password_is_sent_to_my_trainings(): void
     {
-        $training = $this->makeTraining();
+        ParticipantProfile::setPassword('juan.santos@example.gov.ph', 'a-sufficiently-long-password');
 
-        $this->actingAs($this->fieldOffice('HREP'))
-            ->post("/trainings/{$training->id}/participants", $this->validPayload(['location' => 'DOH']))
+        $this->actingAs($this->hrdAdmin())
+            ->post("/trainings/{$this->makeTraining()->id}/participants", $this->validPayload())
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('HRep', Participant::query()->sole()->location);
+        Mail::assertSent(ParticipantUpdate::class, fn (ParticipantUpdate $mail): bool => (bool) $mail
+            ->assertSeeInHtml('Open My Trainings')->assertDontSeeInHtml('Set your password'));
     }
 
-    public function test_full_duplicate_and_completed_trainings_are_refused(): void
+    public function test_a_field_office_cannot_add_anyone(): void
     {
+        $training = $this->makeTraining();
         $this->actingAs($this->fieldOffice('DOH'));
+
+        $this->get("/trainings/{$training->id}/participants/create")->assertForbidden();
+        $this->post("/trainings/{$training->id}/participants", $this->validPayload())->assertForbidden();
+        $this->assertSame(0, Participant::query()->count());
+    }
+
+    public function test_a_full_training_and_a_duplicate_are_refused(): void
+    {
+        $this->actingAs($this->hrdAdmin());
 
         $full = $this->makeTraining(['name' => 'Full', 'slots' => 0]);
         $this->post("/trainings/{$full->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
-
-        $done = $this->makeTraining(['name' => 'Done', 'status_trng' => Training::CYCLE_COMPLETED]);
-        $this->post("/trainings/{$done->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
 
         $open = $this->makeTraining();
         $this->post("/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasNoErrors();
@@ -129,5 +144,6 @@ class AddParticipantTest extends TestCase
 
         $this->assertSame(1, Participant::query()->count());
         $this->assertSame(4, $open->fresh()->slots);
+        Mail::assertSentCount(1);
     }
 }

@@ -4,15 +4,18 @@ namespace App\Mail;
 
 use App\Models\EmailLog;
 use App\Models\Participant;
+use App\Models\ParticipantProfile;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Tells a participant what the office decided about their payment, their request to withdraw, or their refund. */
+/** Tells a participant what the office did: added them, or decided about their payment, withdrawal or refund. */
 class ParticipantUpdate extends Mailable
 {
+    public const ADDED = 'You are registered';
+
     public const PAID = 'Payment confirmed';
 
     public const RECEIPT_REFUSED = 'Receipt not accepted';
@@ -56,6 +59,10 @@ class ParticipantUpdate extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.participant-update');
+        return new Content(markdown: 'mail.participant-update', with: [
+            // Added by HRD with no account yet: the emailed code lets them set a password.
+            'needsPassword' => $this->news === self::ADDED
+                && ParticipantProfile::passwordHash(mb_strtolower(trim((string) $this->participant->email))) === null,
+        ]);
     }
 }
