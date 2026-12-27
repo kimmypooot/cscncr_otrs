@@ -55,3 +55,17 @@ export const todayInManila = () =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(
         new Date(),
     );
+
+type Registrable = Pick<RegisterEntry, 'registration_closed' | 'slots'>;
+
+export const isOpen = (entry: Registrable) =>
+    !entry.registration_closed && (entry.slots ?? 0) > 0;
+
+/** The training for the ticket on the home page, from a list with the soonest first. */
+export function featured<
+    T extends Registrable & Pick<RegisterEntry, 'special_event'>,
+>(entries: T[]): T | undefined {
+    const open = entries.filter(isOpen);
+
+    return open.find((e) => e.special_event) ?? open[0];
+}

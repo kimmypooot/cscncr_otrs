@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import { Check, Laptop, MapPin, Shuffle } from '@lucide/vue';
 import SunRays from '@/components/SunRays.vue';
 import DateTile from '@/components/DateTile.vue';
+import SpecialEventLabel from '@/components/public/SpecialEventLabel.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -85,11 +86,16 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                 v-for="entry in entries"
                 :key="entry.id"
                 class="grid grid-cols-1 items-center gap-x-8 gap-y-4 p-6 transition-colors sm:grid-cols-[120px_1fr]"
-                :class="
+                :class="[
                     bare
-                        ? 'hover:bg-muted/50 xl:grid-cols-[120px_1fr_176px]'
-                        : 'lg:grid-cols-[120px_1fr_220px_170px]'
-                "
+                        ? 'xl:grid-cols-[120px_1fr_176px]'
+                        : 'lg:grid-cols-[120px_1fr_220px_170px]',
+                    entry.special_event
+                        ? 'bg-accent/50 shadow-[inset_4px_0_0_var(--color-sun)]'
+                        : bare
+                          ? 'hover:bg-muted/50'
+                          : '',
+                ]"
                 @mouseenter="$emit('point', entry)"
                 @mouseleave="$emit('point', null)"
                 @focusin="$emit('point', entry)"
@@ -104,6 +110,10 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                     class="min-w-0"
                     :class="bare ? 'self-start xl:row-span-2' : ''"
                 >
+                    <SpecialEventLabel
+                        v-if="entry.special_event"
+                        class="mb-2"
+                    />
                     <h3 class="text-base font-semibold wrap-anywhere">
                         <button
                             type="button"
@@ -218,6 +228,10 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         <DateTile
                             :start="chosen.start_date"
                             :end="chosen.end_date"
+                        />
+                        <SpecialEventLabel
+                            v-if="chosen.special_event"
+                            class="mt-4"
                         />
                         <SheetTitle
                             class="wide mt-4 text-xl font-semibold text-white"

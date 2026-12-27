@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ChevronLeft, ChevronRight } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Star } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import {
     isOn,
+    isOpen,
     monthWeeks,
     shiftDay,
     shiftMonth,
@@ -72,8 +73,6 @@ const label = (iso: string, options: Intl.DateTimeFormatOptions) =>
         timeZone: 'UTC',
     });
 
-const isOpen = (e: RegisterEntry) => !e.registration_closed && !!e.slots;
-
 const weeks = computed(() =>
     monthWeeks(month.value).map((week) =>
         week.map((date) => {
@@ -85,6 +84,7 @@ const weeks = computed(() =>
                 number: Number(date.slice(8)),
                 on,
                 open: on.some(isOpen),
+                special: on.some((e) => e.special_event),
                 // The band that joins the days of one training.
                 before: on.some((e) => isOn(e, shiftDay(date, -1))),
                 after: on.some((e) => isOn(e, shiftDay(date, 1))),
@@ -177,10 +177,15 @@ const toggle = (value: string) =>
                                 :aria-current="
                                     day.date === today ? 'date' : undefined
                                 "
-                                :aria-label="`${label(day.date, { month: 'long', day: 'numeric', year: 'numeric' })}: ${day.on.map((e) => e.name).join(', ')}`"
+                                :aria-label="`${label(day.date, { month: 'long', day: 'numeric', year: 'numeric' })}: ${day.on.map((e) => (e.special_event ? `${e.name} (special event)` : e.name)).join(', ')}`"
                                 @click="toggle(day.date)"
                             >
                                 {{ day.number }}
+                                <Star
+                                    v-if="day.special"
+                                    class="absolute -top-0.5 -right-0.5 size-4 fill-sun text-deep"
+                                    aria-hidden="true"
+                                />
                                 <span
                                     v-if="day.on.length > 1"
                                     class="absolute bottom-1.5 flex gap-0.5"
@@ -222,6 +227,15 @@ const toggle = (value: string) =>
             <li class="flex items-center gap-2">
                 <i class="size-3 rounded-full border-2 border-primary" />Closed
                 or full
+            </li>
+            <li
+                v-if="entries.some((e) => e.special_event)"
+                class="flex items-center gap-1.5"
+            >
+                <Star
+                    class="size-4 fill-sun text-deep"
+                    aria-hidden="true"
+                />Special event
             </li>
         </ul>
 

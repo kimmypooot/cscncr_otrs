@@ -1,5 +1,11 @@
 import { expect, it } from 'vite-plus/test';
-import { isOn, monthWeeks, shiftDay, shiftMonth } from '@/lib/schedule';
+import {
+    featured,
+    isOn,
+    monthWeeks,
+    shiftDay,
+    shiftMonth,
+} from '@/lib/schedule';
 
 it('lays out a month in full weeks from Sunday', () => {
     const january = monthWeeks('2027-01');
@@ -35,4 +41,26 @@ it('handles a training with one date or none', () => {
 it('steps over the end of a year', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01');
     expect(shiftDay('2027-01-01', -1)).toBe('2026-12-31');
+});
+
+it('gives the ticket to a special event first, if people can still register', () => {
+    const training = (id: number, more = {}) => ({
+        id,
+        registration_closed: false,
+        slots: 5,
+        special_event: null as string | null,
+        ...more,
+    });
+    const special = { special_event: 'Yes' };
+
+    expect(featured([training(1), training(2, special)])?.id).toBe(2);
+    expect(featured([training(1, special), training(2, special)])?.id).toBe(1);
+    expect(
+        featured([
+            training(1),
+            training(2, { ...special, registration_closed: true }),
+            training(3, { ...special, slots: 0 }),
+        ])?.id,
+    ).toBe(1);
+    expect(featured([training(1, { slots: null })])).toBeUndefined();
 });

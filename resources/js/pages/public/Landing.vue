@@ -16,6 +16,7 @@ import {
 } from '@lucide/vue';
 import DateTile from '@/components/DateTile.vue';
 import Schedule from '@/components/public/Schedule.vue';
+import SpecialEventLabel from '@/components/public/SpecialEventLabel.vue';
 import SunRays from '@/components/SunRays.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { legacyAsset } from '@/lib/legacy';
 import { OFFICE } from '@/lib/office';
+import { featured } from '@/lib/schedule';
 import {
     forgot as setPassword,
     index as myTrainings,
@@ -39,9 +41,7 @@ const props = defineProps<{ register: RegisterEntry[] }>();
 const search = ref('');
 const chosen = ref<RegisterEntry | null>(null);
 const schedule = useTemplateRef('schedule');
-const next = computed(() =>
-    props.register.find((e) => !e.registration_closed && (e.slots ?? 0) > 0),
-);
+const next = computed(() => featured(props.register));
 
 const jump = () =>
     schedule.value?.scrollIntoView({
@@ -187,10 +187,15 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
             <div
                 v-if="next"
                 class="ticket w-full max-w-2xl justify-self-end rounded-2xl bg-white text-[#14173a] lg:rotate-1"
+                :class="next.special_event ? 'ring-3 ring-sun ring-inset' : ''"
                 style="--cut: 68%"
             >
                 <div class="grid grid-cols-[68%_32%]">
                     <div class="min-w-0 p-5 sm:p-6">
+                        <SpecialEventLabel
+                            v-if="next.special_event"
+                            class="mb-3"
+                        />
                         <p
                             class="font-semibold"
                             :class="
@@ -218,8 +223,15 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                                     .join(', ')
                             }}
                         </p>
-                        <Button class="mt-5" :class="sun" @click="chosen = next"
-                            >See this training</Button
+                        <Button
+                            class="mt-5"
+                            :class="sun"
+                            @click="chosen = next"
+                            >{{
+                                next.special_event
+                                    ? 'See this event'
+                                    : 'See this training'
+                            }}</Button
                         >
                     </div>
                     <div
