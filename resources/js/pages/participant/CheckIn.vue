@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import DrawnCheck from '@/components/DrawnCheck.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { CircleCheck } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -55,12 +55,8 @@ const error = (key: string) => (form.errors as Record<string, string>)[key];
                         class="flex items-center gap-2 font-medium text-ok"
                         role="status"
                     >
-                        <CircleCheck
-                            class="size-5 shrink-0"
-                            aria-hidden="true"
-                        />You are checked in{{
-                            person.time ? `, ${person.time}` : ''
-                        }}
+                        <DrawnCheck class="size-6 shrink-0" />You are checked
+                        in{{ person.time ? `, ${person.time}` : '' }}
                     </p>
                     <Button
                         v-else-if="person.allowed"

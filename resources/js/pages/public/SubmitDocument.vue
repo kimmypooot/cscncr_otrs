@@ -204,7 +204,7 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
                         v-for="[key, icon, title, text] in WAYS"
                         :key="key"
                         type="button"
-                        class="flex items-start gap-4 rounded-xl border-2 p-5 text-left hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                        class="flex lift items-start gap-4 rounded-xl border-2 p-5 text-left hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
                         @click="workflow = key"
                     >
                         <component

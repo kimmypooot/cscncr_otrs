@@ -393,7 +393,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                     v-for="image in guidelines"
                     :key="image.src"
                     type="button"
-                    class="overflow-hidden rounded-2xl border hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                    class="lift overflow-hidden rounded-2xl border hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
                     @click="enlarged = image"
                 >
                     <img

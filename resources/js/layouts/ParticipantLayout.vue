@@ -120,7 +120,7 @@ const logOut = () =>
                 >
             </div>
         </header>
-        <main class="page-width pt-7"><slot /></main>
+        <main class="page-width pt-7 *:appear"><slot /></main>
         <Toaster />
     </div>
 </template>

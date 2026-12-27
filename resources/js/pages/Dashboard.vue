@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CountUp from '@/components/CountUp.vue';
 import { CalendarDays } from '@lucide/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
@@ -159,7 +160,7 @@ const askAttendance = dialog('attendance');
 
 const icon = 'size-5 shrink-0 text-primary';
 const shortcut =
-    'flex h-full w-full items-center gap-3 rounded-xl border bg-card p-4 text-left font-medium hover:border-primary hover:text-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none';
+    'lift flex h-full w-full items-center gap-3 rounded-xl border bg-card p-4 text-left font-medium hover:border-primary hover:text-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none';
 
 const ready = computed(() =>
     props.programmes.filter((p) => p.id !== null && p.certificatesReady > 0),
@@ -546,7 +547,7 @@ defineOptions({
                                 ? { href: task.href }
                                 : { type: 'button', onClick: task.run }
                         "
-                        class="group flex h-full w-full items-start gap-4 rounded-2xl border bg-card p-6 text-left hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                        class="group flex h-full w-full lift items-start gap-4 rounded-2xl border bg-card p-6 text-left hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <span
                             class="grid size-11 shrink-0 place-items-center rounded-xl"
@@ -591,7 +592,7 @@ defineOptions({
                 />
                 <h2 class="font-semibold">Paid, at full fee</h2>
                 <p class="wide mt-2 text-3xl font-bold">
-                    {{ peso(totals.paidAmount) }}
+                    <CountUp :value="totals.paidAmount" :format="peso" />
                 </p>
                 <p class="mt-2 text-white/90">
                     {{ n(totals.paid) }} paid out of
@@ -623,7 +624,7 @@ defineOptions({
                             >{{ status.label }}
                         </dt>
                         <dd class="mt-1 font-semibold tabular-nums">
-                            {{ n(status.count) }}
+                            <CountUp :value="status.count" />
                             <span class="font-normal text-white/80">{{
                                 share(status.count, totals.registered)
                             }}</span>

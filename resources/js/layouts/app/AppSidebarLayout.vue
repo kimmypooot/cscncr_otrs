@@ -20,7 +20,7 @@ withDefaults(defineProps<Props>(), {
         <AppSidebar />
         <AppContent
             variant="sidebar"
-            class="min-w-0 overflow-x-clip bg-background"
+            class="min-w-0 overflow-x-clip bg-background [&>:not(header)]:appear"
         >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />

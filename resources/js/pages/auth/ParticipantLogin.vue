@@ -88,7 +88,7 @@ function resend() {
 }
 
 const choice =
-    'rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none';
+    'lift rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none';
 
 const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
 </script>

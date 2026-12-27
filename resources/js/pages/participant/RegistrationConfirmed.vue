@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import DrawnCheck from '@/components/DrawnCheck.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { Check, Mail } from '@lucide/vue';
+import { Mail } from '@lucide/vue';
 import BankDetails from '@/components/BankDetails.vue';
 import { Button } from '@/components/ui/button';
 import { index as home, offered } from '@/routes/my-trainings';
@@ -26,7 +27,7 @@ defineProps<{
         <template v-if="registration">
             <span
                 class="grid size-14 place-items-center rounded-full bg-success text-success-foreground"
-                ><Check class="size-7" aria-hidden="true"
+                ><DrawnCheck class="size-9"
             /></span>
             <h1 class="wide mt-4 text-2xl font-bold">You're registered</h1>
             <p class="mt-2 text-lg">

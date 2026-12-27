@@ -122,7 +122,7 @@ const footLink = 'py-1 hover:text-white hover:underline';
             </div>
         </header>
 
-        <main id="main" class="flex-1">
+        <main id="main" class="flex-1 *:appear">
             <slot />
         </main>
 

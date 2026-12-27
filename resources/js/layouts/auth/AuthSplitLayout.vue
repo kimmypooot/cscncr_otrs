@@ -79,7 +79,7 @@ const STAFF = [
                 ><ArrowLeft class="size-4" aria-hidden="true" />Back to home
                 page</Link
             >
-            <div class="m-auto w-full max-w-md py-10">
+            <div class="m-auto w-full max-w-md py-10 *:appear">
                 <img
                     :src="sealUrl"
                     alt=""
