@@ -1,14 +1,23 @@
-<!-- The rays of the flag's sun. Decoration: colour and size come from the caller. -->
+<!--
+    The sun of the Philippine flag: a disc and eight rays of three beams each.
+    One path, so a see-through colour stays even where the shapes overlap.
+    Decoration: colour and size come from the caller.
+-->
 <template>
-    <svg viewBox="-200 -200 400 400" aria-hidden="true">
-        <g v-for="i in 8" :key="i" :transform="`rotate(${i * 45})`">
-            <path d="M-13-62 -20-190 0-198 20-190 13-62Z" fill="currentColor" />
-            <path
-                d="M-25-58 -50-172 -34-177 -17-62ZM25-58 50-172 34-177 17-62Z"
-                fill="currentColor"
-                opacity=".55"
-            />
-        </g>
-        <circle r="50" fill="currentColor" />
+    <svg viewBox="-192 -192 384 384" aria-hidden="true">
+        <path
+            fill="currentColor"
+            d="
+                M-90 0A90 90 0 0 1 90 0 90 90 0 0 1-90 0Z
+                M0 0 -31.6 -159.1 -22.2 -168.6ZM0 0 -11.7 -178.3 0 -190 11.7 -178.3ZM0 0 22.2 -168.6 31.6 -159.1Z
+                M0 0 90.1 -134.9 103.5 -134.9ZM0 0 117.8 -134.4 134.4 -134.4 134.4 -117.8ZM0 0 134.9 -103.5 134.9 -90.1Z
+                M0 0 159.1 -31.6 168.6 -22.2ZM0 0 178.3 -11.7 190 0 178.3 11.7ZM0 0 168.6 22.2 159.1 31.6Z
+                M0 0 134.9 90.1 134.9 103.5ZM0 0 134.4 117.8 134.4 134.4 117.8 134.4ZM0 0 103.5 134.9 90.1 134.9Z
+                M0 0 31.6 159.1 22.2 168.6ZM0 0 11.7 178.3 0 190 -11.7 178.3ZM0 0 -22.2 168.6 -31.6 159.1Z
+                M0 0 -90.1 134.9 -103.5 134.9ZM0 0 -117.8 134.4 -134.4 134.4 -134.4 117.8ZM0 0 -134.9 103.5 -134.9 90.1Z
+                M0 0 -159.1 31.6 -168.6 22.2ZM0 0 -178.3 11.7 -190 0 -178.3 -11.7ZM0 0 -168.6 -22.2 -159.1 -31.6Z
+                M0 0 -134.9 -90.1 -134.9 -103.5ZM0 0 -134.4 -117.8 -134.4 -134.4 -117.8 -134.4ZM0 0 -103.5 -134.9 -90.1 -134.9Z
+            "
+        />
     </svg>
 </template>
