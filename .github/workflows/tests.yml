@@ -50,6 +50,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run types:check
 
+      - name: Front-end tests
+        if: ${{ !cancelled() }}
+        run: npx vp test --run
+
       - name: PHP style
         if: ${{ !cancelled() }}
         run: composer lint:check
