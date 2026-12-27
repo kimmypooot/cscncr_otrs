@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { Link } from '@inertiajs/vue3';
 import { Check, Laptop, MapPin, Shuffle } from '@lucide/vue';
 import SunRays from '@/components/SunRays.vue';
@@ -68,17 +69,11 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
 </script>
 
 <template>
-    <div
-        v-if="entries.length === 0"
-        class="rounded-2xl border bg-card px-6 py-12 text-center"
-    >
-        <p class="text-lg font-semibold">
-            No trainings are open for registration right now
-        </p>
-        <p class="mx-auto mt-2 max-w-[52ch] text-muted-foreground">
-            Please check back soon, or see the Training Calendar for the
-            upcoming schedule.
-        </p>
+    <div v-if="entries.length === 0" class="rounded-2xl border bg-card">
+        <EmptyState
+            title="No trainings are open for registration right now"
+            text="Please check back soon, or see the Training Calendar for the upcoming schedule."
+        />
     </div>
 
     <template v-else>

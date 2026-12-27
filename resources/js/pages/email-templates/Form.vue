@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { dashboard } from '@/routes';
 import {
@@ -182,18 +181,16 @@ async function showPreview() {
                             </ul>
                         </fieldset>
                         <div class="flex flex-wrap gap-2">
-                            <Button type="submit" :disabled="form.processing">
-                                <Spinner v-if="form.processing" />
+                            <Button type="submit" :loading="form.processing">
                                 Save
                             </Button>
                             <Button
                                 type="button"
                                 variant="outline"
-                                :disabled="http.processing"
+                                :loading="http.processing"
                                 @click="showPreview"
                             >
-                                <Spinner v-if="http.processing" />
-                                <Eye v-else class="size-4" />
+                                <Eye class="size-4" />
                                 Preview
                             </Button>
                             <Button variant="ghost" as-child>

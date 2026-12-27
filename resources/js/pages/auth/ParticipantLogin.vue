@@ -9,7 +9,6 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { login as staffLogin } from '@/routes';
 import {
     code as sendCode,
@@ -143,8 +142,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             />
             <InputError :message="loginForm.errors.password" />
         </div>
-        <Button type="submit" class="w-full" :disabled="loginForm.processing">
-            <Spinner v-if="loginForm.processing" />
+        <Button type="submit" class="w-full" :loading="loginForm.processing">
             <LogIn v-else class="size-4" />
             Log in
         </Button>
@@ -215,10 +213,10 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
                 type="button"
                 class="w-full"
                 :variant="existing === 'password' ? 'outline' : 'default'"
-                :disabled="emailForm.processing"
+                :loading="emailForm.processing"
                 @click="askForCode({}, 'forgot')"
             >
-                <Spinner v-if="emailForm.processing" />{{
+                {{
                     existing === 'password'
                         ? 'Reset your password'
                         : 'Set your password'
@@ -229,15 +227,15 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             v-else
             type="submit"
             class="w-full"
-            :disabled="emailForm.processing"
-            ><Spinner v-if="emailForm.processing" />Send code</Button
+            :loading="emailForm.processing"
+            >Send code</Button
         >
         <p class="text-center">
             {{
                 mode === 'register'
                     ? 'Already have an account?'
                     : 'Remember your password?'
-            }}{{ ' ' }}
+            }}
             <TextLink :href="loginPage()">Log in</TextLink>
         </p>
     </form>
@@ -268,8 +266,8 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
                 :message="codeForm.errors.code ?? emailForm.errors.email"
             />
         </div>
-        <Button type="submit" class="w-full" :disabled="codeForm.processing">
-            <Spinner v-if="codeForm.processing" />Confirm
+        <Button type="submit" class="w-full" :loading="codeForm.processing">
+            Confirm
         </Button>
         <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <button

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { ArrowLeft, FilePlus2, FileUp } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import FileDrop from '@/components/FileDrop.vue';
@@ -422,6 +423,13 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
                                 later under “Upload a signed copy”.
                             </p>
                         </div>
+                        <UploadProgress
+                            :progress="
+                                encodeForm.document_file
+                                    ? encodeForm.progress
+                                    : null
+                            "
+                        />
                     </fieldset>
 
                     <div
@@ -430,13 +438,9 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
                         <Button
                             type="submit"
                             size="lg"
-                            :disabled="encodeForm.processing"
+                            :loading="encodeForm.processing"
                         >
-                            {{
-                                encodeForm.processing
-                                    ? 'Submitting…'
-                                    : 'Submit for review'
-                            }}
+                            Submit for review
                         </Button>
                         <p class="text-sm text-muted-foreground">
                             HRD reviews every entry before it becomes
@@ -525,13 +529,9 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
                                             type="submit"
                                             variant="outline"
                                             class="ml-2 h-10"
-                                            :disabled="lookupForm.processing"
+                                            :loading="lookupForm.processing"
                                         >
-                                            {{
-                                                lookupForm.processing
-                                                    ? 'Finding…'
-                                                    : 'Find'
-                                            }}
+                                            Find
                                         </Button>
                                     </span>
                                 </label>
@@ -625,6 +625,13 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
                                     required
                                 />
                             </div>
+                            <UploadProgress
+                                :progress="
+                                    fileForm.document_file
+                                        ? fileForm.progress
+                                        : null
+                                "
+                            />
 
                             <p
                                 v-for="(message, field) in fileForm.errors"
@@ -641,17 +648,13 @@ const labelClass = 'mb-1.5 block text-sm font-medium';
                                 <Button
                                     type="submit"
                                     size="lg"
+                                    :loading="fileForm.processing"
                                     :disabled="
-                                        fileForm.processing ||
                                         !selectedMatch ||
                                         !fileForm.document_file
                                     "
                                 >
-                                    {{
-                                        fileForm.processing
-                                            ? 'Uploading…'
-                                            : 'Attach signed copy'
-                                    }}
+                                    Attach signed copy
                                 </Button>
                                 <p class="text-sm text-muted-foreground">
                                     The entry stays a draft until HRD activates

@@ -526,7 +526,7 @@ function submit() {
                 </div>
             </div>
             <div class="flex flex-wrap gap-3">
-                <Button type="submit" size="lg" :disabled="form.processing">{{
+                <Button type="submit" size="lg" :loading="form.processing">{{
                     isEdit ? 'Save changes' : 'Add training'
                 }}</Button>
                 <Button variant="outline" size="lg" as-child

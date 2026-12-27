@@ -7,7 +7,6 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 import { index as participantLogin } from '@/routes/my-trainings';
 import { request as forgotPassword } from '@/routes/password';
@@ -109,10 +108,9 @@ defineProps<{
                 type="submit"
                 class="mt-2 w-full"
                 :tabindex="3"
-                :disabled="processing"
+                :loading="processing"
                 data-test="login-button"
             >
-                <Spinner v-if="processing" />
                 <LogIn v-else class="size-4" />
                 Log in
             </Button>

@@ -42,7 +42,7 @@ defineExpose({
             :tabindex="-1"
         >
             <EyeOff v-if="showPassword" class="size-4" />
-            <Eye v-else class="size-4" />
+            <Eye class="size-4" />
         </button>
     </div>
 </template>

@@ -170,7 +170,7 @@ defineOptions({
                     ></Label
                 >
             </div>
-            <Button class="justify-self-start" :disabled="form.processing"
+            <Button class="justify-self-start" :loading="form.processing"
                 >Create link</Button
             >
         </form>

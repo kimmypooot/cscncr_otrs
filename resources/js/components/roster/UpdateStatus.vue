@@ -271,7 +271,8 @@ const error = (key: string) => (form.errors as Record<string, string>)[key];
                     >
                     <Button
                         type="submit"
-                        :disabled="form.processing || !form.choice"
+                        :loading="form.processing"
+                        :disabled="!form.choice"
                         >Save</Button
                     >
                 </DialogFooter>

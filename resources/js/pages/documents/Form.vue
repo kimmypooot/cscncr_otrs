@@ -290,7 +290,7 @@ const submit = () => {
                         <Button
                             type="submit"
                             size="lg"
-                            :disabled="form.processing"
+                            :loading="form.processing"
                         >
                             {{ isEdit ? 'Save changes' : 'Save document' }}
                         </Button>

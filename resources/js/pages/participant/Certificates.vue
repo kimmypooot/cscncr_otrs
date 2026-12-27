@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Award, Clock, Eye } from '@lucide/vue';
@@ -57,23 +58,15 @@ const waiting = computed(() =>
         text="View or download your certificates any time."
     />
 
-    <div
-        v-if="!rows.length"
-        class="mt-6 rounded-2xl border bg-card px-6 py-12 text-center"
-    >
-        <Award
-            class="mx-auto size-10 text-primary"
-            stroke-width="1.5"
-            aria-hidden="true"
-        />
-        <h2 class="mt-4 font-semibold">No certificates yet</h2>
-        <p class="mx-auto mt-1 max-w-[46ch] text-muted-foreground">
-            A certificate appears here once the Human Resource Division (HRD)
-            issues it.
-        </p>
-        <Button v-if="!registrations.length" size="lg" class="mt-5" as-child>
-            <Link :href="offered()">Find a training</Link>
-        </Button>
+    <div v-if="!rows.length" class="mt-6 rounded-2xl border bg-card">
+        <EmptyState
+            :icon="Award"
+            title="No certificates yet"
+            text="A certificate appears here once the Human Resource Division (HRD) issues it."
+            ><Button v-if="!registrations.length" size="lg" as-child
+                ><Link :href="offered()">Find a training</Link></Button
+            ></EmptyState
+        >
     </div>
     <template v-else>
         <h2 class="sr-only">Issued certificates</h2>

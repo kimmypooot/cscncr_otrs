@@ -238,7 +238,7 @@ defineOptions({
                             @click="open = false"
                             >Cancel</Button
                         >
-                        <Button :disabled="form.processing">Save</Button>
+                        <Button :loading="form.processing">Save</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

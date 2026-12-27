@@ -52,12 +52,16 @@ function decide(decision: 'approve' | 'decline') {
             />
         </div>
         <div class="grid grid-cols-2 gap-2">
-            <Button :disabled="answer.processing" @click="decide('approve')"
+            <Button
+                :loading="answer.processing && answer.decision === 'approve'"
+                :disabled="answer.processing"
+                @click="decide('approve')"
                 >Approve</Button
             >
             <Button
                 variant="outline"
                 class="text-foreground"
+                :loading="answer.processing && answer.decision === 'decline'"
                 :disabled="answer.processing"
                 @click="decide('decline')"
                 >Decline</Button

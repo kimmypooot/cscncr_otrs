@@ -418,7 +418,7 @@ defineOptions({
                                 Delete
                             </Button>
                         </template>
-                        <Button type="submit" :disabled="form.processing">
+                        <Button type="submit" :loading="form.processing">
                             {{ editing ? 'Update' : 'Save' }}
                         </Button>
                     </DialogFooter>

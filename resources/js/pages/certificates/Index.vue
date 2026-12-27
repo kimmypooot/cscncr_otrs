@@ -145,13 +145,18 @@ function tick(id: number, on: boolean | 'indeterminate') {
     if (on === true) selectedIds.value.push(id);
 }
 
+/** Whose button is working. Null is the one for everyone. */
+const issuing = ref<number | null>(null);
+
 function issueAll() {
+    issuing.value = null;
     form.post(certificatesGenerate(props.training.id).url, {
         preserveScroll: (page) => !Object.keys(page.props.errors).length,
     });
 }
 
 function issueOne(participantId: number) {
+    issuing.value = participantId;
     form.post(certificateStore(participantId).url, {
         preserveScroll: (page) => !Object.keys(page.props.errors).length,
     });
@@ -299,6 +304,7 @@ defineOptions({
 
                 <Button
                     class="self-end"
+                    :loading="form.processing && issuing === null"
                     :disabled="
                         form.processing ||
                         notReady !== null ||
@@ -470,6 +476,7 @@ defineOptions({
                             <Button
                                 v-else-if="canIssue && !holds(row)"
                                 size="sm"
+                                :loading="form.processing && issuing === row.id"
                                 :disabled="form.processing || notReady !== null"
                                 :aria-label="'Issue to ' + row.name"
                                 @click="issueOne(row.id)"

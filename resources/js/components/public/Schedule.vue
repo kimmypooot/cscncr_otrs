@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Laptop, MapPin, Search, Shuffle, X } from '@lucide/vue';
 import TrainingRegister from '@/components/public/TrainingRegister.vue';
@@ -178,12 +179,15 @@ const selectClass =
         </div>
 
         <!-- No match under filters is a different situation from nothing published. -->
-        <div v-if="!found.length" class="px-6 py-14 text-center">
-            <p class="text-lg font-semibold">No training matches your search</p>
-            <p class="mt-1 text-muted-foreground">
-                Try another month, mode or curriculum area.
-            </p>
-        </div>
+        <EmptyState
+            v-if="!found.length"
+            kind="search"
+            title="No training matches your search"
+            text="Try another month, mode or curriculum area."
+            ><Button v-if="filtering" variant="outline" @click="clear"
+                >Clear filters</Button
+            ></EmptyState
+        >
         <TrainingRegister
             v-else
             v-model:chosen="chosen"

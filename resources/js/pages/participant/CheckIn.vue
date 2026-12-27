@@ -65,7 +65,7 @@ const error = (key: string) => (form.errors as Record<string, string>)[key];
                     <Button
                         v-else-if="person.allowed"
                         size="lg"
-                        :disabled="form.processing"
+                        :loading="form.processing"
                         :aria-label="`Check in ${person.name}`"
                         @click="
                             form.post(store(person.id).url, {

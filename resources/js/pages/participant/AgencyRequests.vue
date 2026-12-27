@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
+import UploadProgress from '@/components/UploadProgress.vue';
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AgencyRequestDetails from '@/components/AgencyRequestDetails.vue';
@@ -124,10 +126,15 @@ const variant = (status: AgencyRequest['status']) =>
     </PageHeader>
 
     <div class="mt-6 grid gap-6">
-        <p v-if="!requests.length" class="rounded-2xl border bg-card p-6">
-            You have not asked for a training yet. Have your agency's letter of
-            request ready before you start.
-        </p>
+        <div v-if="!requests.length" class="rounded-2xl border bg-card">
+            <EmptyState
+                title="You have not asked for a training yet"
+                text="Have your agency's letter of request ready before you start."
+                ><Button @click="asking = true"
+                    >Request a training</Button
+                ></EmptyState
+            >
+        </div>
         <article
             v-for="r in requests"
             :key="r.id"
@@ -260,6 +267,9 @@ const variant = (status: AgencyRequest['status']) =>
                         Signed by the head of your agency. {{ HINT }}
                     </p>
                     <InputError :message="ask.errors.letter" />
+                    <UploadProgress
+                        :progress="ask.letter ? ask.progress : null"
+                    />
                 </div>
                 <DialogFooter>
                     <Button
@@ -268,11 +278,7 @@ const variant = (status: AgencyRequest['status']) =>
                         @click="asking = false"
                         >Cancel</Button
                     >
-                    <Button :disabled="ask.processing">{{
-                        ask.processing
-                            ? 'Sending, please wait…'
-                            : 'Send request'
-                    }}</Button>
+                    <Button :loading="ask.processing">Send request</Button>
                 </DialogFooter>
             </form>
         </DialogContent>
@@ -365,6 +371,11 @@ const variant = (status: AgencyRequest['status']) =>
                                 agreed.errors.status
                             "
                         />
+                        <UploadProgress
+                            :progress="
+                                agreed.signed_form ? agreed.progress : null
+                            "
+                        />
                     </div>
                 </template>
                 <template v-else-if="step === 'document'">
@@ -413,6 +424,9 @@ const variant = (status: AgencyRequest['status']) =>
                                 paper.errors.document ?? paper.errors.status
                             "
                         />
+                        <UploadProgress
+                            :progress="paper.document ? paper.progress : null"
+                        />
                     </div>
                 </template>
                 <div v-else class="grid gap-2">
@@ -435,7 +449,7 @@ const variant = (status: AgencyRequest['status']) =>
                         >{{ step === 'cancel' ? 'Keep it' : 'Cancel' }}</Button
                     >
                     <Button
-                        :disabled="
+                        :loading="
                             agreed.processing ||
                             paper.processing ||
                             leave.processing

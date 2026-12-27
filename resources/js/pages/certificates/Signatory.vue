@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import Notice from '@/components/Notice.vue';
@@ -109,9 +110,14 @@ function save() {
                                 others are signed by hand.
                             </p>
                             <InputError :message="form.errors.signature" />
+                            <UploadProgress
+                                :progress="
+                                    form.signature ? form.progress : null
+                                "
+                            />
                         </div>
                         <div>
-                            <Button type="submit" :disabled="form.processing"
+                            <Button type="submit" :loading="form.processing"
                                 >Save</Button
                             >
                         </div>

@@ -461,10 +461,10 @@ function confirmDelete() {
                         </Button>
                         <Button
                             type="submit"
+                            :loading="form.processing"
                             :disabled="
-                                form.processing ||
-                                (renamingAwayFromReferences &&
-                                    !form.rewrite_references)
+                                renamingAwayFromReferences &&
+                                !form.rewrite_references
                             "
                         >
                             {{ editing ? 'Update' : 'Save' }}

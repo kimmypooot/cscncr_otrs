@@ -166,9 +166,7 @@ const send = () =>
                             @click="open = false"
                             >Cancel</Button
                         >
-                        <Button :disabled="form.processing"
-                            >Send request</Button
-                        >
+                        <Button :loading="form.processing">Send request</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

@@ -119,7 +119,8 @@ const save = () =>
                     >
                     <Button
                         type="submit"
-                        :disabled="form.processing || !people.length"
+                        :loading="form.processing"
+                        :disabled="!people.length"
                         >Save</Button
                     >
                 </DialogFooter>

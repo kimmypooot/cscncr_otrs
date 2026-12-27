@@ -83,10 +83,10 @@ const handleDelete = () => {
                     </DialogClose>
                     <Button
                         variant="destructive"
-                        :disabled="isDeleting"
+                        :loading="isDeleting"
                         @click="handleDelete"
                     >
-                        {{ isDeleting ? 'Removing...' : 'Remove passkey' }}
+                        Remove passkey
                     </Button>
                 </DialogFooter>
             </DialogContent>

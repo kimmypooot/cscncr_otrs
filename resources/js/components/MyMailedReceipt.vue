@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import FileDrop from '@/components/FileDrop.vue';
@@ -172,6 +173,9 @@ const sendCancel = () =>
                             A screenshot is fine. PDF, JPG or PNG, max 3 MB.
                         </p>
                         <InputError :message="form.errors.proof_file" />
+                        <UploadProgress
+                            :progress="form.proof_file ? form.progress : null"
+                        />
                     </div>
                     <div class="grid gap-2">
                         <Label :for="id('address')">Delivery address</Label>
@@ -212,11 +216,7 @@ const sendCancel = () =>
                             @click="open = false"
                             >Cancel</Button
                         >
-                        <Button :disabled="form.processing">{{
-                            form.processing
-                                ? 'Sending, please wait…'
-                                : 'Send request'
-                        }}</Button>
+                        <Button :loading="form.processing">Send request</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -241,7 +241,7 @@ const sendCancel = () =>
                             @click="cancelling = false"
                             >Keep it</Button
                         >
-                        <Button :disabled="stop.processing"
+                        <Button :loading="stop.processing"
                             >Cancel request</Button
                         >
                     </DialogFooter>

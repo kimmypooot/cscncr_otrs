@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Pencil, TriangleAlert } from '@lucide/vue';
@@ -625,6 +626,9 @@ const fieldClass =
                 describedby="supervisory-help"
                 required
             />
+            <UploadProgress
+                :progress="form.supervisory_document ? form.progress : null"
+            />
         </section>
 
         <section
@@ -694,19 +698,15 @@ const fieldClass =
         </section>
 
         <div class="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="lg" :disabled="form.processing">
+            <Button type="submit" size="lg" :loading="form.processing">
                 {{
-                    form.processing
-                        ? profile
-                            ? 'Saving…'
-                            : 'Registering…'
-                        : newAccount
-                          ? 'Create account'
-                          : profile
-                            ? 'Save changes'
-                            : staff
-                              ? 'Add participant'
-                              : 'Complete registration'
+                    newAccount
+                        ? 'Create account'
+                        : profile
+                          ? 'Save changes'
+                          : staff
+                            ? 'Add participant'
+                            : 'Complete registration'
                 }}
             </Button>
             <slot />

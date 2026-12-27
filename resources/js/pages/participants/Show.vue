@@ -378,7 +378,7 @@ defineOptions({
                         <Button
                             type="submit"
                             variant="destructive"
-                            :disabled="proofForm.processing"
+                            :loading="proofForm.processing"
                             >Yes, delete it!</Button
                         >
                     </DialogFooter>

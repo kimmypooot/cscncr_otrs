@@ -54,9 +54,9 @@ defineOptions({
             title="Backup database"
             :text="`Make a copy of all records. Do this before any big change. The newest ${retention} are kept, and older ones are removed automatically.`"
         >
-            <Button :disabled="form.processing" @click="createBackup">
+            <Button :loading="form.processing" @click="createBackup">
                 <Database class="size-4" />
-                {{ form.processing ? 'Backing up…' : 'Back up now' }}
+                Back up now
             </Button>
         </PageHeader>
 

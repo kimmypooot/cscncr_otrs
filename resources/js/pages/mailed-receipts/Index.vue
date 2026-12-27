@@ -349,7 +349,7 @@ defineOptions({
                             @click="moving = null"
                             >Cancel</Button
                         >
-                        <Button :disabled="form.processing">{{
+                        <Button :loading="form.processing">{{
                             declining ? 'Decline' : `Move to ${moving.next}`
                         }}</Button>
                     </DialogFooter>
@@ -417,7 +417,7 @@ defineOptions({
                             @click="editing = false"
                             >Cancel</Button
                         >
-                        <Button :disabled="payment.processing">Save</Button>
+                        <Button :loading="payment.processing">Save</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

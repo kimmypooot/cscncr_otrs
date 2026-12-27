@@ -258,7 +258,8 @@ function submit() {
                     >
                     <Button
                         type="submit"
-                        :disabled="form.processing || count === 0"
+                        :loading="form.processing"
+                        :disabled="count === 0"
                     >
                         {{
                             {

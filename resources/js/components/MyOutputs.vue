@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { nextTick, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import FileDrop from '@/components/FileDrop.vue';
@@ -137,12 +138,13 @@ function submit(day: number) {
                         One file: PDF, DOCX, XLSX, PPTX, JPG or PNG. Max 10 MB.
                     </p>
                     <InputError :message="form.errors.file" class="mt-1" />
+                    <UploadProgress
+                        :progress="form.file ? form.progress : null"
+                    />
                     <div class="mt-3 flex gap-2">
-                        <Button type="submit" :disabled="form.processing">{{
-                            form.processing
-                                ? 'Uploading, please wait…'
-                                : 'Send output'
-                        }}</Button>
+                        <Button type="submit" :loading="form.processing"
+                            >Send output</Button
+                        >
                         <Button
                             type="button"
                             variant="ghost"

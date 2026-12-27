@@ -91,8 +91,8 @@ const handleCancel = () => {
         <InputError v-if="error" :message="error" />
 
         <div class="flex gap-2">
-            <Button type="submit" :disabled="isLoading || !name.trim()">
-                {{ isLoading ? 'Registering...' : 'Register passkey' }}
+            <Button type="submit" :loading="isLoading" :disabled="!name.trim()">
+                Register passkey
             </Button>
             <Button type="button" variant="ghost" @click="handleCancel">
                 Cancel

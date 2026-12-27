@@ -187,7 +187,7 @@ function submit() {
         <p v-if="answers.hasErrors" class="text-destructive" role="alert">
             Please answer the statements marked above.
         </p>
-        <Button size="lg" class="self-start" :disabled="answers.processing"
+        <Button size="lg" class="self-start" :loading="answers.processing"
             >Send evaluation</Button
         >
     </form>

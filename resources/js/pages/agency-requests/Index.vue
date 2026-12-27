@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -347,6 +348,13 @@ defineOptions({
                                 describedby="file-hint"
                             />
                             <InputError :message="form.errors.form" />
+                            <UploadProgress
+                                :progress="
+                                    form.response || form.form
+                                        ? form.progress
+                                        : null
+                                "
+                            />
                         </div>
                         <p id="file-hint" class="text-sm text-muted-foreground">
                             Each file: PDF, DOCX, XLSX, PPTX, JPG or PNG. Max 10
@@ -371,7 +379,7 @@ defineOptions({
                             @click="current = null"
                             >Cancel</Button
                         >
-                        <Button :disabled="form.processing">{{
+                        <Button :loading="form.processing">{{
                             STEPS[step].button
                         }}</Button>
                     </DialogFooter>

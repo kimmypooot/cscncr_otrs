@@ -301,10 +301,9 @@ watch(
                         <Button
                             type="submit"
                             size="lg"
-                            :disabled="form.processing || !people.length"
-                            >{{
-                                form.processing ? 'Issuing…' : 'Check and issue'
-                            }}</Button
+                            :loading="form.processing"
+                            :disabled="!people.length"
+                            >Check and issue</Button
                         >
                     </div>
                 </CardContent>

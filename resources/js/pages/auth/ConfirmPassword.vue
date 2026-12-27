@@ -4,7 +4,6 @@ import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
 
 /**
@@ -47,8 +46,7 @@ defineOptions({
             <InputError :message="errors.password" />
         </div>
 
-        <Button type="submit" class="w-full" :disabled="processing">
-            <Spinner v-if="processing" />
+        <Button type="submit" class="w-full" :loading="processing">
             Confirm password
         </Button>
     </Form>

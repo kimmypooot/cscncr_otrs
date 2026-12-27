@@ -6,7 +6,6 @@ import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { edit, update } from '@/routes/password';
 
 /**
@@ -108,8 +107,7 @@ const status = computed(() => page.props.flash?.status);
             </div>
 
             <div>
-                <Button type="submit" :disabled="processing">
-                    <Spinner v-if="processing" />
+                <Button type="submit" :loading="processing">
                     Change password
                 </Button>
             </div>

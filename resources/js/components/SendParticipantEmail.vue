@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { ChevronDown, Mail, Megaphone, Video } from '@lucide/vue';
@@ -15,7 +16,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -191,6 +191,11 @@ function send() {
                 </template>
 
                 <InputError :message="error('ids') ?? error('type')" />
+                <UploadProgress
+                    :progress="
+                        form.advisory || form.background ? form.progress : null
+                    "
+                />
                 <p
                     v-if="form.processing"
                     class="text-sm text-muted-foreground"
@@ -210,9 +215,9 @@ function send() {
                     >
                     <Button
                         type="submit"
-                        :disabled="form.processing || eligible.length === 0"
+                        :loading="form.processing"
+                        :disabled="eligible.length === 0"
                     >
-                        <Spinner v-if="form.processing" />
                         Send
                     </Button>
                 </DialogFooter>

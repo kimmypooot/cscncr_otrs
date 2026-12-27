@@ -443,7 +443,7 @@ defineOptions({
                     @click="reminding = null"
                     >Cancel</Button
                 >
-                <Button :disabled="sending" @click="sendReminders"
+                <Button :loading="sending" @click="sendReminders"
                     >Send reminders</Button
                 >
             </DialogFooter>
@@ -762,8 +762,7 @@ defineOptions({
                         class="border-b py-2.5"
                     >
                         <p class="wrap-anywhere">
-                            <b class="font-medium">{{ entry.action }}</b
-                            >{{ ' ' }}
+                            <b class="font-medium">{{ entry.action }}</b>
                             <span class="text-muted-foreground">{{
                                 entry.subject
                             }}</span>

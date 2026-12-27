@@ -128,6 +128,7 @@ function mark(entry: Entry, present: boolean) {
                             v-else
                             size="lg"
                             class="h-14 w-full text-lg"
+                            :loading="form.processing && marking === entry.id"
                             :disabled="form.processing"
                             @click="mark(entry, true)"
                             >Mark present</Button
@@ -136,6 +137,7 @@ function mark(entry: Entry, present: boolean) {
                             v-if="arrived(entry)"
                             variant="outline"
                             class="h-auto min-h-11 whitespace-normal"
+                            :loading="form.processing && marking === entry.id"
                             :disabled="form.processing"
                             @click="mark(entry, false)"
                         >

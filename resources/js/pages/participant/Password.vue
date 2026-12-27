@@ -122,7 +122,7 @@ function submit() {
                         type="submit"
                         size="lg"
                         class="self-start"
-                        :disabled="form.processing"
+                        :loading="form.processing"
                     >
                         {{ needsCurrent ? 'Change Password' : 'Save Password' }}
                     </Button>

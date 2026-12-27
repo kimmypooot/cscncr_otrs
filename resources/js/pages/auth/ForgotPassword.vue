@@ -5,7 +5,6 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
@@ -80,8 +79,7 @@ defineProps<{
             <InputError :message="errors.email" />
         </div>
 
-        <Button type="submit" class="w-full" :disabled="processing">
-            <Spinner v-if="processing" />
+        <Button type="submit" class="w-full" :loading="processing">
             Send reset link
         </Button>
 

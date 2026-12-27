@@ -497,7 +497,7 @@ const exportUrl = computed(
             </Button>
             <Button
                 class="bg-white/15 text-white hover:bg-white/25"
-                :disabled="printing"
+                :loading="printing"
                 @click="printSheet"
                 ><Printer aria-hidden="true" />Print attendance sheet</Button
             >

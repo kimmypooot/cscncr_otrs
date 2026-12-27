@@ -183,7 +183,7 @@ defineOptions({
                     @click="add"
                     ><Plus aria-hidden="true" />Add a speaker</Button
                 >
-                <Button :disabled="form.processing || !form.isDirty"
+                <Button :loading="form.processing" :disabled="!form.isDirty"
                     >Save speakers</Button
                 >
                 <p v-if="form.isDirty" class="text-sm text-muted-foreground">

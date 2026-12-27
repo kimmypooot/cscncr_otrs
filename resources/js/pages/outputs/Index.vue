@@ -134,7 +134,7 @@ defineOptions({
             <Button
                 v-if="canSwitch"
                 :variant="collecting ? 'outline' : 'default'"
-                :disabled="switching"
+                :loading="switching"
                 @click="toggle"
                 >{{
                     collecting ? 'Stop collecting' : 'Collect outputs'
@@ -280,11 +280,15 @@ defineOptions({
             <DialogFooter>
                 <Button
                     variant="outline"
+                    :loading="form.processing && !form.approve"
                     :disabled="form.processing"
                     @click="send(false)"
                     >Return</Button
                 >
-                <Button :disabled="form.processing" @click="send(true)"
+                <Button
+                    :loading="form.processing && form.approve"
+                    :disabled="form.processing"
+                    @click="send(true)"
                     >Approve</Button
                 >
             </DialogFooter>

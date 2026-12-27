@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UploadProgress from '@/components/UploadProgress.vue';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
@@ -385,6 +386,9 @@ const badge =
                     >
                         {{ form.errors.proof_file }}
                     </p>
+                    <UploadProgress
+                        :progress="form.proof_file ? form.progress : null"
+                    />
                     <p class="mt-4 text-sm text-muted-foreground">
                         In compliance with the
                         <strong>Data Privacy Act of 2012</strong>, the personal
@@ -412,12 +416,8 @@ const badge =
                         <Button
                             type="submit"
                             size="lg"
-                            :disabled="form.processing"
-                            >{{
-                                form.processing
-                                    ? 'Uploading, please wait…'
-                                    : 'Send receipt'
-                            }}</Button
+                            :loading="form.processing"
+                            >Send receipt</Button
                         >
                         <Button
                             v-if="focus.id === chosen"
@@ -815,7 +815,7 @@ const badge =
                         @click="leaving = null"
                         >Keep my slot</Button
                     >
-                    <Button type="submit" :disabled="leave.processing"
+                    <Button type="submit" :loading="leave.processing"
                         >Send request</Button
                     >
                 </DialogFooter>

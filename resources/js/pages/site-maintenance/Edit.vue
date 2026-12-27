@@ -142,7 +142,7 @@ defineOptions({
                         <InputError :message="form.errors.eta" />
                     </div>
                     <div>
-                        <Button type="submit" :disabled="form.processing"
+                        <Button type="submit" :loading="form.processing"
                             >Save message</Button
                         >
                     </div>

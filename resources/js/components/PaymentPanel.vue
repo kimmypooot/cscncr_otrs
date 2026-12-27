@@ -157,7 +157,7 @@ const save = () =>
                 </NativeSelect>
                 <InputError :message="form.errors.collecting_officer" />
             </div>
-            <Button type="submit" class="w-full" :disabled="form.processing">{{
+            <Button type="submit" class="w-full" :loading="form.processing">{{
                 person.free ? 'Save status' : 'Save payment'
             }}</Button>
         </form>
