@@ -5,7 +5,6 @@ import { computed } from 'vue';
 const props = defineProps<{
     start: string | null;
     end: string | null;
-    big?: boolean;
 }>();
 
 const parts = (iso: string) => {
@@ -51,16 +50,10 @@ const mark = computed(() => {
             :class="
                 mark.long
                     ? 'text-[1.375rem] leading-[1.1] tracking-tight whitespace-normal'
-                    : big
-                      ? 'text-7xl'
-                      : 'text-[2.125rem]'
+                    : 'text-[2.125rem]'
             "
             >{{ mark.top }}</b
         >{{ ' ' }}
-        <span
-            class="mt-1 block font-semibold"
-            :class="big ? 'text-xl' : 'text-base'"
-            >{{ mark.under }}</span
-        >
+        <span class="mt-1 block text-base font-semibold">{{ mark.under }}</span>
     </p>
 </template>

@@ -14,7 +14,7 @@ import {
     ReceiptText,
     Search,
 } from '@lucide/vue';
-import DateMark from '@/components/DateMark.vue';
+import DateTile from '@/components/public/DateTile.vue';
 import Schedule from '@/components/public/Schedule.vue';
 import SunRays from '@/components/SunRays.vue';
 import { Button } from '@/components/ui/button';
@@ -201,11 +201,10 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                         >
                             {{ closes(next) }}
                         </p>
-                        <DateMark
+                        <DateTile
                             :start="next.start_date"
                             :end="next.end_date"
-                            big
-                            class="mt-3 text-seal"
+                            class="mt-3"
                         />
                         <h2
                             class="wide mt-4 text-lg font-semibold wrap-anywhere"

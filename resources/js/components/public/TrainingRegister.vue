@@ -3,7 +3,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import { Link } from '@inertiajs/vue3';
 import { Check, Laptop, MapPin, Shuffle } from '@lucide/vue';
 import SunRays from '@/components/SunRays.vue';
-import DateMark from '@/components/DateMark.vue';
+import DateTile from '@/components/public/DateTile.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -84,21 +84,20 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
             <li
                 v-for="entry in entries"
                 :key="entry.id"
-                class="grid grid-cols-1 items-center gap-x-8 gap-y-4 p-6 transition-colors sm:grid-cols-[150px_1fr]"
+                class="grid grid-cols-1 items-center gap-x-8 gap-y-4 p-6 transition-colors sm:grid-cols-[120px_1fr]"
                 :class="
                     bare
-                        ? 'hover:bg-muted/50 xl:grid-cols-[150px_1fr_176px]'
-                        : 'lg:grid-cols-[150px_1fr_220px_170px]'
+                        ? 'hover:bg-muted/50 xl:grid-cols-[120px_1fr_176px]'
+                        : 'lg:grid-cols-[120px_1fr_220px_170px]'
                 "
                 @mouseenter="$emit('point', entry)"
                 @mouseleave="$emit('point', null)"
                 @focusin="$emit('point', entry)"
                 @focusout="$emit('point', null)"
             >
-                <DateMark
+                <DateTile
                     :start="entry.start_date"
                     :end="entry.end_date"
-                    class="text-primary"
                     :class="bare ? 'self-start xl:row-span-2' : ''"
                 />
                 <div
@@ -216,10 +215,9 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         <SunRays
                             class="absolute -top-16 -right-20 w-72 text-white/10"
                         />
-                        <DateMark
+                        <DateTile
                             :start="chosen.start_date"
                             :end="chosen.end_date"
-                            big
                         />
                         <SheetTitle
                             class="wide mt-4 text-xl font-semibold text-white"
