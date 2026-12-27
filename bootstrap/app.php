@@ -14,6 +14,8 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -80,4 +82,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Errors in the site's own look. The exception's message is never passed on: it can name a model or a table.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            $status = $response->getStatusCode();
+
+            if (! in_array($status, [403, 404, 500], true)
+                || ($status === 500 && config('app.debug'))
+                || $request->is('api/*') || $request->expectsJson() || ! $request->acceptsHtml()) {
+                return $response;
+            }
+
+            try {
+                return Inertia::render('Error', ['status' => $status])->toResponse($request)->setStatusCode($status);
+            } catch (Throwable) {
+                // Whatever broke the page, such as the database, can break this one too.
+                return $response;
+            }
+        });
     })->create();

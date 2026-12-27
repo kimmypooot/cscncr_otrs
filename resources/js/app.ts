@@ -22,7 +22,9 @@ void createInertiaApp({
             case name.startsWith('auth/'):
                 return AuthLayout;
             // The attendance scanner fills the phone's screen, and codes are printed or shared on screen.
-            case name.startsWith('scan/') ||
+            // An error may come before there is a session to draw a menu from.
+            case name === 'Error' ||
+                name.startsWith('scan/') ||
                 name === 'evaluations/Codes' ||
                 name === 'participants/CheckInCode':
                 return null;
