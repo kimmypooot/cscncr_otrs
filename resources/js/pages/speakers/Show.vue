@@ -6,6 +6,7 @@ import { rating, type RatingSummary as Summary } from '@/lib/ratings';
 import { dashboard } from '@/routes';
 import { index as evaluationsIndex } from '@/routes/evaluations';
 import { index } from '@/routes/speakers';
+import { formatCount } from '@/lib/utils';
 
 defineProps<{
     speaker: { name: string; title: string | null; active: boolean };
@@ -41,7 +42,7 @@ defineOptions({
                 <b class="text-3xl font-bold tabular-nums">{{
                     rating(overall.average)
                 }}</b>
-                out of 5, from {{ overall.count }}
+                out of 5, from {{ formatCount(overall.count) }}
                 {{ overall.count === 1 ? 'answer' : 'answers' }} in
                 {{ trainings.length }}
                 {{ trainings.length === 1 ? 'training' : 'trainings' }}
@@ -71,7 +72,7 @@ defineOptions({
                             rating(training.average)
                         }}</b
                         ><span class="block text-sm text-muted-foreground"
-                            >{{ training.count }}
+                            >{{ formatCount(training.count) }}
                             {{
                                 training.count === 1 ? 'answer' : 'answers'
                             }}</span

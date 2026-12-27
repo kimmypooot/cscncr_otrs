@@ -70,10 +70,7 @@ const STAFF = [
                             : 'The administrative portal for managing CSC NCR trainings, participant registrations, payments, and certificate issuance across field offices.'
                     }}
                 </p>
-            </div>
-
-            <div>
-                <ul class="space-y-3.5 font-semibold">
+                <ul class="mt-9 space-y-3.5 font-semibold">
                     <li
                         v-for="item in participant ? PARTICIPANT : STAFF"
                         :key="item.text"
@@ -90,11 +87,12 @@ const STAFF = [
                         >{{ item.text }}
                     </li>
                 </ul>
-                <p class="mt-9 text-sm text-white/85">
-                    &copy; {{ new Date().getFullYear() }} Civil Service
-                    Commission &mdash; NCR. All rights reserved.
-                </p>
             </div>
+
+            <p class="text-sm text-white/85">
+                &copy; {{ new Date().getFullYear() }} Civil Service Commission
+                &mdash; NCR. All rights reserved.
+            </p>
         </aside>
 
         <main class="flex min-w-0 flex-col px-6 py-8 sm:px-12">

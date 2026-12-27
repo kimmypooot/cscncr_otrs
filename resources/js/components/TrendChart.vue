@@ -67,7 +67,7 @@ const peak = computed(() =>
             <tbody>
                 <tr v-for="point in points" :key="point.label">
                     <th scope="row">{{ point.label }}</th>
-                    <td>{{ point.count }}</td>
+                    <td>{{ point.count.toLocaleString() }}</td>
                 </tr>
             </tbody>
         </table>

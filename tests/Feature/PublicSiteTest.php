@@ -190,6 +190,10 @@ class PublicSiteTest extends TestCase
         $this->makeTraining(['fee' => '3,200']);
         $this->get('/')->assertInertia(fn ($page) => $page->where('register.0.fee_label', '₱3,200'));
 
+        // The old OTRS also stored it without the comma.
+        Training::query()->update(['fee' => '3200']);
+        $this->get('/')->assertInertia(fn ($page) => $page->where('register.0.fee_label', '₱3,200'));
+
         Training::query()->delete();
 
         $this->makeTraining(['fee' => '']);

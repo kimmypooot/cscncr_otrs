@@ -60,6 +60,7 @@ import {
 } from '@/routes/participants';
 import { index as scannersIndex } from '@/routes/scanners';
 import type { PersonPayment, StaffEmail, TrainingHeading } from '@/types/otrs';
+import { formatCount } from '@/lib/utils';
 
 interface Mark {
     status: string | null;
@@ -518,7 +519,7 @@ const exportUrl = computed(
                         ><span
                             v-if="training.slots !== null"
                             class="ml-2 text-sm text-muted-foreground"
-                            >{{ training.slots }} slots left</span
+                            >{{ formatCount(training.slots) }} slots left</span
                         >
                     </p>
                     <div
@@ -632,12 +633,18 @@ const exportUrl = computed(
                             office.label
                         }}</TableCell>
                         <TableCell class="font-semibold">{{
-                            office.holding
+                            formatCount(office.holding)
                         }}</TableCell>
                         <template v-if="heading.fee !== 'Free'">
-                            <TableCell>{{ office.paid }}</TableCell>
-                            <TableCell>{{ office.promissory }}</TableCell>
-                            <TableCell>{{ office.checking }}</TableCell>
+                            <TableCell>{{
+                                formatCount(office.paid)
+                            }}</TableCell>
+                            <TableCell>{{
+                                formatCount(office.promissory)
+                            }}</TableCell>
+                            <TableCell>{{
+                                formatCount(office.checking)
+                            }}</TableCell>
                             <TableCell
                                 :class="
                                     office.pending

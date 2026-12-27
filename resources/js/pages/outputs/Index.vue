@@ -31,6 +31,7 @@ import { OUTPUT_BADGES, type OutputDay } from '@/lib/outputs';
 import { dashboard } from '@/routes';
 import { collect, decide, index } from '@/routes/outputs';
 import type { TrainingHeading } from '@/types/otrs';
+import { formatCount } from '@/lib/utils';
 
 type StaffDay = OutputDay & { url: string | null };
 interface Person {
@@ -152,7 +153,7 @@ defineOptions({
                     <Link
                         :href="index(heading.id)"
                         :aria-current="toReview ? undefined : 'page'"
-                        >All {{ counts.all }}</Link
+                        >All {{ formatCount(counts.all) }}</Link
                     >
                 </Button>
                 <Button
@@ -163,7 +164,7 @@ defineOptions({
                     <Link
                         :href="index(heading.id, { query: { review: 1 } })"
                         :aria-current="toReview ? 'page' : undefined"
-                        >To review {{ counts.review }}</Link
+                        >To review {{ formatCount(counts.review) }}</Link
                     >
                 </Button>
                 <span class="ml-auto text-muted-foreground">{{

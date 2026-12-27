@@ -31,6 +31,7 @@ import {
 import { rating } from '@/lib/ratings';
 import { dashboard } from '@/routes';
 import { show, store, update } from '@/routes/speakers';
+import { formatCount } from '@/lib/utils';
 
 interface Speaker {
     id: number;
@@ -156,7 +157,7 @@ defineOptions({
                         }}</TableCell>
                         <TableCell
                             class="text-right tabular-nums max-sm:hidden"
-                            >{{ speaker.count }}</TableCell
+                            >{{ formatCount(speaker.count) }}</TableCell
                         >
                         <TableCell class="text-right">
                             <Button

@@ -21,6 +21,7 @@ import { create as registrationCreate } from '@/routes/registration';
 import { create as groupCreate } from '@/routes/my-trainings/group';
 import { show } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
+import { formatCount } from '@/lib/utils';
 
 /**
  * The trainings, soonest first, with the same "Training Details" window before
@@ -56,7 +57,7 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
     ['Registration Deadline', entry.deadline_label],
     ['Target Participants', entry.target],
     ['Curriculum', entry.level],
-    ['Available Slots', entry.slots],
+    ['Available Slots', entry.slots && formatCount(entry.slots)],
 ];
 </script>
 
@@ -163,7 +164,7 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                                 ? 'font-semibold text-late'
                                 : 'text-muted-foreground'
                         "
-                        >{{ entry.slots }}
+                        >{{ formatCount(entry.slots ?? 0) }}
                         {{ entry.slots === 1 ? 'slot' : 'slots' }} left</span
                     >
                 </p>

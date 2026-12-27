@@ -54,6 +54,7 @@ import {
     unpublish as programmeUnpublish,
 } from '@/routes/programmes';
 import { index as participantsIndex } from '@/routes/participants';
+import { formatCount } from '@/lib/utils';
 
 interface ProgrammeRow {
     id: number;
@@ -540,7 +541,7 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                                     v-if="row.slots !== null"
                                     class="text-sm text-muted-foreground"
                                 >
-                                    {{ row.slots }}
+                                    {{ formatCount(row.slots) }}
                                     {{ row.slots === 1 ? 'slot' : 'slots' }}
                                     left
                                 </p>
@@ -690,7 +691,8 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                         This puts the training on the public website at
                         cscncrotrs.com immediately, where anyone can see it and
                         register. Registration will accept up to
-                        {{ publishing?.slots }} participants and
+                        {{ formatCount(publishing?.slots ?? 0) }} participants
+                        and
                         <template v-if="publishing?.late_registration">
                             stay open until the training starts, because
                             registration after the deadline is allowed.

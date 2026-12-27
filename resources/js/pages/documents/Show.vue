@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Archive, Ban, Download, Paperclip, Pencil } from '@lucide/vue';
+import { formatCount } from '@/lib/utils';
 
 interface AuditEntry {
     id: number;
@@ -484,7 +485,11 @@ const details = [
                     <CardHeader>
                         <CardDescription>Public verifications</CardDescription>
                         <CardTitle class="text-3xl tabular-nums">
-                            {{ verificationStats.total_verifications }}
+                            {{
+                                formatCount(
+                                    verificationStats.total_verifications,
+                                )
+                            }}
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="text-sm text-muted-foreground">

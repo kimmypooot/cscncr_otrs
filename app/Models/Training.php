@@ -409,6 +409,9 @@ class Training extends Model
             return 'Free';
         }
 
-        return '₱' . $fee;
+        // The old OTRS stored both "3200" and "3,200".
+        $digits = str_replace(',', '', $fee);
+
+        return '₱' . (ctype_digit($digits) ? number_format((int) $digits) : $fee);
     }
 }

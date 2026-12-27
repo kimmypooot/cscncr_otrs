@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
     ArrowUpRight,
@@ -12,7 +12,6 @@ import {
     KeyRound,
     QrCode,
     ReceiptText,
-    Search,
 } from '@lucide/vue';
 import DateTile from '@/components/DateTile.vue';
 import Schedule from '@/components/public/Schedule.vue';
@@ -36,23 +35,15 @@ import { lines, paragraphs } from '@/lib/text';
 import type { LandingContent } from '@/types/landing';
 import { show } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
+import { formatCount } from '@/lib/utils';
 
 const props = defineProps<{
     register: RegisterEntry[];
     content: LandingContent;
 }>();
 
-const search = ref('');
 const chosen = ref<RegisterEntry | null>(null);
-const schedule = useTemplateRef('schedule');
 const next = computed(() => featured(props.register));
-
-const jump = () =>
-    schedule.value?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'auto'
-            : 'smooth',
-    });
 
 const closes = (entry: RegisterEntry) => {
     const days = entry.days_until_deadline;
@@ -100,35 +91,17 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
             <div>
                 <h1 class="text-balance">
                     <span
-                        class="mb-3 block text-lg font-medium tracking-wide text-white/85 sm:text-xl"
+                        class="mb-3 block text-xl font-medium tracking-wide text-white/85 sm:text-2xl"
                         >{{ content.hero.welcome }}</span
                     >
                     <span
-                        class="block text-[1.5rem] leading-[1.15] font-bold tracking-[0.01em] uppercase sm:text-[2.25rem] lg:text-[2.5rem]"
+                        class="block text-[1.75rem] leading-[1.15] font-bold tracking-[0.01em] uppercase sm:text-[2.5rem] lg:text-[2.875rem]"
                         >{{ content.hero.title }}</span
                     >
                 </h1>
-                <p class="mt-5 max-w-[46ch] text-base text-white/90">
+                <p class="mt-5 max-w-[46ch] text-lg text-white/90 sm:text-xl">
                     {{ content.hero.text }}
                 </p>
-                <form
-                    class="mt-8 flex max-w-lg items-center gap-2 rounded-xl bg-white p-2 text-[#14173a] focus-within:ring-4 focus-within:ring-sun"
-                    @submit.prevent="jump"
-                >
-                    <Search
-                        class="ml-2 size-5 shrink-0 text-[#555b80]"
-                        aria-hidden="true"
-                    />
-                    <input
-                        v-model="search"
-                        class="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-[#555b80]"
-                        placeholder="Search a training"
-                        aria-label="Search a training"
-                    />
-                    <Button class="bg-seal text-white hover:bg-[#3a45b5]"
-                        >Search</Button
-                    >
-                </form>
                 <p
                     v-if="!$page.props.auth.participant"
                     class="mt-5 text-white/90"
@@ -201,9 +174,15 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                     <div
                         class="flex flex-col items-center justify-center gap-2 border-l-2 border-dashed border-[#c3cae3] p-4 text-center"
                     >
-                        <b class="narrow text-6xl font-bold text-seal">{{
-                            next.slots
-                        }}</b>
+                        <b
+                            class="narrow font-bold text-seal"
+                            :class="
+                                (next.slots ?? 0) < 1000
+                                    ? 'text-6xl'
+                                    : 'text-3xl sm:text-5xl'
+                            "
+                            >{{ formatCount(next.slots ?? 0) }}</b
+                        >
                         <span class="text-sm leading-tight">{{
                             next.slots === 1 ? 'slot left' : 'slots left'
                         }}</span>
@@ -214,16 +193,8 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
     </section>
 
     <!-- The legacy site's links end in #trainings. -->
-    <div
-        id="trainings"
-        ref="schedule"
-        class="relative page-width -mt-16 scroll-mt-4"
-    >
-        <Schedule
-            v-model:search="search"
-            v-model:chosen="chosen"
-            :entries="register"
-        />
+    <div id="trainings" class="relative page-width -mt-16 scroll-mt-4">
+        <Schedule v-model:chosen="chosen" :entries="register" />
     </div>
 
     <section id="user-guide" class="page-width py-20">

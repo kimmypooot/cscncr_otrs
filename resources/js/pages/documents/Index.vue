@@ -38,6 +38,7 @@ import {
     ShieldCheck,
     ShieldX,
 } from '@lucide/vue';
+import { formatCount } from '@/lib/utils';
 
 interface DocumentRow {
     id: number;
@@ -348,8 +349,8 @@ const exportCsv = () =>
                 </TableBody>
             </Table>
             <template #footer
-                >Showing {{ filtered.length }} of
-                {{ documents.length }} documents</template
+                >Showing {{ formatCount(filtered.length) }} of
+                {{ formatCount(documents.length) }} documents</template
             >
         </ListCard>
     </div>

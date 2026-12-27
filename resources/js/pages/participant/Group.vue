@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { offered } from '@/routes/my-trainings';
 import { destroy, store } from '@/routes/my-trainings/group';
+import { formatCount } from '@/lib/utils';
 
 interface Person {
     id: number;
@@ -248,7 +249,7 @@ function release() {
             </h2>
             <p class="mt-1 text-white/90">{{ training.dates }}</p>
             <p v-if="free" class="mt-1 text-white/90">
-                {{ free }} {{ free === 1 ? 'slot' : 'slots' }} left
+                {{ formatCount(free) }} {{ free === 1 ? 'slot' : 'slots' }} left
             </p>
             <h3 class="mt-5 font-semibold">How it works</h3>
             <ol class="mt-2 list-decimal space-y-2 pl-5 text-white/90">

@@ -12,6 +12,7 @@ import { create as groupCreate } from '@/routes/my-trainings/group';
 import { create as registrationCreate } from '@/routes/registration';
 import { index as trainingsIndex } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
+import { formatCount } from '@/lib/utils';
 
 const props = defineProps<{
     event: RegisterEntry;
@@ -32,7 +33,7 @@ const facts = computed(() =>
         ['Mode', props.event.mode],
         ['Fee', props.event.fee_label],
         ['Registration deadline', props.event.deadline_label],
-        ['Slots left', open.value ? props.event.slots : null],
+        ['Slots left', open.value && formatCount(props.event.slots ?? 0)],
     ].filter(([, value]) => value),
 );
 

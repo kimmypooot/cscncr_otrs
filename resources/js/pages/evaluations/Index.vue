@@ -15,6 +15,7 @@ import { dashboard } from '@/routes';
 import { assign, codes } from '@/routes/evaluations';
 import { index as speakersIndex, show as speakerShow } from '@/routes/speakers';
 import type { TrainingHeading } from '@/types/otrs';
+import { formatCount } from '@/lib/utils';
 
 const props = defineProps<{
     heading: TrainingHeading;
@@ -248,7 +249,7 @@ defineOptions({
                         }}</b>
                         out of 5<span
                             class="block text-sm text-muted-foreground"
-                            >{{ speaker.count }}
+                            >{{ formatCount(speaker.count) }}
                             {{
                                 speaker.count === 1 ? 'answer' : 'answers'
                             }}</span

@@ -8,6 +8,7 @@ import {
     index as participantsIndex,
     store as participantStore,
 } from '@/routes/participants';
+import { formatCount } from '@/lib/utils';
 
 defineProps<{
     training: {
@@ -32,7 +33,7 @@ defineOptions({
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
             title="Add a participant"
-            :text="`${training.name}, ${training.dateRange}. ${training.slots ?? 0} slots left. Salary grade, position level and employment status may be left blank. The participant is emailed how to see the registration, so check the email address.`"
+            :text="`${training.name}, ${training.dateRange}. ${formatCount(training.slots ?? 0)} slots left. Salary grade, position level and employment status may be left blank. The participant is emailed how to see the registration, so check the email address.`"
             :back="{
                 title: 'Participants of this training',
                 href: participantsIndex(training.id).url,

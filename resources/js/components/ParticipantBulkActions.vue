@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { reschedule, trainingStatus, transfer } from '@/routes/participants';
+import { formatCount } from '@/lib/utils';
 
 type Action = 'status' | 'transfer' | 'reschedule';
 
@@ -211,7 +212,7 @@ function submit() {
                                 t.slots === null
                                     ? 'no limit'
                                     : t.slots > 0
-                                      ? t.slots + ' slots'
+                                      ? formatCount(t.slots) + ' slots'
                                       : 'Full'
                             }})
                         </option>

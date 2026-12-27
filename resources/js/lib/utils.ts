@@ -10,3 +10,6 @@ export function cn(...inputs: ClassValue[]) {
 export function toUrl(href: NonNullable<InertiaLinkProps['href']>) {
     return typeof href === 'string' ? href : href?.url;
 }
+
+/** 3000 as "3,000". */
+export const formatCount = (value: number) => value.toLocaleString('en-US');

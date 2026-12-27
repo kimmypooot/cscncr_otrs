@@ -24,6 +24,7 @@ import {
 import { dashboard } from '@/routes';
 import { edit as programmeEdit } from '@/routes/programmes';
 import { destroy } from '@/routes/waitlist';
+import { formatCount } from '@/lib/utils';
 
 interface Person {
     id: number;
@@ -96,7 +97,8 @@ defineOptions({
                     >
                 </h2>
                 <p class="text-muted-foreground">
-                    {{ training.dates }}. Free slots: {{ training.slots ?? 0 }}.
+                    {{ training.dates }}. Free slots:
+                    {{ formatCount(training.slots ?? 0) }}.
                     <template v-if="training.closed"
                         >Registration is closed, so no more slots are
                         offered.</template
