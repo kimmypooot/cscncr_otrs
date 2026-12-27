@@ -31,7 +31,7 @@
             display: grid;
             place-items: center;
             padding: 1.5rem;
-            background: radial-gradient(90% 120% at 85% 10%, #1a22c9 0%, #010483 48%, #01034f 100%);
+            background: radial-gradient(90% 120% at 85% 10%, #3a45b5 0%, #2a338f 48%, #1a2060 100%);
             color: #fff;
             font-family: Poppins, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;

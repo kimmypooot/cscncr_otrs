@@ -9,7 +9,7 @@ useIntervalFn(() => (time.value = manilaTime(new Date())), 10_000);
 </script>
 
 <template>
-    <div class="bg-deep text-[13px] text-white">
+    <div class="border-b-3 border-csc-red bg-deep text-[13px] text-white">
         <div
             class="page-width flex flex-wrap items-center justify-between gap-x-6 py-2"
         >

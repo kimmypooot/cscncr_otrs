@@ -73,7 +73,7 @@ const selectClass =
 <template>
     <section
         v-if="entries.length"
-        class="overflow-clip rounded-2xl border bg-card shadow-[0_30px_60px_-30px_#01034f80]"
+        class="overflow-clip rounded-2xl border bg-card shadow-[0_30px_60px_-30px_#1a206080]"
     >
         <div
             class="flex flex-wrap items-center gap-3 border-b px-5 py-5 sm:px-6"

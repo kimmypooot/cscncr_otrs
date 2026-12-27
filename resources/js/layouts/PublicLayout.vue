@@ -173,7 +173,7 @@ const footHead = 'mb-2 font-semibold text-white';
             <slot />
         </main>
 
-        <footer class="bg-deep py-12 text-white/85">
+        <footer class="border-t-3 border-csc-red bg-deep py-12 text-white/85">
             <div class="page-width">
                 <div
                     class="grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"

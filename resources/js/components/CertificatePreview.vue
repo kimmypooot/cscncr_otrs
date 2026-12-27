@@ -20,7 +20,7 @@ defineProps<{
         aria-hidden="true"
     >
         <div class="absolute inset-y-0 left-0 w-[7%] bg-seal" />
-        <div class="absolute inset-y-0 left-[7%] w-[1.6%] bg-sun" />
+        <div class="absolute inset-y-0 left-[7%] w-[1.6%] bg-csc-red" />
         <SunRays class="absolute -top-[34%] -right-[22%] w-[62%] text-seal/6" />
         <div
             class="absolute inset-y-[9%] right-[7%] left-[15%] flex flex-col text-[3cqw] leading-snug"

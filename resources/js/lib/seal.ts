@@ -8,11 +8,11 @@ export const sealUrl = `${assets}/csc-seal.png`;
 /** The CSC NCR office, behind the login panels and the top of the home page. */
 const buildingUrl = `${assets}/csc-ncr-building.jpg`;
 
-/** The old system's login panel: the building under a blue-to-red tint. */
+/** The old system's login panel: the building under a tint from the CSC blue to the CSC red. */
 export const loginBackground = {
     backgroundImage: [
-        'radial-gradient(circle at 15% 100%, rgb(233 51 63 / 0.35), transparent 55%)',
-        'linear-gradient(160deg, rgb(11 28 69 / 0.92) 0%, rgb(20 44 102 / 0.88) 45%, rgb(233 51 63 / 0.55) 100%)',
+        'radial-gradient(circle at 15% 100%, rgb(236 28 45 / 0.35), transparent 55%)',
+        'linear-gradient(160deg, rgb(26 32 96 / 0.92) 0%, rgb(42 51 143 / 0.88) 45%, rgb(236 28 45 / 0.55) 100%)',
         `url("${buildingUrl}")`,
     ].join(', '),
 };
@@ -20,7 +20,7 @@ export const loginBackground = {
 /** The same for the home page, with a darker red: on a phone, small white text reaches that corner. */
 export const heroBackground = {
     backgroundImage: [
-        'linear-gradient(160deg, rgb(11 28 69 / 0.92) 0%, rgb(20 44 102 / 0.85) 50%, rgb(150 30 60 / 0.8) 100%)',
+        'linear-gradient(160deg, rgb(26 32 96 / 0.92) 0%, rgb(42 51 143 / 0.85) 50%, rgb(160 19 31 / 0.8) 100%)',
         `url("${buildingUrl}")`,
     ].join(', '),
 };

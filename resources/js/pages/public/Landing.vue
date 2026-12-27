@@ -171,7 +171,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                         placeholder="Search a training"
                         aria-label="Search a training"
                     />
-                    <Button class="bg-seal text-white hover:bg-[#1218b8]"
+                    <Button class="bg-seal text-white hover:bg-[#3a45b5]"
                         >Search</Button
                     >
                 </form>
