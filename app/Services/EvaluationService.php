@@ -26,10 +26,10 @@ class EvaluationService
 {
     /** The Commission's evaluation form. The keys are columns of speaker_ratings. */
     public const STATEMENTS = [
-        'knowledge'   => 'My knowledge about the topic has improved because of the expertise of the speaker',
-        'interaction' => 'The speaker encouraged my interaction and participation',
-        'engagement'  => 'The style of the speaker kept me engaged throughout the session',
-        'pace'        => 'The speaker discussed the topics based on my learning pace',
+        'knowledge'   => 'My knowledge about the topic has improved because of the expertise of the Subject Matter Expert',
+        'interaction' => 'The Subject Matter Expert encouraged my interaction and participation',
+        'engagement'  => 'The style of the Subject Matter Expert kept me engaged throughout the session',
+        'pace'        => 'The Subject Matter Expert discussed the topics based on my learning pace',
     ];
 
     /** The keys are columns of evaluations. */

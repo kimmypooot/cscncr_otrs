@@ -57,6 +57,7 @@ const props = defineProps<{
     settings: CourierSettings;
     /** Whether participants can ask now. */
     taking: boolean;
+    enabled: boolean;
     receipts: {
         data: Receipt[];
         current_page: number;
@@ -146,7 +147,11 @@ defineOptions({
             >
         </PageHeader>
 
-        <Notice v-if="!taking" tone="warning">
+        <Notice v-if="!enabled" tone="warning">
+            Courier delivery is turned off in Site settings, so participants
+            cannot ask. Requests already made can still be finished.
+        </Notice>
+        <Notice v-else-if="!taking" tone="warning">
             Participants cannot ask yet. Select Courier fee settings and enter
             the GCash number, account name and courier fee.
         </Notice>

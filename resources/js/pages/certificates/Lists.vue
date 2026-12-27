@@ -116,11 +116,11 @@ watch(
 </script>
 
 <template>
-    <Head title="Certificates from a list" />
+    <Head title="Certificates for non-registrants" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Certificates from a list"
+            title="Certificates for non-registrants"
             text="For people who are not registered in OTRS. Copy their names from Excel and paste them here. For a training in OTRS, open its Certificates page instead."
         />
 

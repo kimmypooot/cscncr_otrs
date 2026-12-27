@@ -30,11 +30,11 @@ defineOptions({
         <PageHeader
             :title="speaker.name"
             :text="speaker.title ?? undefined"
-            :back="{ title: 'Speakers', href: index().url }"
+            :back="{ title: 'Subject Matter Experts', href: index().url }"
         />
 
         <p v-if="!overall.count" class="rounded-2xl border bg-card p-6">
-            Nobody has evaluated this speaker yet.
+            Nobody has evaluated this Subject Matter Expert yet.
         </p>
         <template v-else>
             <p>

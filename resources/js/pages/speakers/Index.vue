@@ -82,27 +82,27 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Speakers" />
+    <Head title="Subject Matter Experts" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Speakers"
+            title="Subject Matter Experts"
             text="Everyone who speaks at trainings, and how participants rated them. Choose who speaks at a training on its Evaluations tab."
         >
             <Button @click="edit()"
-                ><Plus aria-hidden="true" />Add speaker</Button
+                ><Plus aria-hidden="true" />Add Subject Matter Expert</Button
             >
         </PageHeader>
 
         <ListCard
             v-model:search="search"
             placeholder="Name, position, or organization"
-            label="Search speakers"
+            label="Search Subject Matter Experts"
         >
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Speaker</TableHead>
+                        <TableHead>Subject Matter Expert</TableHead>
                         <TableHead class="text-right">Rating</TableHead>
                         <TableHead class="text-right max-sm:hidden"
                             >Answers</TableHead
@@ -118,8 +118,8 @@ defineOptions({
                             :kind="speakers.length ? 'search' : 'nothing'"
                             :title="
                                 speakers.length
-                                    ? 'No speaker matches that search'
-                                    : 'No speakers yet'
+                                    ? 'No Subject Matter Expert matches that search'
+                                    : 'No Subject Matter Experts yet'
                             "
                             ><Button
                                 v-if="speakers.length"
@@ -127,7 +127,7 @@ defineOptions({
                                 @click="search = ''"
                                 >Clear search</Button
                             ><Button v-else @click="edit()"
-                                ><Plus aria-hidden="true" />Add speaker</Button
+                                ><Plus aria-hidden="true" />Add Subject Matter Expert</Button
                             ></EmptyState
                         ></TableEmpty
                     >
@@ -175,7 +175,7 @@ defineOptions({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{{
-                        editing === null ? 'Add speaker' : 'Edit speaker'
+                        editing === null ? 'Add Subject Matter Expert' : 'Edit Subject Matter Expert'
                     }}</DialogTitle>
                     <DialogDescription
                         >The name and position appear on the evaluation
@@ -226,7 +226,7 @@ defineOptions({
                             >Active
                             <span
                                 class="block font-normal text-muted-foreground"
-                                >Untick to stop offering this speaker for new
+                                >Untick to stop offering this Subject Matter Expert for new
                                 trainings. Past ratings are kept.</span
                             ></Label
                         >

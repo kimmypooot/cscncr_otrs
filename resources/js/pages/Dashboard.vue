@@ -2,7 +2,7 @@
 import CountUp from '@/components/CountUp.vue';
 import { CalendarDays } from '@lucide/vue';
 import EmptyState from '@/components/EmptyState.vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     Award,
@@ -57,6 +57,7 @@ import { index as certificatesIndex } from '@/routes/certificates';
 import { index as documentsIndex } from '@/routes/documents';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
 import {
+    checkInCode,
     create as participantCreate,
     index as participantsIndex,
     manage as manageParticipants,
@@ -108,6 +109,7 @@ const props = defineProps<{
         end: string | null;
     }[];
     choices: { id: number; label: string }[];
+    onlineToday: { id: number; name: string }[];
     reminders: {
         id: number;
         name: string;
@@ -157,6 +159,8 @@ const dialog = (name: 'participant' | 'certificates' | 'attendance') =>
 const askParticipant = dialog('participant');
 const askCertificates = dialog('certificates');
 const askAttendance = dialog('attendance');
+const attendanceMode = ref<'online' | 'inPerson' | null>(null);
+watch(askAttendance, (open) => open || (attendanceMode.value = null));
 
 const icon = 'size-5 shrink-0 text-primary';
 const shortcut =
@@ -977,24 +981,85 @@ defineOptions({
                 <DialogHeader>
                     <DialogTitle>Record attendance</DialogTitle>
                     <DialogDescription
-                        >There is nothing to open here first. Attendance starts
-                        from the participant's QR code.</DialogDescription
+                        >Is the training online or face to
+                        face?</DialogDescription
                     >
                 </DialogHeader>
-                <ol class="list-decimal space-y-2 pl-5">
-                    <li>Log in to this site on your phone.</li>
-                    <li>Open the phone's camera.</li>
-                    <li>
-                        Point it at the participant's QR code. They will find it
-                        under My Account.
-                    </li>
-                    <li>Open the link, then mark the day they attended.</li>
-                </ol>
-                <p>
-                    Many people, or a venue without internet? Open the
-                    training's Participants page and press
-                    <b>Set up scanner</b>.
-                </p>
+                <div
+                    role="group"
+                    aria-label="How the training is held"
+                    class="grid grid-cols-2 gap-3"
+                >
+                    <Button
+                        :variant="
+                            attendanceMode === 'online' ? 'default' : 'outline'
+                        "
+                        :aria-pressed="attendanceMode === 'online'"
+                        @click="attendanceMode = 'online'"
+                        >Online</Button
+                    >
+                    <Button
+                        :variant="
+                            attendanceMode === 'inPerson'
+                                ? 'default'
+                                : 'outline'
+                        "
+                        :aria-pressed="attendanceMode === 'inPerson'"
+                        @click="attendanceMode = 'inPerson'"
+                        >Face to Face</Button
+                    >
+                </div>
+                <template v-if="attendanceMode === 'online'">
+                    <p>
+                        {{
+                            hrd
+                                ? 'Show the check-in QR in the session. Participants scan it to check themselves in.'
+                                : 'Participants check themselves in from the QR shown in the session. To mark somebody by hand, open the attendance list.'
+                        }}
+                    </p>
+                    <p v-if="!onlineToday.length" class="text-muted-foreground">
+                        No online training is held today.
+                    </p>
+                    <ul v-else class="divide-y">
+                        <li
+                            v-for="training in onlineToday"
+                            :key="training.id"
+                            class="flex items-center justify-between gap-3 py-2"
+                        >
+                            <span class="font-medium">{{ training.name }}</span>
+                            <Button size="sm" class="shrink-0" as-child>
+                                <Link
+                                    :href="
+                                        hrd
+                                            ? checkInCode(training.id)
+                                            : participantsIndex(training.id, {
+                                                  query: { tab: 'attendance' },
+                                              })
+                                    "
+                                    >{{
+                                        hrd ? 'Show QR' : 'Open attendance'
+                                    }}</Link
+                                >
+                            </Button>
+                        </li>
+                    </ul>
+                </template>
+                <template v-else-if="attendanceMode === 'inPerson'">
+                    <ol class="list-decimal space-y-2 pl-5">
+                        <li>Log in to this site on your phone.</li>
+                        <li>Open the phone's camera.</li>
+                        <li>
+                            Point it at the participant's QR code. They will find
+                            it under My Account.
+                        </li>
+                        <li>Open the link, then mark the day they attended.</li>
+                    </ol>
+                    <p>
+                        Many people, or a venue without internet? Open the
+                        training's Participants page and press
+                        <b>Set up scanner</b>.
+                    </p>
+                </template>
             </DialogContent>
         </Dialog>
     </div>

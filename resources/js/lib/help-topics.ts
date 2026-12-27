@@ -127,7 +127,7 @@ export const topics: Topic[] = [
                     'Pay the fee, then upload the receipt in My Trainings (PDF, JPG or PNG, up to 3 MB).',
                     'For an online training, select Join online in My Trainings. The button appears once HRD adds the link, for people who are paid, free or on a promissory note.',
                     'Show the QR code from the account at a face to face training. At an online one, scan the code the host shows, log in and select Check in.',
-                    'Upload outputs and evaluate the speakers, if the training asks for them.',
+                    'Upload outputs and evaluate the Subject Matter Experts, if the training asks for them.',
                     'Download the certificate from the account.',
                 ],
             },
@@ -360,7 +360,7 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Training outputs',
+        title: 'Participant outputs',
         group: 'Trainings',
         text: 'The work participants submit for each day of a training.',
         href: outputs().url,
@@ -369,7 +369,7 @@ export const topics: Topic[] = [
                 title: 'Turn collecting on',
                 hrdOnly: true,
                 steps: [
-                    'Open Training outputs and choose the training.',
+                    'Open Participant outputs and choose the training.',
                     'Select Collect outputs. Participants can now upload one file for each day.',
                     'Select Stop collecting to end it. Files already sent are kept.',
                 ],
@@ -388,18 +388,18 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Speaker evaluations',
+        title: 'SME Evaluations',
         group: 'Trainings',
-        text: 'Participants rate the speakers from 1 to 5 using a QR code for each day.',
+        text: 'Participants rate the Subject Matter Experts from 1 to 5 using a QR code for each day.',
         hrdOnly: true,
         href: evaluations().url,
         guides: [
             {
                 title: 'Prepare the evaluation',
                 steps: [
-                    'Open Speaker evaluations and choose the training.',
-                    'Add each speaker, the topic if any, and tick the days they speak.',
-                    'Select Save speakers.',
+                    'Open SME Evaluations and choose the training.',
+                    'Add each Subject Matter Expert, the topic if any, and tick the days they speak.',
+                    'Select Save Subject Matter Experts.',
                     'Select "Show or print the QR codes" and display the code on its day.',
                 ],
             },
@@ -418,22 +418,22 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Speakers',
+        title: 'Subject Matter Experts',
         group: 'Trainings',
-        text: 'The list of speakers and their ratings across trainings.',
+        text: 'The list of Subject Matter Experts and their ratings across trainings.',
         hrdOnly: true,
         href: speakers().url,
         guides: [
             {
-                title: 'Add or update a speaker',
+                title: 'Add or update a Subject Matter Expert',
                 steps: [
-                    'Select Add speaker, or Edit beside a name.',
+                    'Select Add Subject Matter Expert, or Edit beside a name.',
                     'Enter the name, position and office, then save.',
-                    'Untick Active to stop offering the speaker for new trainings. Past ratings are kept.',
+                    'Untick Active to stop offering the Subject Matter Expert for new trainings. Past ratings are kept.',
                 ],
             },
         ],
-        notes: ["Select a speaker's name to see the ratings per training."],
+        notes: ["Select a Subject Matter Expert's name to see the ratings per training."],
     },
     {
         title: 'Supervisory courses',
@@ -559,14 +559,14 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Certificates from a list',
+        title: 'Certificates for non-registrants',
         group: 'Certificates',
         text: 'For people who are not registered in OTRS.',
         hrdOnly: true,
         href: certificateLists().url,
         guides: [
             {
-                title: 'Issue from a list',
+                title: 'Issue to non-registrants',
                 steps: [
                     'Check payment and attendance yourself. OTRS has no record of these people.',
                     'Enter the training, dates, mode, venue, format and hours.',
@@ -604,7 +604,7 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Email log',
+        title: 'Sent emails',
         group: 'Emails',
         text: 'Every email OTRS sent, and whether it was accepted.',
         href: emailLog().url,
@@ -743,7 +743,7 @@ export const topics: Topic[] = [
     {
         title: 'Mailed receipts',
         group: 'Records and reports',
-        text: 'Official receipts to send by courier. The number beside the link is how many payments you have not checked.',
+        text: 'Official receipts to send by courier, when courier delivery is on in Site settings. The number beside the link is how many payments you have not checked.',
         hrdOnly: true,
         href: mailedReceipts().url,
         guides: [
@@ -847,12 +847,19 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Maintenance',
+        title: 'Site settings',
         group: 'System',
-        text: 'Close the public site while you work on it.',
+        text: 'Turn courier delivery on or off, and close the public site while you work on it.',
         hrdOnly: true,
         href: maintenance().url,
         guides: [
+            {
+                title: 'Turn courier delivery of receipts on or off',
+                steps: [
+                    'Under Courier delivery of official receipts, use the switch.',
+                    'When turning it on, enter the courier fee settings on the Mailed receipts page.',
+                ],
+            },
             {
                 title: 'Close and reopen the site',
                 steps: [

@@ -33,6 +33,9 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
     Route::put('site-maintenance', [SiteMaintenanceController::class, 'update'])
         ->middleware('throttle:20,1')
         ->name('site-maintenance.update');
+    Route::put('site-maintenance/courier', [SiteMaintenanceController::class, 'courier'])
+        ->middleware('throttle:20,1')
+        ->name('site-maintenance.courier');
 
     Route::get('hrd-calendar', [HrdCalendarController::class, 'index'])->name('hrd-calendar.index');
     Route::post('hrd-calendar', [HrdCalendarController::class, 'store'])->name('hrd-calendar.store');

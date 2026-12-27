@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
 import { Globe } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
@@ -18,11 +18,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { dashboard } from '@/routes';
-import { update } from '@/routes/site-maintenance';
+import { courier as courierRoute, update } from '@/routes/site-maintenance';
 
 const props = defineProps<{
+    courier: boolean;
     settings: {
         enabled: boolean;
         title: string;
@@ -48,6 +50,10 @@ function save(enabled: boolean) {
     });
 }
 
+function setCourier(enabled: boolean) {
+    router.put(courierRoute().url, { enabled }, { preserveScroll: true });
+}
+
 defineOptions({
     layout: {
         breadcrumbs: [{ title: 'Home', href: dashboard() }],
@@ -56,12 +62,12 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="System maintenance" />
+    <Head title="Site settings" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="System maintenance"
-            text="Close the public pages of both the old and the new OTRS while you work on them. Staff can still log in, and documents can still be verified."
+            title="Site settings"
+            text="Turn features on or off, and close the public pages of both the old and the new OTRS while you work on them. Staff can still log in, and documents can still be verified."
         />
 
         <section
@@ -100,6 +106,25 @@ defineOptions({
                 >{{ settings.enabled ? 'Reopen site' : 'Close site' }}</Button
             >
         </section>
+
+        <Card class="max-w-3xl">
+            <CardContent class="flex items-center justify-between gap-4">
+                <div>
+                    <Label for="courier" class="text-base font-semibold"
+                        >Courier delivery of official receipts</Label
+                    >
+                    <p class="text-sm text-muted-foreground">
+                        Paid participants can ask for their receipt to be sent
+                        by courier.
+                    </p>
+                </div>
+                <Switch
+                    id="courier"
+                    :model-value="courier"
+                    @update:model-value="setCourier"
+                />
+            </CardContent>
+        </Card>
 
         <Card class="max-w-3xl">
             <CardHeader

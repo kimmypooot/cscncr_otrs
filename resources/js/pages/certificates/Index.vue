@@ -214,7 +214,7 @@ defineOptions({
         <Notice v-if="unfinishedEvaluations.length">
             <details>
                 <summary class="cursor-pointer">
-                    People on this list who have not evaluated the speakers:
+                    People on this list who have not evaluated the Subject Matter Experts:
                     {{ unfinishedEvaluations.length }}. Certificates can still
                     be issued.
                 </summary>

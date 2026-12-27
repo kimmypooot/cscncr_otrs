@@ -174,6 +174,23 @@ class DashboardTest extends TestCase
         );
     }
 
+    public function test_home_lists_the_online_trainings_held_today(): void
+    {
+        $this->travelTo('2026-06-30 09:00:00');
+
+        foreach (['Online' => '2026-06-30', 'Hybrid' => '2026-06-30', 'Face to Face' => '2026-06-30', 'Ethics' => '2026-07-01'] as $name => $start) {
+            DB::table('trainings')->insert([
+                'name' => $name, 'start_date' => $start, 'end_date' => $start, 'fee' => '0',
+                'mode' => $name === 'Ethics' ? 'Online' : $name, 'status_trng' => 'Ongoing Registration', 'status' => 'Active',
+            ]);
+        }
+
+        $this->actingAs($this->fieldOffice('DOH'))->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('onlineToday', 2)
+            ->where('onlineToday.0.name', 'Hybrid')
+            ->where('onlineToday.1.name', 'Online'));
+    }
+
     public function test_home_opens_with_no_trainings_at_all(): void
     {
         $this->actingAs($this->hrdAdmin())->get(route('dashboard'))->assertInertia(

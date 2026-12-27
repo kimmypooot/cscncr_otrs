@@ -7,6 +7,7 @@ use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Models\WithdrawalRequest;
+use App\Services\AttendanceService;
 use App\Services\AuditLog;
 use App\Services\CertificateService;
 use App\Services\DatabaseBackupService;
@@ -81,6 +82,15 @@ class DashboardController extends Controller
                 ->orderBy('start_date')
                 ->get()
                 ->map(fn (Training $t): array => ['id' => $t->id, 'label' => $t->name . ', ' . $t->dateRange()]),
+            // Today's online sessions, for the "Record attendance" shortcut.
+            'onlineToday' => Training::query()
+                ->whereDate('start_date', '<=', $today->toDateString())
+                ->whereDate('end_date', '>=', $today->toDateString())
+                ->orderBy('name')
+                ->get()
+                ->filter(fn (Training $t): bool => AttendanceService::online($t) && AttendanceService::dayOn($t, $today) !== null)
+                ->values()
+                ->map(fn (Training $t): array => ['id' => $t->id, 'name' => $t->name]),
             'reminders'  => $this->reminders->due($user),
             'hrd'        => $isHrd ? $this->hrd($today, $backups) : null,
         ]);

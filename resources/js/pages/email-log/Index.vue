@@ -70,11 +70,11 @@ watch(search, () => {
 </script>
 
 <template>
-    <Head title="Email log" />
+    <Head title="Sent emails" />
 
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
-            title="Email log"
+            title="Sent emails"
             text="Emails sent from OTRS. Sent means the mail server accepted it; it can still be returned if the address does not exist."
         />
 

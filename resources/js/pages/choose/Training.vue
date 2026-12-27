@@ -40,14 +40,14 @@ const PAGES = {
         open: scannersIndex,
     },
     outputs: {
-        title: 'Training outputs',
+        title: 'Participant outputs',
         text: 'Choose a training to collect or check what its participants submitted.',
         none: 'No training is collecting outputs right now',
         open: outputsIndex,
     },
     evaluations: {
-        title: 'Speaker evaluations',
-        text: 'Choose a training to set its speakers, print its daily QR codes, or read the evaluations.',
+        title: 'SME Evaluations',
+        text: 'Choose a training to set its Subject Matter Experts, print its daily QR codes, or read the evaluations.',
         none: 'No training from the last 90 days or coming up',
         open: evaluationsIndex,
     },

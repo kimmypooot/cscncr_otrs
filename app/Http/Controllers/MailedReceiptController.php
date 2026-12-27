@@ -30,6 +30,7 @@ class MailedReceiptController extends Controller
             'show'     => $show,
             'settings' => CourierSettings::current(),
             'taking'   => CourierSettings::open() !== null,
+            'enabled'  => CourierSettings::enabled(),
             'receipts' => MailedReceipt::query()
                 ->with(['participant', 'steps'])
                 ->whereIn('status', match ($show) {

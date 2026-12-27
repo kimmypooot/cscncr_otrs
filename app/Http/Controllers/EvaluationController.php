@@ -44,9 +44,9 @@ class EvaluationController extends Controller
             'speakers.*.days'       => ['required', 'array', 'list'],
             'speakers.*.days.*'     => ['integer', 'between:1,' . max(1, count(AttendanceService::dates($training)))],
         ], [
-            'speakers.*.speaker_id.required' => 'Please choose a speaker.',
-            'speakers.*.speaker_id.distinct' => 'This speaker is already on the list.',
-            'speakers.*.speaker_id.exists'   => 'Please choose a speaker.',
+            'speakers.*.speaker_id.required' => 'Please choose a Subject Matter Expert.',
+            'speakers.*.speaker_id.distinct' => 'This Subject Matter Expert is already on the list.',
+            'speakers.*.speaker_id.exists'   => 'Please choose a Subject Matter Expert.',
             'speakers.*.days.required'       => 'Please choose at least one day.',
         ]);
 
@@ -59,7 +59,7 @@ class EvaluationController extends Controller
         }
 
         $this->evaluations->assign($training, $rows, $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Speakers saved.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Subject Matter Experts saved.']);
 
         return back();
     }

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateMaintenanceRequest;
 use App\Services\AuditLog;
 use App\Services\MaintenanceMode;
+use App\Support\CourierSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,6 +20,7 @@ class SiteMaintenanceController extends Controller
         $settings = MaintenanceMode::settings();
 
         return Inertia::render('site-maintenance/Edit', [
+            'courier'  => CourierSettings::enabled(),
             'settings' => [
                 'enabled'   => $settings['enabled'],
                 'title'     => $settings['title'],
@@ -29,6 +32,16 @@ class SiteMaintenanceController extends Controller
                     : null,
             ],
         ]);
+    }
+
+    public function courier(Request $request): RedirectResponse
+    {
+        $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        CourierSettings::setEnabled($enabled, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $enabled ? 'Courier delivery is on.' : 'Courier delivery is off.']);
+
+        return back();
     }
 
     public function update(UpdateMaintenanceRequest $request): RedirectResponse

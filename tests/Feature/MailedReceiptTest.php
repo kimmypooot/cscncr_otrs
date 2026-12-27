@@ -8,6 +8,7 @@ use App\Models\MailedReceipt;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
 use App\Services\SecureStorage;
+use App\Support\CourierSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,20 @@ class MailedReceiptTest extends TestCase
         $this->withoutDefer();
 
         $this->person = $this->register($this->training(), ['orno' => '123456', 'email' => 'juan@example.ph']);
+        $this->asHrd();
+        $this->put(route('site-maintenance.courier'), ['enabled' => true])->assertSessionHasNoErrors();
         $this->open();
+    }
+
+    public function test_turned_off_in_site_settings_nobody_can_ask(): void
+    {
+        $this->assertNotNull(CourierSettings::open());
+
+        $this->asHrd();
+        $this->put(route('site-maintenance.courier'), ['enabled' => false])->assertSessionHasNoErrors();
+        $this->get(route('mailed-receipts.index'))->assertInertia(fn ($page) => $page->where('courierShown', false)->where('enabled', false));
+
+        $this->assertNull(CourierSettings::open());
     }
 
     protected function tearDown(): void

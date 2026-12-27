@@ -80,13 +80,13 @@ const WITHIN: [prefix: string, title: string][] = [
     ['training-names/', 'Manage Trainings'],
     ['participants/Index', 'Manage Trainings'],
     ['participants/Create', 'Manage Trainings'],
-    ['scanners/Index', 'Attendance scanner'],
-    ['outputs/Index', 'Training outputs'],
-    ['evaluations/Index', 'Speaker evaluations'],
-    ['certificates/Index', 'Issue certificates'],
+    ['scanners/Index', 'Attendance Scanner'],
+    ['outputs/Index', 'Participant Outputs'],
+    ['evaluations/Index', 'SME Evaluations'],
+    ['certificates/Index', 'Issue Certificates'],
     ['participants/', 'All Participants'],
-    ['email-templates/', 'Email templates'],
-    ['certificates/List', 'From a list'],
+    ['email-templates/', 'Email Templates'],
+    ['certificates/List', 'For Non-Registrants'],
 ];
 
 const allNavItems: GatedNavItem[] = [
@@ -124,54 +124,54 @@ const allNavItems: GatedNavItem[] = [
         icon: Users,
     },
     {
-        title: 'Attendance scanner',
+        title: 'Attendance Scanner',
         group: 'Trainings',
         href: chooseForAttendance(),
         icon: ScanLine,
     },
     {
-        title: 'Training outputs',
+        title: 'Participant Outputs',
         group: 'Trainings',
         href: chooseForOutputs(),
         icon: FileCheck,
     },
     {
-        title: 'Speaker evaluations',
+        title: 'SME Evaluations',
         group: 'Trainings',
         hrdOnly: true,
         href: chooseForEvaluations(),
         icon: Star,
     },
     {
-        title: 'Speakers',
+        title: 'Subject Matter Experts',
         group: 'Trainings',
         hrdOnly: true,
         href: speakersIndex(),
         icon: Mic,
     },
     {
-        title: 'Supervisory courses',
+        title: 'Supervisory Courses',
         group: 'Trainings',
         hrdOnly: true,
         href: supervisoryIndex(),
         icon: UserStar,
     },
     {
-        title: 'Training requests',
+        title: 'Training Requests',
         group: 'Trainings',
         hrdOnly: true,
         href: agencyRequestsIndex(),
         icon: Building2,
     },
     {
-        title: 'Issue certificates',
+        title: 'Issue Certificates',
         group: 'Certificates',
         hrdOnly: true,
         href: chooseForCertificates(),
         icon: BadgeCheck,
     },
     {
-        title: 'From a list',
+        title: 'For Non-Registrants',
         group: 'Certificates',
         hrdOnly: true,
         href: certificateListsIndex(),
@@ -185,13 +185,13 @@ const allNavItems: GatedNavItem[] = [
         icon: PenLine,
     },
     {
-        title: 'Email log',
+        title: 'Sent Emails',
         group: 'Emails',
         href: emailLogIndex(),
         icon: MailCheck,
     },
     {
-        title: 'Email templates',
+        title: 'Email Templates',
         group: 'Emails',
         hrdOnly: true,
         href: emailTemplatesIndex(),
@@ -199,7 +199,7 @@ const allNavItems: GatedNavItem[] = [
     },
     {
         title: 'Documents',
-        group: 'Records and reports',
+        group: 'Records and Reports',
         hrdOnly: true,
         // The generated helper, not '/documents': this app is mounted under a
         // subdirectory, so a literal path resolves against the domain root.
@@ -208,48 +208,48 @@ const allNavItems: GatedNavItem[] = [
     },
     {
         title: 'Reports',
-        group: 'Records and reports',
+        group: 'Records and Reports',
         hrdOnly: true,
         href: reportsIndex(),
         icon: ChartColumn,
     },
     {
         title: 'Collections',
-        group: 'Records and reports',
+        group: 'Records and Reports',
         hrdOnly: true,
         href: collectionsIndex(),
         icon: PhilippinePeso,
     },
     {
         title: 'Refunds',
-        group: 'Records and reports',
+        group: 'Records and Reports',
         hrdOnly: true,
         href: refundsIndex(),
         icon: Undo2,
     },
     {
-        title: 'Mailed receipts',
-        group: 'Records and reports',
+        title: 'Mailed Receipts',
+        group: 'Records and Reports',
         hrdOnly: true,
         href: mailedReceiptsIndex(),
         icon: PackageCheck,
     },
     {
-        title: 'Collecting officers',
-        group: 'Records and reports',
+        title: 'Collecting Officers',
+        group: 'Records and Reports',
         hrdOnly: true,
         href: collectingOfficersIndex(),
         icon: Wallet,
     },
     {
-        title: 'Office passwords',
+        title: 'Office Passwords',
         group: 'System',
         hrdOnly: true,
         href: staffPasswordsIndex(),
         icon: KeyRound,
     },
     {
-        title: 'Activity log',
+        title: 'Activity Log',
         group: 'System',
         hrdOnly: true,
         href: activityLog(),
@@ -263,7 +263,7 @@ const allNavItems: GatedNavItem[] = [
         icon: Database,
     },
     {
-        title: 'Maintenance',
+        title: 'Site Settings',
         group: 'System',
         hrdOnly: true,
         href: maintenanceEdit(),
@@ -279,7 +279,8 @@ const allNavItems: GatedNavItem[] = [
  */
 const page = usePage();
 const allowed = (item: GatedNavItem) =>
-    !item.hrdOnly || page.props.auth?.isHrdAdmin;
+    (!item.hrdOnly || page.props.auth?.isHrdAdmin) &&
+    (item.title !== 'Mailed Receipts' || page.props.courierShown);
 /** Home stands for a link this account does not have. */
 const current = computed(() => {
     const title = WITHIN.find(([prefix]) =>
@@ -294,12 +295,12 @@ const current = computed(() => {
 /** Requests nobody has looked at yet, beside the link. */
 const waiting = computed<Record<string, number>>(() => ({
     Refunds: page.props.refundsWaiting,
-    'Mailed receipts': page.props.mailedReceiptsWaiting,
-    'Training requests': page.props.agencyRequestsWaiting,
+    'Mailed Receipts': page.props.mailedReceiptsWaiting,
+    'Training Requests': page.props.agencyRequestsWaiting,
 }));
 
 const navGroups = computed(() =>
-    ['', 'Trainings', 'Certificates', 'Emails', 'Records and reports', 'System']
+    ['', 'Trainings', 'Certificates', 'Emails', 'Records and Reports', 'System']
         .map((label) => ({
             label,
             items: allNavItems

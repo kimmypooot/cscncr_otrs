@@ -78,6 +78,6 @@ class SpeakerController extends Controller
             'position'     => ['nullable', 'string', 'max:160'],
             'organization' => ['nullable', 'string', 'max:160'],
             'active'       => ['required', 'boolean'],
-        ], ['name.unique' => 'This speaker is already on the list.']);
+        ], ['name.unique' => 'This Subject Matter Expert is already on the list.']);
     }
 }

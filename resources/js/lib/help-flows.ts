@@ -72,7 +72,7 @@ export const flows: Flow[] = [
                 id: 'outputs',
                 lane: 0,
                 row: 11,
-                text: 'Upload outputs and evaluate the speakers, if asked',
+                text: 'Upload outputs and evaluate the Subject Matter Experts, if asked',
             },
             {
                 id: 'complete',
@@ -468,7 +468,7 @@ export const flows: Flow[] = [
     },
     {
         id: 'outputs',
-        title: 'Training outputs',
+        title: 'Participant outputs',
         text: 'Collecting and checking the work participants submit for each day.',
         lanes: ['HRD', 'Participant', 'Field office or HRD', 'OTRS'],
         steps: [
@@ -577,8 +577,8 @@ export const flows: Flow[] = [
     },
     {
         id: 'evaluations',
-        title: 'Speaker evaluations',
-        text: 'Participants rate the speakers with the QR code of the day.',
+        title: 'SME Evaluations',
+        text: 'Participants rate the Subject Matter Experts with the QR code of the day.',
         hrdOnly: true,
         lanes: ['HRD', 'Participant', 'OTRS'],
         steps: [
@@ -587,7 +587,7 @@ export const flows: Flow[] = [
                 lane: 0,
                 row: 0,
                 kind: 'start',
-                text: 'Add the people to the Speakers page',
+                text: 'Add the people to the Subject Matter Experts page',
             },
             {
                 id: 'days',
@@ -606,7 +606,7 @@ export const flows: Flow[] = [
                 id: 'rate',
                 lane: 1,
                 row: 4,
-                text: 'Rate each speaker from 1 to 5',
+                text: 'Rate each Subject Matter Expert from 1 to 5',
             },
             {
                 id: 'sum',

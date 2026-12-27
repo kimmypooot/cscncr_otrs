@@ -90,7 +90,7 @@ defineOptions({
             @submit.prevent="save"
         >
             <div>
-                <h2 class="text-lg font-semibold">Speakers of this training</h2>
+                <h2 class="text-lg font-semibold">Subject Matter Experts of this training</h2>
                 <p class="max-w-[70ch] text-muted-foreground">
                     Tick the days each one speaks. Someone who speaks on days in
                     a row is evaluated once, on the last of them.
@@ -98,11 +98,11 @@ defineOptions({
             </div>
 
             <Notice v-if="!speakers.length">
-                There are no speakers on the list yet.
+                There are no Subject Matter Experts on the list yet.
                 <Link
                     :href="speakersIndex()"
                     class="font-semibold underline underline-offset-4"
-                    >Add speakers</Link
+                    >Add Subject Matter Experts</Link
                 >
             </Notice>
 
@@ -112,13 +112,13 @@ defineOptions({
                 class="grid gap-4 border-t pt-5 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-start"
             >
                 <div class="grid gap-2">
-                    <Label :for="`speaker-${i}`">Speaker</Label>
+                    <Label :for="`speaker-${i}`">Subject Matter Expert</Label>
                     <NativeSelect
                         :id="`speaker-${i}`"
                         v-model="row.speaker_id"
                         class="w-full"
                     >
-                        <option value="" disabled>Choose a speaker</option>
+                        <option value="" disabled>Choose a Subject Matter Expert</option>
                         <option
                             v-for="s in speakers"
                             :key="s.id"
@@ -169,7 +169,7 @@ defineOptions({
                     type="button"
                     variant="outline"
                     class="justify-self-start lg:mt-7"
-                    :aria-label="`Remove speaker ${i + 1}`"
+                    :aria-label="`Remove Subject Matter Expert ${i + 1}`"
                     @click="form.speakers.splice(i, 1)"
                     ><Trash2 aria-hidden="true" />Remove</Button
                 >
@@ -181,10 +181,10 @@ defineOptions({
                     variant="outline"
                     :disabled="!speakers.length"
                     @click="add"
-                    ><Plus aria-hidden="true" />Add a speaker</Button
+                    ><Plus aria-hidden="true" />Add a Subject Matter Expert</Button
                 >
                 <Button :loading="form.processing" :disabled="!form.isDirty"
-                    >Save speakers</Button
+                    >Save Subject Matter Experts</Button
                 >
                 <p v-if="form.isDirty" class="text-sm text-muted-foreground">
                     Not saved yet.

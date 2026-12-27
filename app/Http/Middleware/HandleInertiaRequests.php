@@ -8,6 +8,7 @@ use App\Models\AgencyRequest;
 use App\Models\MailedReceipt;
 use App\Models\ParticipantProfile;
 use App\Models\RefundRequest;
+use App\Support\CourierSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -86,6 +87,10 @@ class HandleInertiaRequests extends Middleware
             'mailedReceiptsWaiting' => fn (): int => $request->user()?->isHrdAdmin()
                 ? MailedReceipt::query()->where('status', MailedReceiptStatus::Checking)->count()
                 : 0,
+
+            // Switched off, the link stays only while requests already paid for are unfinished.
+            'courierShown' => fn (): bool => (bool) $request->user()?->isHrdAdmin()
+                && (CourierSettings::enabled() || MailedReceipt::query()->whereIn('status', MailedReceiptStatus::open())->exists()),
 
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

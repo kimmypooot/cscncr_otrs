@@ -15,7 +15,7 @@ defineProps<{
 <template>
     <section class="mt-4 border-t pt-4">
         <h4 class="font-semibold">
-            Speaker evaluations<span class="sr-only">: {{ training }}</span>
+            SME Evaluations<span class="sr-only">: {{ training }}</span>
         </h4>
         <ul class="mt-1 divide-y">
             <li
