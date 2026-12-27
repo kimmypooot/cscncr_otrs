@@ -9,9 +9,9 @@ Participants and staff should always know what is happening: when a page is empt
 ## What people see
 
 1. **Empty states.** One shared design, in seal blue with the sun rays from the sidebar. Three types:
-   - Nothing yet: what will appear here, and the next step as a button if this person can take it.
-   - No match: a Clear filters button.
-   - All done: a green check.
+    - Nothing yet: what will appear here, and the next step as a button if this person can take it.
+    - No match: a Clear filters button.
+    - All done: a green check.
 2. **Skeletons.** Shapes that match the real rows, cards and charts, shown only when a wait is noticeable. Lists show them while a filter or page change loads.
 3. **Buttons and uploads.** Every save button shows a spinner without changing size. Uploads show a progress bar.
 4. **Page loading.** The bar at the top is flag yellow and seal blue, not grey.
