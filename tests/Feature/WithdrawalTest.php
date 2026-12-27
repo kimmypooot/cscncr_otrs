@@ -191,11 +191,11 @@ class WithdrawalTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('person.withdrawal.reason', 'I have a conflict.')
                 ->where('participants.data', fn ($rows) => $rows->where('withdrawing', true)->pluck('id')->all() === [$p->id]));
-        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/admin/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('withdrawals.count', 1)
             ->where('withdrawals.oldest', route('participants.index', ['training' => $this->training, 'person' => $p->id])));
 
-        $this->actingAs($this->fieldOffice('MANILA'))->get('/dashboard')
+        $this->actingAs($this->fieldOffice('MANILA'))->get('/admin/dashboard')
             ->assertInertia(fn (AssertableInertia $page) => $page->where('withdrawals', ['count' => 0, 'oldest' => null]));
     }
 }

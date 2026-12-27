@@ -5,7 +5,7 @@ use App\Http\Controllers\MyAgencyRequestController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'hrd'])->prefix('training-requests')->name('agency-requests.')->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin/training-requests')->name('agency-requests.')->group(function (): void {
     Route::get('/', [AgencyRequestController::class, 'index'])->name('index');
     Route::get('files/{file}', [AgencyRequestController::class, 'download'])->whereNumber('file')->name('file');
     Route::prefix('{agencyRequest}')->whereNumber('agencyRequest')->group(function (): void {
@@ -19,7 +19,7 @@ Route::middleware(['auth', 'hrd'])->prefix('training-requests')->name('agency-re
 });
 
 /* The agency's side, open the way My Trainings is: the session decides whose. */
-Route::middleware(['maintenance', NoIndex::class])->prefix('my-trainings/training-requests')->name('my-trainings.agency-requests.')->group(function (): void {
+Route::middleware(['maintenance', NoIndex::class])->prefix('participant/my-trainings/training-requests')->name('my-trainings.agency-requests.')->group(function (): void {
     Route::get('/', [MyAgencyRequestController::class, 'index'])->name('index');
     Route::get('files/{file}', [MyAgencyRequestController::class, 'download'])->whereNumber('file')->name('file');
     Route::middleware('throttle:100,5')->group(function (): void {

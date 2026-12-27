@@ -41,7 +41,7 @@ class UndoTest extends TestCase
     /** Marks people Completed and returns the key of the offered undo. */
     private function complete(Participant ...$people): ?string
     {
-        $response = $this->post("/trainings/{$this->course->id}/participants/training-status", [
+        $response = $this->post("/admin/trainings/{$this->course->id}/participants/training-status", [
             'ids' => array_map(fn (Participant $p) => $p->id, $people), 'status_training' => 'Completed',
         ])->assertSessionHasNoErrors();
 
@@ -50,14 +50,14 @@ class UndoTest extends TestCase
 
     private function undo(?string $token): string
     {
-        return $this->post('/undo', ['token' => $token])->getSession()->get('inertia.flash_data')['toast']['type'];
+        return $this->post('/admin/undo', ['token' => $token])->getSession()->get('inertia.flash_data')['toast']['type'];
     }
 
     public function test_a_payment_is_put_back_and_both_steps_stay_in_the_log(): void
     {
         $person = $this->register($this->course, ['status' => 'Pending']);
 
-        $token = $this->post("/participants/{$person->id}/payment", ['status' => 'Cancelled'])
+        $token = $this->post("/admin/participants/{$person->id}/payment", ['status' => 'Cancelled'])
             ->assertSessionHasNoErrors()->getSession()->get('inertia.flash_data')['toast']['undo'];
 
         $this->assertSame('Cancelled', $person->refresh()->status);
@@ -73,7 +73,7 @@ class UndoTest extends TestCase
         Mail::fake();
         $this->travelTo('2026-02-25 03:00:00');
         $person = $this->register($this->course, ['status' => 'Paid']);
-        $token = $this->post("/participants/{$person->id}/payment", ['status' => 'Cancelled'])
+        $token = $this->post("/admin/participants/{$person->id}/payment", ['status' => 'Cancelled'])
             ->getSession()->get('inertia.flash_data')['toast']['undo'];
 
         $this->assertSame('success', $this->undo($token));
@@ -86,7 +86,7 @@ class UndoTest extends TestCase
         $person = $this->register($this->course, ['status' => 'Cancelled']);
         DB::table('withdrawal_requests')->insert(['participant_id' => $person->id, 'reason' => 'x', 'status' => 'Approved', 'slot_returned' => true]);
 
-        $toast = $this->post("/participants/{$person->id}/payment", ['status' => 'Pending'])
+        $toast = $this->post("/admin/participants/{$person->id}/payment", ['status' => 'Pending'])
             ->assertSessionHasNoErrors()->getSession()->get('inertia.flash_data')['toast'];
 
         $this->assertNull($toast['undo'] ?? null);
@@ -95,7 +95,7 @@ class UndoTest extends TestCase
     public function test_a_corrected_leading_zero_counts_as_a_change(): void
     {
         $person = $this->register($this->course, ['status' => 'Pending', 'orno' => '123456']);
-        $token = $this->post("/participants/{$person->id}/payment", ['status' => 'Cancelled', 'orno' => '123456'])
+        $token = $this->post("/admin/participants/{$person->id}/payment", ['status' => 'Cancelled', 'orno' => '123456'])
             ->getSession()->get('inertia.flash_data')['toast']['undo'];
         $person->refresh()->forceFill(['orno' => '0' . $person->orno])->save();
 

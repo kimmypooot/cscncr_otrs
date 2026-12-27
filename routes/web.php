@@ -73,7 +73,7 @@ Route::middleware('maintenance')->group(function () {
      * they registered with. Linked everywhere as /proof_payment, the legacy
      * address, which redirects here.
      */
-    Route::middleware(NoIndex::class)->prefix('my-trainings')->name('my-trainings.')->group(function () {
+    Route::middleware(NoIndex::class)->prefix('participant/my-trainings')->name('my-trainings.')->group(function () {
         // One count per address for this whole group, and a venue full of participants
         // shares one address. The per-email limits are in the controller.
         Route::get('/', [MyTrainingsController::class, 'index'])->name('index');
@@ -135,7 +135,7 @@ Route::middleware('maintenance')->group(function () {
         ->name('check-in');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->prefix('admin')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('search', SearchController::class)->name('search');
     Route::inertia('help', 'Help')->name('help');
@@ -334,9 +334,10 @@ Route::get('verify/{token}', VerificationController::class)
  * programme in front of the internet and opens registration. POST/DELETE, never
  * GET, so no prefetcher or crawler can trip it.
  */
-Route::middleware(['auth', 'hrd'])->group(function () {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function () {
     // Every person across all offices, so HRD only, unlike participants.index.
-    Route::get('participants', ManageParticipantsController::class)->name('participants.manage');
+    // Not /admin/participants: the old OTRS has a page there, and the root .htaccess serves it first.
+    Route::get('all-participants', ManageParticipantsController::class)->name('participants.manage');
     Route::get('participants/create', [ChooseTrainingController::class, 'participants'])->name('choose.participants');
     Route::put('participants/{participant}/person', [ParticipantController::class, 'updatePerson'])
         ->whereNumber('participant')
@@ -403,7 +404,7 @@ require __DIR__ . '/settings.php';
 | block here — several modules are being ported into this file concurrently and
 | the import list is the one part of it everybody would otherwise touch.
 */
-Route::middleware(['auth', 'hrd'])->group(function () {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function () {
     $controller = CollectingOfficerController::class;
 
     Route::get('collecting-officers', [$controller, 'index'])

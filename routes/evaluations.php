@@ -6,7 +6,7 @@ use App\Http\Controllers\SpeakerController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'hrd'])->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function (): void {
     Route::get('speakers', [SpeakerController::class, 'index'])->name('speakers.index');
     Route::post('speakers', [SpeakerController::class, 'store'])->name('speakers.store');
     Route::get('speakers/{speaker}', [SpeakerController::class, 'show'])->whereNumber('speaker')->name('speakers.show');

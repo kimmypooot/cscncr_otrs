@@ -26,11 +26,11 @@ use Illuminate\Support\Facades\Route;
 | version did neither, which is why it was removed in the first place.
 */
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->prefix('admin')->group(function () {
     // No leading slash: 'to()' resolves a relative path against the app root, which
     // carries the /otrs_v2/public mount. A literal '/settings/appearance' would
     // resolve against the DOMAIN root and land on the legacy site.
-    Route::redirect('settings', 'settings/appearance');
+    Route::redirect('settings', 'admin/settings/appearance');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });

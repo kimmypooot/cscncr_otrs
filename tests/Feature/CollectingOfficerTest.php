@@ -122,14 +122,14 @@ class CollectingOfficerTest extends TestCase
         $fieldOffice = $this->fieldOffice('DOH');
 
         $cases = [
-            ['get', '/collecting-officers', []],
-            ['post', '/collecting-officers', [
+            ['get', '/admin/collecting-officers', []],
+            ['post', '/admin/collecting-officers', [
                 'name' => 'X', 'position' => 'Y', 'location' => 'DOH',
             ]],
-            ['put', '/collecting-officers/' . $officer->id, [
+            ['put', '/admin/collecting-officers/' . $officer->id, [
                 'name' => 'X', 'position' => 'Y', 'location' => 'DOH',
             ]],
-            ['delete', '/collecting-officers/' . $officer->id, []],
+            ['delete', '/admin/collecting-officers/' . $officer->id, []],
         ];
 
         foreach ($cases as [$method, $url, $payload]) {
@@ -152,17 +152,17 @@ class CollectingOfficerTest extends TestCase
         $officer = $this->officer();
 
         $this->actingAs($this->fieldOffice('DOH'))
-            ->delete('/collecting-officers/' . $officer->id)
+            ->delete('/admin/collecting-officers/' . $officer->id)
             ->assertForbidden();
 
         $this->actingAs($this->fieldOffice('DOH', [
             'username' => 'doh2', 'email' => 'doh2@csc.gov.ph',
-        ]))->delete('/collecting-officers/999999')->assertForbidden();
+        ]))->delete('/admin/collecting-officers/999999')->assertForbidden();
     }
 
     public function test_an_anonymous_visitor_is_not_shown_the_list(): void
     {
-        $this->get('/collecting-officers')->assertRedirect();
+        $this->get('/admin/collecting-officers')->assertRedirect();
     }
 
     public function test_hrd_can_open_the_list(): void
@@ -170,7 +170,7 @@ class CollectingOfficerTest extends TestCase
         $this->officer();
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/collecting-officers')
+            ->get('/admin/collecting-officers')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('collecting-officers/Index')
@@ -184,7 +184,7 @@ class CollectingOfficerTest extends TestCase
     public function test_hrd_can_add_an_officer_and_the_entry_is_audited(): void
     {
         $this->actingAs($this->hrdAdmin())
-            ->post('/collecting-officers', [
+            ->post('/admin/collecting-officers', [
                 'name'     => 'Daisy F. Santos',
                 'position' => 'Senior Human Resource Specialist',
                 'location' => 'NIA',
@@ -201,7 +201,7 @@ class CollectingOfficerTest extends TestCase
     public function test_the_office_must_be_a_known_csc_office(): void
     {
         $this->actingAs($this->hrdAdmin())
-            ->post('/collecting-officers', [
+            ->post('/admin/collecting-officers', [
                 'name' => 'A Person', 'position' => 'Director II', 'location' => 'NOWHERE',
             ])
             ->assertSessionHasErrors('location');
@@ -218,11 +218,11 @@ class CollectingOfficerTest extends TestCase
         $hrd = $this->hrdAdmin();
         $this->officer(['name' => 'Noel V. Salumbides', 'location' => 'CCG']);
 
-        $this->actingAs($hrd)->post('/collecting-officers', [
+        $this->actingAs($hrd)->post('/admin/collecting-officers', [
             'name' => 'Noel V. Salumbides', 'position' => 'Director II', 'location' => 'DOH',
         ])->assertSessionHasNoErrors();
 
-        $this->actingAs($hrd)->post('/collecting-officers', [
+        $this->actingAs($hrd)->post('/admin/collecting-officers', [
             'name' => 'noel v. salumbides', 'position' => 'Director II', 'location' => 'ccg',
         ])->assertSessionHasErrors('name');
 
@@ -238,7 +238,7 @@ class CollectingOfficerTest extends TestCase
     {
         $hrd = $this->hrdAdmin();
 
-        $this->actingAs($hrd)->post('/collecting-officers', [
+        $this->actingAs($hrd)->post('/admin/collecting-officers', [
             'name'     => "Henry B. Peli\u{00F1}o",
             'position' => "Director \u{2013} II",
             'location' => 'BFP',
@@ -253,7 +253,7 @@ class CollectingOfficerTest extends TestCase
     public function test_a_character_that_cannot_be_stored_is_rejected(): void
     {
         $this->actingAs($this->hrdAdmin())
-            ->post('/collecting-officers', [
+            ->post('/admin/collecting-officers', [
                 // CJK has no latin1 representation and no fold.
                 'name' => "Officer \u{4E2D}", 'position' => 'Director II', 'location' => 'BFP',
             ])
@@ -270,7 +270,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Imelda R. Banzon');
 
         $this->actingAs($this->hrdAdmin())
-            ->put('/collecting-officers/' . $officer->id, [
+            ->put('/admin/collecting-officers/' . $officer->id, [
                 'name' => 'Imelda R. Banzon', 'position' => 'Director IV', 'location' => 'HQ',
             ])
             ->assertSessionHasNoErrors();
@@ -300,7 +300,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Imelda R. Banzon', ['email' => 'two@example.gov.ph']);
 
         $response = $this->actingAs($this->hrdAdmin())
-            ->put('/collecting-officers/' . $officer->id, [
+            ->put('/admin/collecting-officers/' . $officer->id, [
                 'name' => 'Imelda R. Banzon-Reyes', 'position' => 'Director II', 'location' => 'MANILA',
             ]);
 
@@ -330,7 +330,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Margarita G. Reyes', ['email' => 'three@example.gov.ph']);
 
         $this->actingAs($this->hrdAdmin())
-            ->put('/collecting-officers/' . $officer->id, [
+            ->put('/admin/collecting-officers/' . $officer->id, [
                 'name'               => 'Imelda R. Banson',
                 'position'           => 'Director II',
                 'location'           => 'MANILA',
@@ -367,7 +367,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Noel V. Salumbides');
 
         $this->actingAs($this->hrdAdmin())
-            ->put('/collecting-officers/' . $manila->id, [
+            ->put('/admin/collecting-officers/' . $manila->id, [
                 'name' => 'Noel V. Salumbidez', 'position' => 'Director II', 'location' => 'CCG',
             ])
             ->assertSessionHasNoErrors();
@@ -386,7 +386,7 @@ class CollectingOfficerTest extends TestCase
         $officer = $this->officer();
 
         $this->actingAs($this->hrdAdmin())
-            ->put('/collecting-officers/' . $officer->id, [
+            ->put('/admin/collecting-officers/' . $officer->id, [
                 'name' => 'Imelda R. Banzon-Reyes', 'position' => 'Director II', 'location' => 'MANILA',
             ])
             ->assertSessionHasNoErrors();
@@ -401,7 +401,7 @@ class CollectingOfficerTest extends TestCase
         $officer = $this->officer();
 
         $this->actingAs($this->hrdAdmin())
-            ->delete('/collecting-officers/' . $officer->id)
+            ->delete('/admin/collecting-officers/' . $officer->id)
             ->assertSessionHasNoErrors();
 
         $this->assertSame(0, CollectingOfficer::query()->count());
@@ -425,7 +425,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Imelda R. Banzon');
 
         $response = $this->actingAs($this->hrdAdmin())
-            ->delete('/collecting-officers/' . $officer->id);
+            ->delete('/admin/collecting-officers/' . $officer->id);
 
         $response->assertSessionHasErrors('id');
         $this->assertStringContainsString('1 participant record(s)', session('errors')->first('id'));
@@ -446,7 +446,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('  imelda r. banzon  ');
 
         $this->actingAs($this->hrdAdmin())
-            ->delete('/collecting-officers/' . $officer->id)
+            ->delete('/admin/collecting-officers/' . $officer->id)
             ->assertSessionHasErrors('id');
 
         $this->assertSame(1, CollectingOfficer::query()->count());
@@ -464,7 +464,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Noel V. Salumbides');
 
         $this->actingAs($this->hrdAdmin())
-            ->delete('/collecting-officers/' . $ccg->id)
+            ->delete('/admin/collecting-officers/' . $ccg->id)
             ->assertSessionHasNoErrors();
 
         $this->assertSame(1, CollectingOfficer::query()->count());
@@ -497,7 +497,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('', ['email' => 'four@example.gov.ph']);
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/collecting-officers')
+            ->get('/admin/collecting-officers')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('unmatched', 2)
@@ -515,7 +515,7 @@ class CollectingOfficerTest extends TestCase
         $this->participantPaidBy('Jane B. Savedra', ['email' => 'two@example.gov.ph']);
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/collecting-officers')
+            ->get('/admin/collecting-officers')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('officers', 3)

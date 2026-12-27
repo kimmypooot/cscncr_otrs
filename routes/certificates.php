@@ -17,7 +17,7 @@ use App\Http\Controllers\CertificateListController;
 use App\Http\Controllers\CertificateSignatoryController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])->group(function (): void {
+Route::middleware(['auth'])->prefix('admin')->group(function (): void {
     /*
      * NOT behind the 'hrd' middleware: a field office views and downloads the
      * certificates of its own participants. CertificateService checks each one.
@@ -29,7 +29,7 @@ Route::middleware(['auth'])->group(function (): void {
 });
 
 /* Only HRD issues certificates, because the Regional Director signs them. */
-Route::middleware(['auth', 'hrd'])->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function (): void {
     Route::post('trainings/{training}/certificates', [CertificateController::class, 'generate'])->whereNumber('training')->name('certificates.generate');
     Route::post('participants/{participant}/certificate', [CertificateController::class, 'store'])->whereNumber('participant')->name('certificates.store');
     Route::post('certificates/email', [CertificateController::class, 'email'])->name('certificates.email');

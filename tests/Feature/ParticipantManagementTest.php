@@ -131,7 +131,7 @@ class ParticipantManagementTest extends TestCase
         $this->participant(['location' => 'MANILA', 'lname' => 'THEIRS', 'email' => 'b@x.ph']);
 
         $this->actingAs($this->fieldOffice('DOH'))
-            ->get('/trainings/' . $training->id . '/participants')
+            ->get('/admin/trainings/' . $training->id . '/participants')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('participants/Index')
@@ -146,7 +146,7 @@ class ParticipantManagementTest extends TestCase
         $this->participant(['location' => 'MANILA', 'email' => 'b@x.ph']);
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/trainings/' . $training->id . '/participants')
+            ->get('/admin/trainings/' . $training->id . '/participants')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('participants.data', 2));
     }
@@ -161,7 +161,7 @@ class ParticipantManagementTest extends TestCase
         $this->participant(['location' => 'MANILA', 'status' => Participant::STATUS_PAID, 'email' => 'c@x.ph']);
 
         $this->actingAs($this->fieldOffice('DOH'))
-            ->get('/trainings/' . $training->id . '/participants')
+            ->get('/admin/trainings/' . $training->id . '/participants')
             ->assertInertia(fn ($page) => $page
                 ->where('counts.All', 1)
                 ->where('counts.Paid', 1));
@@ -191,7 +191,7 @@ class ParticipantManagementTest extends TestCase
         $other = $this->participant(['location' => 'MANILA']);
 
         $this->actingAs($this->fieldOffice('DOH'))
-            ->{$method}('/participants/' . $other->id . $suffix, $payload)
+            ->{$method}('/admin/participants/' . $other->id . $suffix, $payload)
             ->assertForbidden();
     }
 
@@ -201,7 +201,7 @@ class ParticipantManagementTest extends TestCase
         $mine = $this->participant(['location' => 'DOH']);
 
         $this->actingAs($this->fieldOffice('DOH'))
-            ->post('/participants/' . $mine->id . '/payment', ['status' => 'Paid'])
+            ->post('/admin/participants/' . $mine->id . '/payment', ['status' => 'Paid'])
             ->assertRedirect();
 
         $this->assertSame('Paid', $mine->refresh()->status);
@@ -213,12 +213,12 @@ class ParticipantManagementTest extends TestCase
         $mine = $this->participant(['proof_file' => 'outputs/x/proof.pdf', 'status' => 'Pending']);
         $this->actingAs($this->fieldOffice('DOH'));
 
-        $this->delete('/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertRedirect();
+        $this->delete('/admin/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertRedirect();
 
         $this->assertSame(['', 'Pending'], [$mine->refresh()->proof_file, $mine->status]);
         $this->assertStringContainsString('proof.pdf', $this->audit('PROOF_OF_PAYMENT_DELETED')->before_json);
 
-        $this->delete('/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertNotFound();
+        $this->delete('/admin/participants/' . $mine->id . '/proof', ['reason' => 'Wrong file.'])->assertNotFound();
     }
 
     public function test_only_the_participants_own_office_officers_are_offered(): void
@@ -230,7 +230,7 @@ class ParticipantManagementTest extends TestCase
             ['name' => 'THEIRS', 'location' => 'DOH', 'position' => ''],
         ]);
 
-        $this->actingAs($this->hrdAdmin())->get('/participants/' . $mine->id)
+        $this->actingAs($this->hrdAdmin())->get('/admin/participants/' . $mine->id)
             ->assertInertia(fn ($page) => $page->where('payment.officers', ['OURS']));
     }
 
@@ -238,7 +238,7 @@ class ParticipantManagementTest extends TestCase
     {
         $training = $this->training();
 
-        $this->get('/trainings/' . $training->id . '/participants')->assertRedirect('/login');
+        $this->get('/admin/trainings/' . $training->id . '/participants')->assertRedirect('/login');
     }
 
     public function test_the_mixed_case_hrep_office_can_reach_its_own_rows(): void
@@ -248,7 +248,7 @@ class ParticipantManagementTest extends TestCase
         $theirs = $this->participant(['location' => 'HRep']);
 
         $this->actingAs($this->fieldOffice('HREP'))
-            ->get('/participants/' . $theirs->id)
+            ->get('/admin/participants/' . $theirs->id)
             ->assertOk();
     }
 
@@ -261,7 +261,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant(['status' => Participant::STATUS_PENDING]);
 
-        $this->actingAs($this->hrdAdmin())->post('/participants/' . $p->id . '/payment', [
+        $this->actingAs($this->hrdAdmin())->post('/admin/participants/' . $p->id . '/payment', [
             'status' => 'Paid',
             'orno'   => '1234567',
             'ordate' => '2026-03-01',
@@ -287,7 +287,7 @@ class ParticipantManagementTest extends TestCase
         $p = $this->participant();
 
         $this->actingAs($this->hrdAdmin())
-            ->post('/participants/' . $p->id . '/payment', ['status' => 'Definitely Paid'])
+            ->post('/admin/participants/' . $p->id . '/payment', ['status' => 'Definitely Paid'])
             ->assertSessionHasErrors('status');
 
         $this->assertSame(Participant::STATUS_PENDING, $p->refresh()->status);
@@ -301,7 +301,7 @@ class ParticipantManagementTest extends TestCase
 
         foreach (Participant::PAYMENT_STATUSES as $status) {
             $this->actingAs($hrd)
-                ->post('/participants/' . $p->id . '/payment', ['status' => $status])
+                ->post('/admin/participants/' . $p->id . '/payment', ['status' => $status])
                 ->assertSessionHasNoErrors();
 
             $this->assertSame($status, $p->refresh()->status);
@@ -317,7 +317,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant(['positiontitle' => 'Clerk III']);
 
-        $this->actingAs($this->hrdAdmin())->put('/participants/' . $p->id, [
+        $this->actingAs($this->hrdAdmin())->put('/admin/participants/' . $p->id, [
             'fname' => 'Juan', 'lname' => 'Santos', 'email' => 'juan@example.ph',
             'age' => 34, 'positiontitle' => 'Administrative Officer II',
         ])->assertRedirect();
@@ -336,7 +336,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->put('/participants/' . $p->id, [
+        $this->actingAs($this->hrdAdmin())->put('/admin/participants/' . $p->id, [
             'fname' => 'juan', 'lname' => 'dela cruz', 'email' => 'JUAN@EXAMPLE.PH', 'age' => 34,
         ]);
 
@@ -353,7 +353,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant(['location' => 'DOH']);
 
-        $this->actingAs($this->fieldOffice('DOH'))->put('/participants/' . $p->id, [
+        $this->actingAs($this->fieldOffice('DOH'))->put('/admin/participants/' . $p->id, [
             'fname' => 'Juan', 'lname' => 'Santos', 'email' => 'juan@example.ph',
             'age' => 34, 'location' => 'MANILA',
         ])->assertRedirect();
@@ -366,7 +366,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant(['location' => 'DOH']);
 
-        $this->actingAs($this->hrdAdmin())->put('/participants/' . $p->id, [
+        $this->actingAs($this->hrdAdmin())->put('/admin/participants/' . $p->id, [
             'fname' => 'Juan', 'lname' => 'Santos', 'email' => 'juan@example.ph',
             'age' => 34, 'location' => 'MANILA',
         ]);
@@ -381,10 +381,10 @@ class ParticipantManagementTest extends TestCase
         $this->actingAs($this->hrdAdmin());
         $same = ['fname' => 'Juan', 'lname' => 'Santos', 'email' => 'juan@example.ph', 'age' => 34];
 
-        $this->put('/participants/' . $p->id, $same + ['remarks' => '', 'location' => ''])->assertSessionHasNoErrors();
+        $this->put('/admin/participants/' . $p->id, $same + ['remarks' => '', 'location' => ''])->assertSessionHasNoErrors();
         $this->assertSame(['', 'DOH'], [$p->refresh()->remarks, $p->location]);
 
-        $this->put('/participants/' . $p->id, $same + ['remarks' => '漢字'])->assertSessionHasErrors('remarks');
+        $this->put('/admin/participants/' . $p->id, $same + ['remarks' => '漢字'])->assertSessionHasErrors('remarks');
     }
 
     public function test_deletion_returns_the_seat_to_that_run_only(): void
@@ -393,8 +393,8 @@ class ParticipantManagementTest extends TestCase
         $other = $this->training(['slots' => 3, 'start_date' => '2026-06-01', 'end_date' => '2026-06-02']);
         $p = $this->participant(['training_start_date' => '2026-03-02', 'training_end_date' => '2026-03-04']);
 
-        $this->actingAs($this->hrdAdmin())->delete('/participants/' . $p->id)
-            ->assertRedirect('/trainings/' . $run->id . '/participants');
+        $this->actingAs($this->hrdAdmin())->delete('/admin/participants/' . $p->id)
+            ->assertRedirect('/admin/trainings/' . $run->id . '/participants');
 
         $this->assertSame([4, 3], [$run->refresh()->slots, $other->refresh()->slots]);
     }
@@ -404,7 +404,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->put('/participants/' . $p->id, [
+        $this->actingAs($this->hrdAdmin())->put('/admin/participants/' . $p->id, [
             'fname' => 'Juan', 'lname' => 'Santos', 'email' => 'juan@example.ph',
             'age' => 34, 'location' => 'ATLANTIS',
         ])->assertSessionHasErrors('location');
@@ -422,7 +422,7 @@ class ParticipantManagementTest extends TestCase
         $p = $this->participant(['status' => Participant::STATUS_PAID, 'orno' => '999']);
         $id = $p->id;
 
-        $this->actingAs($this->hrdAdmin())->delete('/participants/' . $id)->assertRedirect();
+        $this->actingAs($this->hrdAdmin())->delete('/admin/participants/' . $id)->assertRedirect();
 
         $this->assertNull(Participant::find($id));
 
@@ -439,7 +439,7 @@ class ParticipantManagementTest extends TestCase
         $training = $this->training(['slots' => 3]);
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->delete('/participants/' . $p->id);
+        $this->actingAs($this->hrdAdmin())->delete('/admin/participants/' . $p->id);
 
         $this->assertSame(4, $training->refresh()->slots);
     }
@@ -451,7 +451,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant(['proof_file' => 'admin/hrd/outputs/T/D/N/proof.pdf']);
 
-        $this->actingAs($this->hrdAdmin())->delete('/participants/' . $p->id);
+        $this->actingAs($this->hrdAdmin())->delete('/admin/participants/' . $p->id);
 
         $entry = $this->audit('PARTICIPANT_DELETED');
         $this->assertStringContainsString('1 uploaded file(s) retained', $entry->detail);
@@ -467,7 +467,7 @@ class ParticipantManagementTest extends TestCase
         $target = $this->training(['name' => 'Other Course']);
         $p = $this->participant(['location' => 'DOH']);
 
-        $this->actingAs($this->fieldOffice('DOH'))->post('/participants/transfer', [
+        $this->actingAs($this->fieldOffice('DOH'))->post('/admin/participants/transfer', [
             'participant_ids' => [$p->id],
             'training_id' => $target->id,
         ])->assertForbidden();
@@ -481,7 +481,7 @@ class ParticipantManagementTest extends TestCase
         $target = $this->training(['name' => 'Other Course', 'slots' => 7, 'start_date' => '2026-05-04', 'end_date' => '2026-05-06']);
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->post('/participants/transfer', [
+        $this->actingAs($this->hrdAdmin())->post('/admin/participants/transfer', [
             'participant_ids' => [$p->id],
             'training_id' => $target->id,
         ])->assertRedirect();
@@ -501,7 +501,7 @@ class ParticipantManagementTest extends TestCase
         $target = $this->training(['name' => 'Other Course', 'slots' => 0]);
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->post('/participants/transfer', [
+        $this->actingAs($this->hrdAdmin())->post('/admin/participants/transfer', [
             'participant_ids' => [$p->id],
             'training_id' => $target->id,
         ])->assertSessionHasErrors('newTrainingId');
@@ -515,7 +515,7 @@ class ParticipantManagementTest extends TestCase
         $target = $this->training(['name' => 'Other Course']);
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->post('/participants/transfer', [
+        $this->actingAs($this->hrdAdmin())->post('/admin/participants/transfer', [
             'participant_ids' => [$p->id],
             'training_id' => $target->id,
         ]);
@@ -530,7 +530,7 @@ class ParticipantManagementTest extends TestCase
         $this->training();
         $p = $this->participant();
 
-        $this->actingAs($this->hrdAdmin())->post('/participants/transfer', [
+        $this->actingAs($this->hrdAdmin())->post('/admin/participants/transfer', [
             'participant_ids' => [$p->id],
             'training_id' => 99999,
         ])->assertSessionHasErrors('training_id');
@@ -548,7 +548,7 @@ class ParticipantManagementTest extends TestCase
 
         foreach (['passwd', 'cert', 'day9'] as $slot) {
             $this->actingAs($hrd)
-                ->get('/participants/' . $p->id . '/files/' . $slot)
+                ->get('/admin/participants/' . $p->id . '/files/' . $slot)
                 ->assertNotFound();
         }
     }
@@ -559,7 +559,7 @@ class ParticipantManagementTest extends TestCase
         $p = $this->participant(['proof_file' => 'admin/hrd/outputs/T/D/N/gone.pdf']);
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/participants/' . $p->id . '/files/proof')
+            ->get('/admin/participants/' . $p->id . '/files/proof')
             ->assertNotFound();
     }
 
@@ -579,7 +579,7 @@ class ParticipantManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->hrdAdmin())
-            ->get('/trainings/' . $training->id . '/participants');
+            ->get('/admin/trainings/' . $training->id . '/participants');
 
         $response->assertDontSee('12 Private Street');
         $response->assertDontSee('09171234567');
@@ -695,11 +695,11 @@ class ParticipantManagementTest extends TestCase
         $p = $this->participant(['age' => 0]);
         $this->actingAs($this->hrdAdmin());
 
-        $this->put('/participants/' . $p->id, ['status_training' => Participant::TRAINING_COMPLETED])->assertSessionHasNoErrors();
+        $this->put('/admin/participants/' . $p->id, ['status_training' => Participant::TRAINING_COMPLETED])->assertSessionHasNoErrors();
         $this->assertSame(Participant::TRAINING_COMPLETED, $p->refresh()->status_training);
 
         // Emptied is still refused.
-        $this->put('/participants/' . $p->id, ['lname' => ''])->assertSessionHasErrors('lname');
+        $this->put('/admin/participants/' . $p->id, ['lname' => ''])->assertSessionHasErrors('lname');
     }
 
     public function test_adding_a_participant_starts_with_choosing_a_training(): void
@@ -888,7 +888,7 @@ class ParticipantManagementTest extends TestCase
             ->has('registrations', 1)
             ->where('registrations.0.id', $mine->id)
             ->where('registrations.0.canUpload', true));
-        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/admin/dashboard')->assertRedirect('/login');
 
         $this->post(route('my-trainings.sign-out'));
         $this->get(route('my-trainings.index'))->assertDontSee('SANTOS');
@@ -1223,7 +1223,7 @@ class ParticipantManagementTest extends TestCase
                 ->has('registrations', 1)->where('registrations.0.id', $mine->id));
         }
         $this->get(route('my-trainings.offered'))->assertInertia(fn ($page) => $page->component('participant/Offered'));
-        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/admin/dashboard')->assertRedirect('/login');
     }
 
     public function test_a_participant_opens_only_their_own_files(): void

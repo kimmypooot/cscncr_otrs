@@ -34,7 +34,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\StaffPasswordController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware('auth')->prefix('admin')->group(function (): void {
     Route::get('settings/password', [StaffPasswordController::class, 'edit'])
         ->name('password.edit');
 
@@ -47,7 +47,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('password.update');
 });
 
-Route::middleware(['auth', 'hrd'])->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function (): void {
     Route::get('staff-passwords', [OfficePasswordController::class, 'index'])
         ->name('staff-passwords.index');
 

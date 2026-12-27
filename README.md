@@ -215,6 +215,15 @@ process cap — it panics with `OS can't spawn worker thread: Resource temporari
 reports 1028010). `TOKIO_WORKER_THREADS=2 RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2` fixes it;
 the build then completes in ~5s.
 
+## Addresses
+
+- Staff pages are under `/admin`, participants' under `/participant/my-trainings`. `/login`, the public
+  pages, `/verify`, `/scan`, `/evaluate` and `/check-in` have no prefix.
+- `MovedAddressController` sends the earlier addresses (`/dashboard`, `/my-trainings`) to the new ones.
+  Emails already sent use them, so keep it.
+- The root `.htaccess` serves a file of `otrs_v1/admin/` before a page here. That is why the list of
+  all participants is `/admin/all-participants`: the old OTRS has `admin/participants.php`.
+
 ## Layout and web exposure
 
 This directory is the **Laravel application root**, and it sits inside the document root, so its

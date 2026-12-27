@@ -38,7 +38,7 @@ class PasswordChangeTest extends TestCase
     /** @param array<string,string> $overrides */
     private function change(StaffUser $staff, array $overrides = []): TestResponse
     {
-        return $this->actingAs($staff)->put('/settings/password', array_merge([
+        return $this->actingAs($staff)->put('/admin/settings/password', array_merge([
             'current_password'      => self::CURRENT,
             'password'              => self::NEW,
             'password_confirmation' => self::NEW,
@@ -62,13 +62,13 @@ class PasswordChangeTest extends TestCase
 
     public function test_a_signed_in_member_of_staff_can_open_the_form(): void
     {
-        $this->actingAs($this->makeStaff())->get('/settings/password')->assertOk();
+        $this->actingAs($this->makeStaff())->get('/admin/settings/password')->assertOk();
     }
 
     public function test_an_anonymous_visitor_cannot_open_the_form(): void
     {
-        $this->get('/settings/password')->assertRedirect('/login');
-        $this->put('/settings/password')->assertRedirect('/login');
+        $this->get('/admin/settings/password')->assertRedirect('/login');
+        $this->put('/admin/settings/password')->assertRedirect('/login');
     }
 
     // =====================================================================
@@ -356,12 +356,12 @@ class PasswordChangeTest extends TestCase
 
         // Account deletion — would remove a staff row outright, and was
         // reachable by any signed-in user for their own account.
-        $this->actingAs($staff)->delete('/settings/profile')->assertNotFound();
+        $this->actingAs($staff)->delete('/admin/settings/profile')->assertNotFound();
 
         // Profile rewriting — would let this app rewrite name and email on a row
         // the legacy admin owns.
         $this->actingAs($staff)
-            ->patch('/settings/profile', ['name' => 'Changed', 'email' => 'x@example.com'])
+            ->patch('/admin/settings/profile', ['name' => 'Changed', 'email' => 'x@example.com'])
             ->assertNotFound();
 
         $row = $staff->fresh();

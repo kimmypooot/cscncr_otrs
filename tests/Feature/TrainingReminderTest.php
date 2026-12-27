@@ -47,7 +47,7 @@ class TrainingReminderTest extends TestCase
         $moved = $this->register($training, ['training_start_date' => '2026-04-09', 'training_end_date' => '2026-04-09']);
         $hrd = $this->hrdAdmin();
 
-        $this->actingAs($hrd)->post("/trainings/{$training->id}/remind")->assertSessionHasNoErrors();
+        $this->actingAs($hrd)->post("/admin/trainings/{$training->id}/remind")->assertSessionHasNoErrors();
         Mail::assertSentCount(2);
         Mail::assertSent(TrainingReminder::class, fn ($m) => $m->hasTo($paid->email));
         $this->assertDatabaseHas('participant_notifications', ['participant_id' => $paid->id, 'title' => 'Your training starts soon']);
@@ -56,12 +56,12 @@ class TrainingReminderTest extends TestCase
 
         $this->assertSame(2, DB::table('email_logs')->where('sent', true)->count());
 
-        $this->post("/trainings/{$training->id}/remind");
+        $this->post("/admin/trainings/{$training->id}/remind");
         Mail::assertSentCount(2);
         $this->assertCount(0, app(ReminderService::class)->due($hrd));
 
         $pending->forceFill(['status' => 'Paid'])->save();
-        $this->post("/trainings/{$training->id}/remind");
+        $this->post("/admin/trainings/{$training->id}/remind");
         Mail::assertSentCount(3);
     }
 
@@ -82,7 +82,7 @@ class TrainingReminderTest extends TestCase
         $this->register($training, ['location' => 'DOH']);
         $theirs = $this->register($training, ['location' => 'MANILA']);
 
-        $this->actingAs($this->fieldOffice('DOH'))->post("/trainings/{$training->id}/remind");
+        $this->actingAs($this->fieldOffice('DOH'))->post("/admin/trainings/{$training->id}/remind");
 
         Mail::assertSentCount(1);
         Mail::assertNotSent(TrainingReminder::class, fn ($m) => $m->hasTo($theirs->email));
@@ -95,7 +95,7 @@ class TrainingReminderTest extends TestCase
 
         foreach ([$far, $cancelled] as $training) {
             $this->register($training);
-            $this->actingAs($this->hrdAdmin())->post("/trainings/{$training->id}/remind")->assertSessionHasErrors('training');
+            $this->actingAs($this->hrdAdmin())->post("/admin/trainings/{$training->id}/remind")->assertSessionHasErrors('training');
         }
 
         Mail::assertNothingSent();
@@ -106,7 +106,7 @@ class TrainingReminderTest extends TestCase
         $training = $this->starting('2026-03-05', ['fee' => '0']);
         $person = $this->register($training, ['status' => 'Pending']);
 
-        $this->actingAs($this->hrdAdmin())->post("/trainings/{$training->id}/remind");
+        $this->actingAs($this->hrdAdmin())->post("/admin/trainings/{$training->id}/remind");
 
         Mail::assertSentCount(1);
         (new TrainingReminder($person, $training))->assertSeeInHtml('bring your QR code');
@@ -118,8 +118,8 @@ class TrainingReminderTest extends TestCase
         $person = $this->register($training);
         $twin = $this->starting('2026-03-05');
         $hrd = $this->hrdAdmin();
-        $this->actingAs($hrd)->post("/trainings/{$training->id}/remind");
-        $this->post("/trainings/{$twin->id}/remind");
+        $this->actingAs($hrd)->post("/admin/trainings/{$training->id}/remind");
+        $this->post("/admin/trainings/{$twin->id}/remind");
         Mail::assertSentCount(1);
 
         $training->forceFill(['start_date' => '2026-03-12', 'end_date' => '2026-03-12'])->save();
@@ -155,7 +155,7 @@ class TrainingReminderTest extends TestCase
         $this->register($training);
         DB::statement("CREATE TRIGGER no_audit BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'full'); END");
 
-        $this->actingAs($this->hrdAdmin())->post("/trainings/{$training->id}/remind")->assertSessionHasErrors('training');
+        $this->actingAs($this->hrdAdmin())->post("/admin/trainings/{$training->id}/remind")->assertSessionHasErrors('training');
         Mail::assertSentCount(1);
     }
 }

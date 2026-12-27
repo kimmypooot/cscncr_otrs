@@ -62,21 +62,21 @@ class PeriodReportTest extends TestCase
         $quarters = array_map(fn (int $q) => app(PeriodReport::class)->build('quarter', 2026, $q), [1, 2, 3, 4]);
 
         $this->assertSame($year['participants'], array_sum(array_column($quarters, 'participants')));
-        $this->actingAs($hrd)->get('/collections?year=2026')->assertInertia(fn ($page) => $page
+        $this->actingAs($hrd)->get('/admin/collections?year=2026')->assertInertia(fn ($page) => $page
             ->where('totals.paidAmount', fn ($amount) => (float) $amount === (float) $year['revenue']['paidAmount']));
     }
 
     public function test_the_page_and_the_download_show_it(): void
     {
-        $this->actingAs($this->hrdAdmin())->get('/reports?period=month&year=2026&number=6')->assertInertia(fn ($page) => $page
+        $this->actingAs($this->hrdAdmin())->get('/admin/reports?period=month&year=2026&number=6')->assertInertia(fn ($page) => $page
             ->component('reports/Index')->where('report.title', 'June 2026')->where('report.participants', 2));
 
-        $csv = $this->get('/reports/export?period=month&year=2026&number=6')->assertOk()->streamedContent();
+        $csv = $this->get('/admin/reports/export?period=month&year=2026&number=6')->assertOk()->streamedContent();
         $this->assertStringContainsString("'=Ethics", $csv);
         $this->assertStringContainsString('Paid,1,1000.00', $csv);
 
         // Nonsense in the address falls back instead of failing.
-        $this->get('/reports?period=x&year=9&number=77')->assertOk();
+        $this->get('/admin/reports?period=x&year=9&number=77')->assertOk();
     }
 
     public function test_people_of_a_cancelled_training_are_not_counted(): void

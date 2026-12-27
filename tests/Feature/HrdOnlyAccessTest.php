@@ -37,30 +37,30 @@ final class HrdOnlyAccessTest extends TestCase
 
     /** Every route that must be HRD-only, as method => uri. */
     private const HRD_ROUTES = [
-        ['get', 'documents'],
-        ['get', 'documents/create'],
-        ['get', 'programmes'],
-        ['get', 'training-names'],
-        ['get', 'participants'],
-        ['get', 'collecting-officers'],
-        ['get', 'backups'],
-        ['get', 'collections'],
-        ['get', 'collections/export'],
-        ['get', 'activity-log'],
-        ['get', 'hrd-calendar'],
-        ['get', 'site-maintenance'],
-        ['get', 'landing-page'],
-        ['get', 'staff-passwords'],
-        ['get', 'duplicate-accounts'],
-        ['get', 'supervisory-courses'],
-        ['get', 'reports'],
-        ['get', 'waitlist'],
-        ['get', 'demand'],
-        ['get', 'demand/export'],
-        ['get', 'reports/export'],
-        ['get', 'email-templates'],
-        ['get', 'email-templates/create'],
-        ['get', 'email-templates/zoom/edit'],
+        ['get', 'admin/documents'],
+        ['get', 'admin/documents/create'],
+        ['get', 'admin/programmes'],
+        ['get', 'admin/training-names'],
+        ['get', 'admin/all-participants'],
+        ['get', 'admin/collecting-officers'],
+        ['get', 'admin/backups'],
+        ['get', 'admin/collections'],
+        ['get', 'admin/collections/export'],
+        ['get', 'admin/activity-log'],
+        ['get', 'admin/hrd-calendar'],
+        ['get', 'admin/site-maintenance'],
+        ['get', 'admin/landing-page'],
+        ['get', 'admin/staff-passwords'],
+        ['get', 'admin/duplicate-accounts'],
+        ['get', 'admin/supervisory-courses'],
+        ['get', 'admin/reports'],
+        ['get', 'admin/waitlist'],
+        ['get', 'admin/demand'],
+        ['get', 'admin/demand/export'],
+        ['get', 'admin/reports/export'],
+        ['get', 'admin/email-templates'],
+        ['get', 'admin/email-templates/create'],
+        ['get', 'admin/email-templates/zoom/edit'],
     ];
 
     protected function setUp(): void
@@ -131,8 +131,8 @@ final class HrdOnlyAccessTest extends TestCase
 
         $fieldOffice = $this->fieldOffice('DOH');
 
-        $real = $this->actingAs($fieldOffice)->get("documents/{$document->id}");
-        $missing = $this->actingAs($fieldOffice)->get('documents/999999');
+        $real = $this->actingAs($fieldOffice)->get("admin/documents/{$document->id}");
+        $missing = $this->actingAs($fieldOffice)->get('admin/documents/999999');
 
         $real->assertForbidden();
         $missing->assertForbidden();

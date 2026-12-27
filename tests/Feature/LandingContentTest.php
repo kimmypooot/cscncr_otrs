@@ -186,6 +186,6 @@ class LandingContentTest extends TestCase
 
     public function test_an_unknown_section_is_not_found(): void
     {
-        $this->post('/landing-page/other', [])->assertNotFound();
+        $this->post('/admin/landing-page/other', [])->assertNotFound();
     }
 }

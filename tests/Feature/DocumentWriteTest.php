@@ -124,7 +124,7 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload())->assertRedirect();
+        $this->post('/admin/documents', $this->validPayload())->assertRedirect();
 
         $doc = HrdDocument::sole();
 
@@ -141,7 +141,7 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $redirect = $this->post('/documents', $this->validPayload());
+        $redirect = $this->post('/admin/documents', $this->validPayload());
         $doc = HrdDocument::sole();
 
         // First view: the token is present and hashes to the stored value.
@@ -153,7 +153,7 @@ class DocumentWriteTest extends TestCase
         });
 
         // Second view: gone, because only the hash was ever stored.
-        $this->get("/documents/{$doc->id}")
+        $this->get("/admin/documents/{$doc->id}")
             ->assertInertia(fn ($page) => $page->where('oneTimeToken', null));
     }
 
@@ -161,7 +161,7 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $redirect = $this->post('/documents', $this->validPayload());
+        $redirect = $this->post('/admin/documents', $this->validPayload());
 
         $token = null;
         $this->followRedirects($redirect)->assertInertia(function ($page) use (&$token) {
@@ -182,7 +182,7 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload(['sequence_no' => '']));
+        $this->post('/admin/documents', $this->validPayload(['sequence_no' => '']));
 
         // 430 is the paper logbook's high-water mark for this 2026 series.
         $this->assertSame(431, HrdDocument::sole()->sequence_no);
@@ -194,7 +194,7 @@ class DocumentWriteTest extends TestCase
         // the floor must not apply to it.
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload(['sequence_no' => '12']))->assertRedirect();
+        $this->post('/admin/documents', $this->validPayload(['sequence_no' => '12']))->assertRedirect();
 
         $this->assertSame(12, HrdDocument::sole()->sequence_no);
     }
@@ -203,8 +203,8 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload(['sequence_no' => '200']));
-        $this->post('/documents', $this->validPayload(['sequence_no' => '200']))
+        $this->post('/admin/documents', $this->validPayload(['sequence_no' => '200']));
+        $this->post('/admin/documents', $this->validPayload(['sequence_no' => '200']))
             ->assertSessionHasErrors('sequence_no');
 
         $this->assertSame(1, HrdDocument::count());
@@ -214,8 +214,8 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload(['sequence_no' => '200']));
-        $this->post('/documents', $this->validPayload([
+        $this->post('/admin/documents', $this->validPayload(['sequence_no' => '200']));
+        $this->post('/admin/documents', $this->validPayload([
             'sequence_no'   => '200',
             'document_type' => 'CSC NCR Memo No.',
         ]))->assertSessionHasNoErrors();
@@ -227,7 +227,7 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload(['document_type' => 'Invented Memo No.']))
+        $this->post('/admin/documents', $this->validPayload(['document_type' => 'Invented Memo No.']))
             ->assertSessionHasErrors('document_type');
 
         $this->assertSame(0, HrdDocument::count());
@@ -237,13 +237,13 @@ class DocumentWriteTest extends TestCase
     {
         $this->actingAsHrd();
 
-        $this->post('/documents', $this->validPayload(['status' => 'ARCHIVED']))
+        $this->post('/admin/documents', $this->validPayload(['status' => 'ARCHIVED']))
             ->assertSessionHasErrors('status');
     }
 
     public function test_creating_requires_authentication(): void
     {
-        $this->post('/documents', $this->validPayload())->assertRedirect('/login');
+        $this->post('/admin/documents', $this->validPayload())->assertRedirect('/login');
 
         $this->assertSame(0, HrdDocument::count());
     }
@@ -255,10 +255,10 @@ class DocumentWriteTest extends TestCase
     public function test_editing_changes_the_editable_fields(): void
     {
         $this->actingAsHrd();
-        $this->post('/documents', $this->validPayload());
+        $this->post('/admin/documents', $this->validPayload());
         $doc = HrdDocument::sole();
 
-        $this->put("/documents/{$doc->id}", [
+        $this->put("/admin/documents/{$doc->id}", [
             'to_for'      => 'Regional Director',
             'subject'     => 'Amended subject',
             'remarks'     => 'Updated note',
@@ -275,10 +275,10 @@ class DocumentWriteTest extends TestCase
         // Together they pick the numbering series; changing either would orphan
         // the number already allocated.
         $this->actingAsHrd();
-        $this->post('/documents', $this->validPayload());
+        $this->post('/admin/documents', $this->validPayload());
         $doc = HrdDocument::sole();
 
-        $this->put("/documents/{$doc->id}", [
+        $this->put("/admin/documents/{$doc->id}", [
             'to_for'        => $doc->to_for,
             'subject'       => $doc->subject,
             'sequence_no'   => $doc->sequence_no,
@@ -294,10 +294,10 @@ class DocumentWriteTest extends TestCase
     public function test_changing_the_sequence_number_is_audited_separately(): void
     {
         $this->actingAsHrd();
-        $this->post('/documents', $this->validPayload());
+        $this->post('/admin/documents', $this->validPayload());
         $doc = HrdDocument::sole();
 
-        $this->put("/documents/{$doc->id}", [
+        $this->put("/admin/documents/{$doc->id}", [
             'to_for'      => $doc->to_for,
             'subject'     => $doc->subject,
             'remarks'     => $doc->remarks,
@@ -318,7 +318,7 @@ class DocumentWriteTest extends TestCase
     private function documentWithStatus(string $status): HrdDocument
     {
         $this->actingAsHrd();
-        $this->post('/documents', $this->validPayload(['status' => 'DRAFT']));
+        $this->post('/admin/documents', $this->validPayload(['status' => 'DRAFT']));
 
         // latest(), not sole(): a test may create several documents, and
         // sole() does not filter soft-deleted rows either.
@@ -335,7 +335,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('DRAFT');
 
-        $this->post("/documents/{$doc->id}/activate")->assertRedirect();
+        $this->post("/admin/documents/{$doc->id}/activate")->assertRedirect();
 
         $this->assertSame('ACTIVE', $doc->refresh()->status);
         $this->assertNotNull($doc->activated_at);
@@ -346,7 +346,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('ACTIVE');
 
-        $this->post("/documents/{$doc->id}/activate")->assertSessionHasErrors('status');
+        $this->post("/admin/documents/{$doc->id}/activate")->assertSessionHasErrors('status');
 
         $this->assertSame('ACTIVE', $doc->refresh()->status);
     }
@@ -354,11 +354,11 @@ class DocumentWriteTest extends TestCase
     public function test_only_an_active_document_can_be_archived(): void
     {
         $draft = $this->documentWithStatus('DRAFT');
-        $this->post("/documents/{$draft->id}/archive")->assertSessionHasErrors('status');
+        $this->post("/admin/documents/{$draft->id}/archive")->assertSessionHasErrors('status');
         $this->assertSame('DRAFT', $draft->refresh()->status);
 
         $draft->update(['status' => 'ACTIVE']);
-        $this->post("/documents/{$draft->id}/archive")->assertRedirect();
+        $this->post("/admin/documents/{$draft->id}/archive")->assertRedirect();
         $this->assertSame('ARCHIVED', $draft->refresh()->status);
     }
 
@@ -366,7 +366,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('ACTIVE');
 
-        $this->post("/documents/{$doc->id}/revoke", ['revoke_reason' => ''])
+        $this->post("/admin/documents/{$doc->id}/revoke", ['revoke_reason' => ''])
             ->assertSessionHasErrors('revoke_reason');
 
         $this->assertSame('ACTIVE', $doc->refresh()->status);
@@ -376,7 +376,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('ACTIVE');
 
-        $this->post("/documents/{$doc->id}/revoke", ['revoke_reason' => 'Superseded by a later order'])
+        $this->post("/admin/documents/{$doc->id}/revoke", ['revoke_reason' => 'Superseded by a later order'])
             ->assertRedirect();
 
         $doc->refresh();
@@ -392,7 +392,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('DRAFT');
 
-        $this->post("/documents/{$doc->id}/revoke", ['revoke_reason' => 'nope'])
+        $this->post("/admin/documents/{$doc->id}/revoke", ['revoke_reason' => 'nope'])
             ->assertSessionHasErrors('status');
     }
 
@@ -401,9 +401,9 @@ class DocumentWriteTest extends TestCase
         // Otherwise a later revocation could inherit a stale reason from an
         // earlier one.
         $doc = $this->documentWithStatus('ACTIVE');
-        $this->post("/documents/{$doc->id}/revoke", ['revoke_reason' => 'Issued in error']);
+        $this->post("/admin/documents/{$doc->id}/revoke", ['revoke_reason' => 'Issued in error']);
 
-        $this->post("/documents/{$doc->id}/restore")->assertRedirect();
+        $this->post("/admin/documents/{$doc->id}/restore")->assertRedirect();
 
         $doc->refresh();
         $this->assertSame('ACTIVE', $doc->status);
@@ -414,7 +414,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('ACTIVE');
 
-        $this->post("/documents/{$doc->id}/restore")->assertSessionHasErrors('status');
+        $this->post("/admin/documents/{$doc->id}/restore")->assertSessionHasErrors('status');
     }
 
     // =====================================================================
@@ -425,7 +425,7 @@ class DocumentWriteTest extends TestCase
     {
         $doc = $this->documentWithStatus('DRAFT');
 
-        $this->delete("/documents/{$doc->id}")->assertRedirect('/documents');
+        $this->delete("/admin/documents/{$doc->id}")->assertRedirect('/admin/documents');
 
         $this->assertNotNull($doc->refresh()->deleted_at);
         // The row survives — only the visibility filter changes.
@@ -439,7 +439,7 @@ class DocumentWriteTest extends TestCase
         foreach (['ACTIVE', 'ARCHIVED', 'REVOKED'] as $status) {
             $doc = $this->documentWithStatus($status);
 
-            $this->delete("/documents/{$doc->id}")->assertSessionHasErrors('status');
+            $this->delete("/admin/documents/{$doc->id}")->assertSessionHasErrors('status');
 
             $this->assertNull($doc->refresh()->deleted_at);
 
@@ -450,10 +450,10 @@ class DocumentWriteTest extends TestCase
     public function test_a_soft_deleted_document_is_gone_from_the_index_and_details(): void
     {
         $doc = $this->documentWithStatus('DRAFT');
-        $this->delete("/documents/{$doc->id}");
+        $this->delete("/admin/documents/{$doc->id}");
 
-        $this->get('/documents')->assertInertia(fn ($page) => $page->where('documents', []));
-        $this->get("/documents/{$doc->id}")->assertNotFound();
+        $this->get('/admin/documents')->assertInertia(fn ($page) => $page->where('documents', []));
+        $this->get("/admin/documents/{$doc->id}")->assertNotFound();
     }
 
     // =====================================================================
@@ -463,7 +463,7 @@ class DocumentWriteTest extends TestCase
     public function test_the_qr_encodes_the_verification_url_and_carries_the_seal(): void
     {
         $this->actingAsHrd();
-        $this->post('/documents', $this->validPayload());
+        $this->post('/admin/documents', $this->validPayload());
 
         $svg = File::get($this->qrDir . '/CSC_NCR-2026-0001.svg');
 
@@ -481,10 +481,10 @@ class DocumentWriteTest extends TestCase
         auth()->logout();
 
         foreach (['activate', 'archive', 'restore'] as $action) {
-            $this->post("/documents/{$doc->id}/{$action}")->assertRedirect('/login');
+            $this->post("/admin/documents/{$doc->id}/{$action}")->assertRedirect('/login');
         }
 
-        $this->delete("/documents/{$doc->id}")->assertRedirect('/login');
+        $this->delete("/admin/documents/{$doc->id}")->assertRedirect('/login');
 
         $this->assertSame('DRAFT', $doc->refresh()->status);
         $this->assertNull($doc->deleted_at);
@@ -501,16 +501,16 @@ class DocumentWriteTest extends TestCase
 
         try {
             $user = $this->actingAsHrd();
-            $this->post('/documents', $this->validPayload());
+            $this->post('/admin/documents', $this->validPayload());
             $doc = HrdDocument::sole();
 
-            $this->get("/documents/{$doc->id}/file")->assertNotFound();
+            $this->get("/admin/documents/{$doc->id}/file")->assertNotFound();
 
             $path = "documents/{$doc->document_code}/signed.pdf";
             file_put_contents(SecureStorage::writeTargetForDocumentFile($path), '%PDF-1.4 test');
             $doc->update(['file_path' => $path, 'file_original_name' => 'signed.pdf']);
 
-            $response = $this->get("/documents/{$doc->id}/file")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $response = $this->get("/admin/documents/{$doc->id}/file")->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
             $this->assertDatabaseHas('hrd_document_audit_log', [
                 'document_id' => $doc->id, 'action' => 'FILE_DOWNLOADED', 'actor' => $user->username,
@@ -518,7 +518,7 @@ class DocumentWriteTest extends TestCase
 
             // A tampered path must not leave the storage folder.
             $doc->update(['file_path' => 'documents/../../../../../.env']);
-            $this->get("/documents/{$doc->id}/file")->assertNotFound();
+            $this->get("/admin/documents/{$doc->id}/file")->assertNotFound();
         } finally {
             File::deleteDirectory($root);
         }
@@ -527,24 +527,24 @@ class DocumentWriteTest extends TestCase
     public function test_only_hrd_reaches_the_file_and_the_qr_replacement(): void
     {
         $this->actingAsHrd();
-        $this->post('/documents', $this->validPayload());
+        $this->post('/admin/documents', $this->validPayload());
         $doc = HrdDocument::sole();
         $hash = $doc->token_hash;
 
         $this->actingAs($this->fieldOffice());
-        $this->get("/documents/{$doc->id}/file")->assertForbidden();
-        $this->post("/documents/{$doc->id}/regenerate-qr")->assertForbidden();
+        $this->get("/admin/documents/{$doc->id}/file")->assertForbidden();
+        $this->post("/admin/documents/{$doc->id}/regenerate-qr")->assertForbidden();
         $this->assertSame($hash, $doc->refresh()->token_hash);
     }
 
     public function test_replacing_the_qr_retires_the_old_link(): void
     {
         $this->actingAsHrd();
-        $old = $this->post('/documents', $this->validPayload())->getSession()->get('raw_token');
+        $old = $this->post('/admin/documents', $this->validPayload())->getSession()->get('raw_token');
         $doc = HrdDocument::sole();
 
-        $new = $this->post("/documents/{$doc->id}/regenerate-qr")
-            ->assertRedirect("/documents/{$doc->id}")
+        $new = $this->post("/admin/documents/{$doc->id}/regenerate-qr")
+            ->assertRedirect("/admin/documents/{$doc->id}")
             ->getSession()->get('raw_token');
 
         $service = app(DocumentService::class);

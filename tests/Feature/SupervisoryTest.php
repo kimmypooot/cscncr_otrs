@@ -108,8 +108,8 @@ class SupervisoryTest extends TestCase
             ->assertSessionHasNoErrors();
         $person = Participant::query()->sole();
 
-        $this->actingAs($this->fieldOffice('DOH'))->get("/participants/{$person->id}/files/supervisory")->assertOk();
-        $this->actingAs($this->fieldOffice('MANILA'))->get("/participants/{$person->id}/files/supervisory")->assertForbidden();
+        $this->actingAs($this->fieldOffice('DOH'))->get("/admin/participants/{$person->id}/files/supervisory")->assertOk();
+        $this->actingAs($this->fieldOffice('MANILA'))->get("/admin/participants/{$person->id}/files/supervisory")->assertForbidden();
     }
 
     public function test_the_list_shows_who_attended_with_their_whole_history(): void
@@ -118,7 +118,7 @@ class SupervisoryTest extends TestCase
         DB::table('supervisory_courses')->update(['name' => $this->course->name]);
         $second = $this->training(['name' => 'SDC Track 2', 'start_date' => '2025-05-05', 'end_date' => '2025-05-06']);
         $hrd = $this->hrdAdmin();
-        $this->actingAs($hrd)->put('/supervisory-courses', ['name' => 'SDC Track 2', 'supervisory' => true])->assertSessionHasNoErrors();
+        $this->actingAs($hrd)->put('/admin/supervisory-courses', ['name' => 'SDC Track 2', 'supervisory' => true])->assertSessionHasNoErrors();
 
         $this->register($this->course, ['email' => 'A@x.ph', 'lname' => 'ABAD', 'day2_status' => 'Present 08:00 AM']);
         $this->register($second, ['email' => 'a@x.ph', 'lname' => 'ABAD', 'status_training' => 'Completed']);
@@ -126,14 +126,14 @@ class SupervisoryTest extends TestCase
         $this->register($this->course, ['lname' => 'CANCELLED', 'status' => 'Cancelled', 'day1_status' => 'Present 08:00 AM']);
         $this->register($this->training(['name' => 'Records']), ['lname' => 'OTHER', 'status_training' => 'Completed']);
 
-        $this->get('/supervisory-courses?year=2025')->assertInertia(fn ($page) => $page
+        $this->get('/admin/supervisory-courses?year=2025')->assertInertia(fn ($page) => $page
             ->component('supervisory/Index')
             ->has('people.data', 1)
             ->has('people.data.0.runs', 2)
             ->where('years', [2026, 2025]));
 
-        $this->put('/supervisory-courses', ['name' => 'SDC Track 2', 'supervisory' => false]);
-        $this->get('/supervisory-courses?year=2025')->assertInertia(fn ($page) => $page->has('people.data', 0));
+        $this->put('/admin/supervisory-courses', ['name' => 'SDC Track 2', 'supervisory' => false]);
+        $this->get('/admin/supervisory-courses?year=2025')->assertInertia(fn ($page) => $page->has('people.data', 0));
     }
 
     public function test_a_document_nobody_asked_for_is_not_kept(): void
@@ -149,7 +149,7 @@ class SupervisoryTest extends TestCase
     {
         DB::table('supervisory_courses')->update(['name' => $this->course->name . ' ']);
 
-        $this->actingAs($this->hrdAdmin())->get('/supervisory-courses')->assertInertia(fn ($page) => $page->where('courses.0.marked', true));
+        $this->actingAs($this->hrdAdmin())->get('/admin/supervisory-courses')->assertInertia(fn ($page) => $page->where('courses.0.marked', true));
     }
 
     public function test_deleting_a_person_records_where_their_document_is(): void
@@ -157,7 +157,7 @@ class SupervisoryTest extends TestCase
         $person = $this->register($this->course);
         DB::table('supervisory_documents')->insert(['participant_id' => $person->id, 'file_path' => 'x/order.pdf']);
 
-        $this->actingAs($this->hrdAdmin())->delete("/participants/{$person->id}");
+        $this->actingAs($this->hrdAdmin())->delete("/admin/participants/{$person->id}");
 
         $this->assertStringContainsString('x/order.pdf', (string) DB::table('audit_log')->where('action', 'PARTICIPANT_DELETED')->value('before_json'));
     }

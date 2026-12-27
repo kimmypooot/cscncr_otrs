@@ -81,8 +81,8 @@ class AddParticipantTest extends TestCase
     {
         $training = $this->makeTraining();
 
-        $this->get("/trainings/{$training->id}/participants/create")->assertRedirect('/login');
-        $this->post("/trainings/{$training->id}/participants", $this->validPayload())->assertRedirect('/login');
+        $this->get("/admin/trainings/{$training->id}/participants/create")->assertRedirect('/login');
+        $this->post("/admin/trainings/{$training->id}/participants", $this->validPayload())->assertRedirect('/login');
         $this->assertSame(0, Participant::query()->count());
     }
 
@@ -91,11 +91,11 @@ class AddParticipantTest extends TestCase
         $training = $this->makeTraining(['status' => 'Inactive', 'deadline' => now()->subWeek()->toDateString()]);
 
         $this->actingAs($this->hrdAdmin())
-            ->post("/trainings/{$training->id}/participants", $this->validPayload([
+            ->post("/admin/trainings/{$training->id}/participants", $this->validPayload([
                 'salary_grade' => '', 'position_level' => '', 'employment_status' => '',
             ]))
             ->assertSessionHasNoErrors()
-            ->assertRedirect("/trainings/{$training->id}/participants");
+            ->assertRedirect("/admin/trainings/{$training->id}/participants");
 
         $p = Participant::query()->sole();
         $this->assertSame(['DOH', 'Pending', ''], [$p->location, $p->status, $p->position_level]);
@@ -114,7 +114,7 @@ class AddParticipantTest extends TestCase
         ParticipantProfile::setPassword('juan.santos@example.gov.ph', 'a-sufficiently-long-password');
 
         $this->actingAs($this->hrdAdmin())
-            ->post("/trainings/{$this->makeTraining()->id}/participants", $this->validPayload())
+            ->post("/admin/trainings/{$this->makeTraining()->id}/participants", $this->validPayload())
             ->assertSessionHasNoErrors();
 
         Mail::assertSent(ParticipantUpdate::class, fn (ParticipantUpdate $mail): bool => (bool) $mail
@@ -126,8 +126,8 @@ class AddParticipantTest extends TestCase
         $training = $this->makeTraining();
         $this->actingAs($this->fieldOffice('DOH'));
 
-        $this->get("/trainings/{$training->id}/participants/create")->assertForbidden();
-        $this->post("/trainings/{$training->id}/participants", $this->validPayload())->assertForbidden();
+        $this->get("/admin/trainings/{$training->id}/participants/create")->assertForbidden();
+        $this->post("/admin/trainings/{$training->id}/participants", $this->validPayload())->assertForbidden();
         $this->assertSame(0, Participant::query()->count());
     }
 
@@ -136,11 +136,11 @@ class AddParticipantTest extends TestCase
         $this->actingAs($this->hrdAdmin());
 
         $full = $this->makeTraining(['name' => 'Full', 'slots' => 0]);
-        $this->post("/trainings/{$full->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
+        $this->post("/admin/trainings/{$full->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
 
         $open = $this->makeTraining();
-        $this->post("/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasNoErrors();
-        $this->post("/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
+        $this->post("/admin/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasNoErrors();
+        $this->post("/admin/trainings/{$open->id}/participants", $this->validPayload())->assertSessionHasErrors('training_id');
 
         $this->assertSame(1, Participant::query()->count());
         $this->assertSame(4, $open->fresh()->slots);

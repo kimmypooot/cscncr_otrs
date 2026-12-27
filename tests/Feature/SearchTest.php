@@ -27,7 +27,7 @@ class SearchTest extends TestCase
     public function test_a_person_is_found_by_name_in_either_order(): void
     {
         foreach (['juan santos', 'Santos, Juan'] as $q) {
-            $this->actingAs($this->hrdAdmin())->get('/search?q=' . urlencode($q))->assertInertia(fn ($page) => $page
+            $this->actingAs($this->hrdAdmin())->get('/admin/search?q=' . urlencode($q))->assertInertia(fn ($page) => $page
                 ->component('Search')
                 ->has('participants', 1)
                 ->where('participants.0.name', 'SANTOS, JUAN'));
@@ -38,8 +38,8 @@ class SearchTest extends TestCase
     {
         $doh = $this->fieldOffice('DOH');
 
-        $this->actingAs($doh)->get('/search?q=cruz')->assertInertia(fn ($page) => $page->has('participants', 0));
-        $this->actingAs($doh)->get('/search?q=leadership')->assertInertia(fn ($page) => $page->has('trainings', 1));
+        $this->actingAs($doh)->get('/admin/search?q=cruz')->assertInertia(fn ($page) => $page->has('participants', 0));
+        $this->actingAs($doh)->get('/admin/search?q=leadership')->assertInertia(fn ($page) => $page->has('trainings', 1));
     }
 
     public function test_a_curly_quote_is_made_plain_and_an_emoji_finds_nothing(): void
@@ -47,14 +47,14 @@ class SearchTest extends TestCase
         $this->register($this->training(), ['lname' => "O'BRIEN"]);
         $this->actingAs($this->hrdAdmin());
 
-        $this->get('/search?q=' . urlencode('O’Brien'))->assertInertia(fn ($page) => $page->has('participants', 1));
-        $this->get('/search?q=' . urlencode('santos 😀'))->assertInertia(fn ($page) => $page->where('tooShort', false)->has('participants', 0));
+        $this->get('/admin/search?q=' . urlencode('O’Brien'))->assertInertia(fn ($page) => $page->has('participants', 1));
+        $this->get('/admin/search?q=' . urlencode('santos 😀'))->assertInertia(fn ($page) => $page->where('tooShort', false)->has('participants', 0));
     }
 
     public function test_one_letter_returns_nothing_and_a_visitor_must_sign_in(): void
     {
-        $this->get('/search?q=santos')->assertRedirect('/login');
-        $this->actingAs($this->hrdAdmin())->get('/search?q=a')->assertInertia(fn ($page) => $page
+        $this->get('/admin/search?q=santos')->assertRedirect('/login');
+        $this->actingAs($this->hrdAdmin())->get('/admin/search?q=a')->assertInertia(fn ($page) => $page
             ->where('tooShort', true)->has('participants', 0)->has('trainings', 0));
     }
 }

@@ -100,8 +100,8 @@ class ParticipantHomeTest extends TestCase
 
     public function test_old_links_still_arrive(): void
     {
-        $this->get('/my-trainings/trainings?upload=5')->assertRedirect(route('my-trainings.index', ['upload' => 5]));
-        $this->get('/my-trainings/qr-code')->assertRedirect(route('my-trainings.section', 'account'));
+        $this->get('/participant/my-trainings/trainings?upload=5')->assertRedirect(route('my-trainings.index', ['upload' => 5]));
+        $this->get('/participant/my-trainings/qr-code')->assertRedirect(route('my-trainings.section', 'account'));
         $this->get(route('my-trainings.section', 'account'))->assertRedirect(route('my-trainings.index'));
     }
 

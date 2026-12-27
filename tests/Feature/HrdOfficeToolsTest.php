@@ -55,11 +55,11 @@ final class HrdOfficeToolsTest extends TestCase
         $event = $this->event();
 
         foreach ([
-            ['put', "staff-passwords/{$office->id}", ['password' => self::NEW, 'password_confirmation' => self::NEW]],
-            ['put', 'site-maintenance', ['enabled' => true]],
-            ['post', 'hrd-calendar', $this->entry()],
-            ['put', "hrd-calendar/{$event->id}", $this->entry()],
-            ['delete', "hrd-calendar/{$event->id}", []],
+            ['put', "admin/staff-passwords/{$office->id}", ['password' => self::NEW, 'password_confirmation' => self::NEW]],
+            ['put', 'admin/site-maintenance', ['enabled' => true]],
+            ['post', 'admin/hrd-calendar', $this->entry()],
+            ['put', "admin/hrd-calendar/{$event->id}", $this->entry()],
+            ['delete', "admin/hrd-calendar/{$event->id}", []],
         ] as [$method, $uri, $data]) {
             $this->actingAs($office)->$method($uri, $data)->assertForbidden();
         }
@@ -113,7 +113,7 @@ final class HrdOfficeToolsTest extends TestCase
     {
         $this->seedCollections();
 
-        $this->actingAs($this->hrdAdmin())->get('collections?year=2026')->assertInertia(
+        $this->actingAs($this->hrdAdmin())->get('admin/collections?year=2026')->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->component('collections/Index')
                 ->has('rows', 3)
@@ -134,9 +134,9 @@ final class HrdOfficeToolsTest extends TestCase
         $this->seedCollections();
         $hrd = $this->hrdAdmin();
 
-        $this->actingAs($hrd)->get('collections?year=2026&month=3')
+        $this->actingAs($hrd)->get('admin/collections?year=2026&month=3')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('rows', 1));
-        $this->actingAs($hrd)->get('collections?year=&month=3')
+        $this->actingAs($hrd)->get('admin/collections?year=&month=3')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('rows', 2)->where('filters.year', null));
     }
 
@@ -144,7 +144,7 @@ final class HrdOfficeToolsTest extends TestCase
     {
         $this->seedCollections();
 
-        $csv = $this->actingAs($this->hrdAdmin())->get('collections/export?year=2026')
+        $csv = $this->actingAs($this->hrdAdmin())->get('admin/collections/export?year=2026')
             ->assertDownload('report-of-collections-2026.csv')
             ->streamedContent();
 
@@ -156,7 +156,7 @@ final class HrdOfficeToolsTest extends TestCase
 
     private function setPassword(StaffUser $by, StaffUser $for, string $password = self::NEW): TestResponse
     {
-        return $this->actingAs($by)->put("staff-passwords/{$for->id}", [
+        return $this->actingAs($by)->put("admin/staff-passwords/{$for->id}", [
             'password' => $password, 'password_confirmation' => $password,
         ]);
     }
@@ -212,7 +212,7 @@ final class HrdOfficeToolsTest extends TestCase
 
         $this->assertStringNotContainsString(
             '$2y$',
-            $this->actingAs($this->hrdAdmin())->get('staff-passwords')->assertOk()->getContent(),
+            $this->actingAs($this->hrdAdmin())->get('admin/staff-passwords')->assertOk()->getContent(),
         );
     }
 
@@ -222,12 +222,12 @@ final class HrdOfficeToolsTest extends TestCase
 
         // Real sign-in: actingAs() would pin the user object and hide the change.
         $this->post('login', ['username' => $office->username, 'password' => 'a-sufficiently-long-password']);
-        $this->get('dashboard')->assertOk();
+        $this->get('admin/dashboard')->assertOk();
 
         DB::table('users_cscncr')->where('id', $office->id)->update(['password' => bcrypt(self::NEW)]);
         $this->app['auth']->forgetGuards();
 
-        $this->get('dashboard')->assertRedirect(route('login', absolute: false));
+        $this->get('admin/dashboard')->assertRedirect(route('login', absolute: false));
     }
 
     public function test_changing_your_own_password_keeps_you_signed_in(): void
@@ -235,16 +235,16 @@ final class HrdOfficeToolsTest extends TestCase
         $office = $this->fieldOffice('DOH');
 
         $this->post('login', ['username' => $office->username, 'password' => 'a-sufficiently-long-password']);
-        $this->get('dashboard')->assertOk();
+        $this->get('admin/dashboard')->assertOk();
         $this->app['auth']->forgetGuards();
 
-        $this->put('settings/password', [
+        $this->put('admin/settings/password', [
             'current_password' => 'a-sufficiently-long-password',
             'password' => self::NEW, 'password_confirmation' => self::NEW,
         ])->assertSessionHasNoErrors();
         $this->app['auth']->forgetGuards();
 
-        $this->get('dashboard')->assertOk();
+        $this->get('admin/dashboard')->assertOk();
     }
 
     // ------------------------------------------------------------ maintenance
@@ -253,11 +253,11 @@ final class HrdOfficeToolsTest extends TestCase
     {
         $hrd = $this->hrdAdmin();
 
-        $this->actingAs($hrd)->put('site-maintenance', ['enabled' => true, 'title' => 'Back soon'])->assertSessionHasNoErrors();
+        $this->actingAs($hrd)->put('admin/site-maintenance', ['enabled' => true, 'title' => 'Back soon'])->assertSessionHasNoErrors();
         $this->app['auth']->forgetGuards();
         $this->get('/')->assertStatus(503)->assertSee('Back soon');
 
-        $this->actingAs($hrd)->put('site-maintenance', ['enabled' => false])->assertSessionHasNoErrors();
+        $this->actingAs($hrd)->put('admin/site-maintenance', ['enabled' => false])->assertSessionHasNoErrors();
         $this->app['auth']->forgetGuards();
         $this->get('/')->assertOk();
 
@@ -271,7 +271,7 @@ final class HrdOfficeToolsTest extends TestCase
     /** The legacy public page echoes these columns raw. */
     public function test_the_copy_is_stored_encoded_and_shown_decoded(): void
     {
-        $this->actingAs($this->hrdAdmin())->put('site-maintenance', [
+        $this->actingAs($this->hrdAdmin())->put('admin/site-maintenance', [
             'enabled' => true,
             'title'   => 'We\'ll be back <script>alert(1)</script>',
             'eta'     => '" onmouseover="x',
@@ -306,7 +306,7 @@ final class HrdOfficeToolsTest extends TestCase
         $this->training('Long gone', '2026-01-05', '2026-01-06', '400');
         $this->event();
 
-        $this->actingAs($this->hrdAdmin())->get('hrd-calendar?month=2026-03')->assertInertia(
+        $this->actingAs($this->hrdAdmin())->get('admin/hrd-calendar?month=2026-03')->assertInertia(
             fn (AssertableInertia $page) => $page
                 ->component('hrd-calendar/Index')
                 ->where('from', '2026-03-01')
@@ -314,13 +314,13 @@ final class HrdOfficeToolsTest extends TestCase
                 ->has('trainings', 1)
                 ->has('events', 0)
         );
-        $this->actingAs($this->hrdAdmin())->get('hrd-calendar?month=2026-01')
+        $this->actingAs($this->hrdAdmin())->get('admin/hrd-calendar?month=2026-01')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('events', 1)->has('trainings', 1));
     }
 
     public function test_a_monthly_entry_on_the_31st_stays_at_the_end_of_the_month(): void
     {
-        $this->actingAs($this->hrdAdmin())->post('hrd-calendar', $this->entry(['recurrence' => 'monthly']))
+        $this->actingAs($this->hrdAdmin())->post('admin/hrd-calendar', $this->entry(['recurrence' => 'monthly']))
             ->assertSessionHasNoErrors();
 
         $starts = DB::table('hrd_calendar')->orderBy('start')->pluck('start');
@@ -334,19 +334,19 @@ final class HrdOfficeToolsTest extends TestCase
     public function test_an_entry_can_be_edited_and_later_copies_deleted(): void
     {
         $hrd = $this->hrdAdmin();
-        $this->actingAs($hrd)->post('hrd-calendar', $this->entry(['recurrence' => 'annually']));
-        $this->actingAs($hrd)->post('hrd-calendar', $this->entry(['title' => 'Unrelated']));
+        $this->actingAs($hrd)->post('admin/hrd-calendar', $this->entry(['recurrence' => 'annually']));
+        $this->actingAs($hrd)->post('admin/hrd-calendar', $this->entry(['title' => 'Unrelated']));
 
         $third = HrdCalendarEvent::query()->where('title', 'Planning')->orderBy('start')->skip(2)->first();
-        $this->actingAs($hrd)->delete("hrd-calendar/{$third->id}?future=1");
+        $this->actingAs($hrd)->delete("admin/hrd-calendar/{$third->id}?future=1");
         $this->assertSame(2, HrdCalendarEvent::query()->where('title', 'Planning')->count());
         $this->assertSame(1, HrdCalendarEvent::query()->where('title', 'Unrelated')->count());
 
         $first = HrdCalendarEvent::query()->where('title', 'Planning')->orderBy('start')->first();
-        $this->actingAs($hrd)->put("hrd-calendar/{$first->id}", $this->entry(['title' => 'Moved']))->assertSessionHasNoErrors();
+        $this->actingAs($hrd)->put("admin/hrd-calendar/{$first->id}", $this->entry(['title' => 'Moved']))->assertSessionHasNoErrors();
         $this->assertSame('Moved', $first->fresh()->title);
 
-        $this->actingAs($hrd)->put("hrd-calendar/{$first->id}", $this->entry(['end' => '2026-01-30T08:00']))
+        $this->actingAs($hrd)->put("admin/hrd-calendar/{$first->id}", $this->entry(['end' => '2026-01-30T08:00']))
             ->assertSessionHasErrors('end');
     }
 }

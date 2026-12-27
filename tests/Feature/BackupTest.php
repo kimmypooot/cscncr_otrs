@@ -67,14 +67,14 @@ class BackupTest extends TestCase
         // A dump holds every participant row and every bcrypt hash.
         $fieldOffice = $this->fieldOffice('DOH');
 
-        $this->actingAs($fieldOffice)->get('/backups')->assertForbidden();
-        $this->actingAs($fieldOffice)->post('/backups')->assertForbidden();
-        $this->actingAs($fieldOffice)->get('/backups/anything.sql')->assertForbidden();
+        $this->actingAs($fieldOffice)->get('/admin/backups')->assertForbidden();
+        $this->actingAs($fieldOffice)->post('/admin/backups')->assertForbidden();
+        $this->actingAs($fieldOffice)->get('/admin/backups/anything.sql')->assertForbidden();
     }
 
     public function test_an_anonymous_visitor_cannot_reach_backups(): void
     {
-        $this->get('/backups')->assertRedirect('/login');
+        $this->get('/admin/backups')->assertRedirect('/login');
     }
 
     public function test_hrd_sees_the_backup_list(): void
@@ -82,7 +82,7 @@ class BackupTest extends TestCase
         $this->seedBackup('OTRS-backup_db-01-01-2026_120000.sql');
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/backups')
+            ->get('/admin/backups')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('backups/Index')
@@ -105,7 +105,7 @@ class BackupTest extends TestCase
             '/etc/passwd',
             'subdir/../../../.env',
         ] as $attempt) {
-            $response = $this->actingAs($hrd)->get('/backups/' . $attempt);
+            $response = $this->actingAs($hrd)->get('/admin/backups/' . $attempt);
 
             $this->assertContains(
                 $response->getStatusCode(),
@@ -117,14 +117,14 @@ class BackupTest extends TestCase
 
     public function test_only_sql_filenames_are_routable(): void
     {
-        $this->actingAs($this->hrdAdmin())->get('/backups/dump.php')->assertNotFound();
-        $this->actingAs($this->hrdAdmin())->get('/backups/.env')->assertNotFound();
+        $this->actingAs($this->hrdAdmin())->get('/admin/backups/dump.php')->assertNotFound();
+        $this->actingAs($this->hrdAdmin())->get('/admin/backups/.env')->assertNotFound();
     }
 
     public function test_a_missing_backup_is_a_404_not_an_error(): void
     {
         $this->actingAs($this->hrdAdmin())
-            ->get('/backups/OTRS-backup_db-01-01-1999_000000.sql')
+            ->get('/admin/backups/OTRS-backup_db-01-01-1999_000000.sql')
             ->assertNotFound();
     }
 
@@ -133,7 +133,7 @@ class BackupTest extends TestCase
         $this->seedBackup('OTRS-backup_db-01-01-2026_120000.sql', "-- OTRS database backup\n");
 
         $this->actingAs($this->hrdAdmin())
-            ->get('/backups/OTRS-backup_db-01-01-2026_120000.sql')
+            ->get('/admin/backups/OTRS-backup_db-01-01-2026_120000.sql')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/sql')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -158,7 +158,7 @@ class BackupTest extends TestCase
             RateLimiter::hit('backup:cscncr.hrd', 600);
         }
 
-        $this->actingAs($hrd)->post('/backups')->assertSessionHasErrors('backup');
+        $this->actingAs($hrd)->post('/admin/backups')->assertSessionHasErrors('backup');
     }
 
     public function test_rate_limiting_is_keyed_per_actor_not_globally(): void

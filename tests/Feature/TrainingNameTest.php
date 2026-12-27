@@ -26,17 +26,17 @@ class TrainingNameTest extends TestCase
     {
         $this->actingAs($this->hrdAdmin());
 
-        $this->post('/training-names', ['name' => '  Records Course  '])->assertSessionHasNoErrors();
+        $this->post('/admin/training-names', ['name' => '  Records Course  '])->assertSessionHasNoErrors();
         $entry = TrainingName::query()->sole();
         $this->assertSame('Records Course', $entry->name);
 
-        $this->post('/training-names', ['name' => 'Records Course'])->assertSessionHasErrors('name');
-        $this->post('/training-names', ['name' => ''])->assertSessionHasErrors('name');
+        $this->post('/admin/training-names', ['name' => 'Records Course'])->assertSessionHasErrors('name');
+        $this->post('/admin/training-names', ['name' => ''])->assertSessionHasErrors('name');
 
-        $this->put('/training-names/' . $entry->id, ['name' => 'Records Course II'])->assertSessionHasNoErrors();
+        $this->put('/admin/training-names/' . $entry->id, ['name' => 'Records Course II'])->assertSessionHasNoErrors();
         $this->assertSame('Records Course II', $entry->refresh()->name);
 
-        $this->delete('/training-names/' . $entry->id);
+        $this->delete('/admin/training-names/' . $entry->id);
         $this->assertSame(0, TrainingName::query()->count());
 
         $this->assertSame(
@@ -47,7 +47,7 @@ class TrainingNameTest extends TestCase
 
     public function test_a_field_office_cannot_change_the_list(): void
     {
-        $this->actingAs($this->fieldOffice())->post('/training-names', ['name' => 'X'])->assertForbidden();
+        $this->actingAs($this->fieldOffice())->post('/admin/training-names', ['name' => 'X'])->assertForbidden();
         $this->assertSame(0, TrainingName::query()->count());
     }
 }

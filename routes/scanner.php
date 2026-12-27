@@ -6,7 +6,7 @@ use App\Http\Middleware\ExpireStaffSession;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', 'auth'])->group(function (): void {
+Route::middleware(['web', 'auth'])->prefix('admin')->group(function (): void {
     Route::get('trainings/{training}/scanners', [ScannerController::class, 'index'])->whereNumber('training')->name('scanners.index');
     Route::post('trainings/{training}/scanners', [ScannerController::class, 'store'])->whereNumber('training')->name('scanners.store');
     Route::delete('scanners/{scanner}', [ScannerController::class, 'destroy'])->whereNumber('scanner')->name('scanners.destroy');

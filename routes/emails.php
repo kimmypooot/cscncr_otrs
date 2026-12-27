@@ -5,10 +5,10 @@ use App\Http\Controllers\EmailTemplateController;
 use Illuminate\Support\Facades\Route;
 
 /* For every office: EmailLog::scopeVisibleTo() keeps each to its own participants. */
-Route::get('email-log', EmailLogController::class)->middleware('auth')->name('email-log.index');
+Route::get('admin/email-log', EmailLogController::class)->middleware('auth')->name('email-log.index');
 
 /* HRD words the emails; every office sends them. {key} is a built-in email's code or a template's id. */
-Route::middleware(['auth', 'hrd'])->prefix('email-templates')->name('email-templates.')->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin/email-templates')->name('email-templates.')->group(function (): void {
     Route::get('/', [EmailTemplateController::class, 'index'])->name('index');
     Route::get('create', [EmailTemplateController::class, 'create'])->name('create');
     Route::post('/', [EmailTemplateController::class, 'store'])->name('store');

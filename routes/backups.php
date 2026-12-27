@@ -15,7 +15,7 @@
 use App\Http\Controllers\BackupController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'hrd'])->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function (): void {
     Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
 
     // POST, never GET — a crawler or prefetcher following a link must not be

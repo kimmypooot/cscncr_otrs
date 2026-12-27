@@ -166,7 +166,7 @@ class TrainingManagementTest extends TestCase
     public function test_a_new_programme_is_not_published(): void
     {
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload())
+            ->post('/admin/programmes', $this->payload())
             ->assertRedirect();
 
         $training = Training::query()->firstOrFail();
@@ -188,7 +188,7 @@ class TrainingManagementTest extends TestCase
     public function test_a_status_sent_with_the_create_form_is_ignored(): void
     {
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload(['status' => 'Active']))
+            ->post('/admin/programmes', $this->payload(['status' => 'Active']))
             ->assertRedirect();
 
         $this->assertSame(Training::STATUS_UNPUBLISHED, Training::query()->firstOrFail()->status);
@@ -201,7 +201,7 @@ class TrainingManagementTest extends TestCase
         $this->get('/trainings')->assertInertia(fn ($page) => $page->where('register', []));
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes/' . $training->id . '/publish')
+            ->post('/admin/programmes/' . $training->id . '/publish')
             ->assertSessionHasNoErrors();
 
         $this->assertTrue($training->refresh()->isPublished());
@@ -222,7 +222,7 @@ class TrainingManagementTest extends TestCase
         $this->get('/trainings')->assertInertia(fn ($page) => $page->has('register', 1));
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->delete('/programmes/' . $training->id . '/publish')
+            ->delete('/admin/programmes/' . $training->id . '/publish')
             ->assertSessionHasNoErrors();
 
         $this->assertFalse($training->refresh()->isPublished());
@@ -239,7 +239,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme();
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->put('/programmes/' . $training->id, $this->payload([
+            ->put('/admin/programmes/' . $training->id, $this->payload([
                 'location' => 'CSC NCR Training Room',
                 'status'   => 'Active',
             ]))
@@ -262,7 +262,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme(['deadline' => now()->subDay()->toDateString()]);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes/' . $training->id . '/publish')
+            ->post('/admin/programmes/' . $training->id . '/publish')
             ->assertSessionHasErrors('status');
 
         $this->assertFalse($training->refresh()->isPublished());
@@ -273,7 +273,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme(['deadline' => now()->subDays(2)->toDateString()]);
         $this->actingAs($this->hrdAdmin(), 'web');
 
-        $this->put('/programmes/' . $training->id, $this->payload([
+        $this->put('/admin/programmes/' . $training->id, $this->payload([
             'deadline' => now()->subDays(2)->toDateString(),
             'allow_late_registration' => true,
         ]))->assertSessionHasNoErrors();
@@ -281,7 +281,7 @@ class TrainingManagementTest extends TestCase
         $this->assertTrue($training->refresh()->allow_late_registration);
         $this->assertStringContainsString('allow_late_registration', $this->auditRow('TRAINING_UPDATED')->after_json);
 
-        $this->post('/programmes/' . $training->id . '/publish')->assertSessionHasNoErrors();
+        $this->post('/admin/programmes/' . $training->id . '/publish')->assertSessionHasNoErrors();
         $this->assertTrue($training->refresh()->isPublished());
     }
 
@@ -289,14 +289,14 @@ class TrainingManagementTest extends TestCase
     {
         $this->actingAs($this->hrdAdmin(), 'web');
 
-        $this->post('/programmes', $this->payload(['pillar' => '']))->assertSessionHasErrors('pillar');
-        $this->post('/programmes', $this->payload(['pillar' => 'Something else']))->assertSessionHasErrors('pillar');
+        $this->post('/admin/programmes', $this->payload(['pillar' => '']))->assertSessionHasErrors('pillar');
+        $this->post('/admin/programmes', $this->payload(['pillar' => 'Something else']))->assertSessionHasErrors('pillar');
 
-        $this->post('/programmes', $this->payload(['pillar' => 'Organizational Development & Strategic']))->assertSessionHasNoErrors();
+        $this->post('/admin/programmes', $this->payload(['pillar' => 'Organizational Development & Strategic']))->assertSessionHasNoErrors();
         $this->assertSame('Organizational Development & Strategic', Training::query()->latest('id')->first()->pillar);
 
         $older = $this->programme(['name' => 'Older Course']);
-        $this->put('/programmes/' . $older->id, $this->payload(['name' => 'Older Course', 'pillar' => '']))->assertSessionHasNoErrors();
+        $this->put('/admin/programmes/' . $older->id, $this->payload(['name' => 'Older Course', 'pillar' => '']))->assertSessionHasNoErrors();
         $this->assertSame('', $older->refresh()->pillar);
     }
 
@@ -306,8 +306,8 @@ class TrainingManagementTest extends TestCase
         Schema::table('trainings', fn (Blueprint $table) => $table->dropColumn('pillar'));
         $this->actingAs($this->hrdAdmin(), 'web');
 
-        $this->get('/programmes/create')->assertInertia(fn ($page) => $page->where('vocabulary.pillars', []));
-        $this->post('/programmes', $this->payload(['pillar' => '']))->assertSessionHasNoErrors();
+        $this->get('/admin/programmes/create')->assertInertia(fn ($page) => $page->where('vocabulary.pillars', []));
+        $this->post('/admin/programmes', $this->payload(['pillar' => '']))->assertSessionHasNoErrors();
         $this->assertSame(1, Training::query()->count());
     }
 
@@ -316,7 +316,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme(['slots' => 0, 'description' => '']);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes/' . $training->id . '/publish')
+            ->post('/admin/programmes/' . $training->id . '/publish')
             ->assertSessionHasErrors('status');
 
         $this->assertFalse($training->refresh()->isPublished());
@@ -327,7 +327,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme(['status' => Training::STATUS_PUBLISHED]);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes/' . $training->id . '/publish')
+            ->post('/admin/programmes/' . $training->id . '/publish')
             ->assertSessionHasErrors('status');
     }
 
@@ -347,14 +347,14 @@ class TrainingManagementTest extends TestCase
         $office = $this->fieldOffice('DOH');
 
         $routes = [
-            ['get', '/programmes'],
-            ['get', '/programmes/create'],
-            ['post', '/programmes'],
-            ['get', '/programmes/' . $training->id . '/edit'],
-            ['put', '/programmes/' . $training->id],
-            ['delete', '/programmes/' . $training->id],
-            ['post', '/programmes/' . $training->id . '/publish'],
-            ['delete', '/programmes/' . $training->id . '/publish'],
+            ['get', '/admin/programmes'],
+            ['get', '/admin/programmes/create'],
+            ['post', '/admin/programmes'],
+            ['get', '/admin/programmes/' . $training->id . '/edit'],
+            ['put', '/admin/programmes/' . $training->id],
+            ['delete', '/admin/programmes/' . $training->id],
+            ['post', '/admin/programmes/' . $training->id . '/publish'],
+            ['delete', '/admin/programmes/' . $training->id . '/publish'],
         ];
 
         foreach ($routes as [$method, $uri]) {
@@ -370,8 +370,8 @@ class TrainingManagementTest extends TestCase
 
     public function test_an_anonymous_visitor_is_redirected_to_login(): void
     {
-        $this->get('/programmes')->assertRedirect('/login');
-        $this->post('/programmes', $this->payload())->assertRedirect('/login');
+        $this->get('/admin/programmes')->assertRedirect('/login');
+        $this->post('/admin/programmes', $this->payload())->assertRedirect('/login');
     }
 
     /**
@@ -405,7 +405,7 @@ class TrainingManagementTest extends TestCase
         $this->registration($training);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->put('/programmes/' . $training->id, $this->payload(['name' => 'Renamed Course']))
+            ->put('/admin/programmes/' . $training->id, $this->payload(['name' => 'Renamed Course']))
             ->assertSessionHasErrors('name');
 
         // Neither side moved: the programme keeps its name and the registration
@@ -419,7 +419,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme();
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->put('/programmes/' . $training->id, $this->payload(['name' => 'Renamed Course']))
+            ->put('/admin/programmes/' . $training->id, $this->payload(['name' => 'Renamed Course']))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Renamed Course', $training->refresh()->name);
@@ -437,7 +437,7 @@ class TrainingManagementTest extends TestCase
         $originalStart = $participant->training_start_date?->toDateString();
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->put('/programmes/' . $training->id, $this->payload([
+            ->put('/admin/programmes/' . $training->id, $this->payload([
                 'start_date' => now()->addMonths(6)->toDateString(),
                 'end_date'   => now()->addMonths(6)->addDays(2)->toDateString(),
                 'deadline'   => now()->addMonths(5)->toDateString(),
@@ -461,7 +461,7 @@ class TrainingManagementTest extends TestCase
         $this->registration($training);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->delete('/programmes/' . $training->id)
+            ->delete('/admin/programmes/' . $training->id)
             ->assertSessionHasErrors('status');
 
         $this->assertSame(1, Training::query()->count());
@@ -477,7 +477,7 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme(['status' => Training::STATUS_PUBLISHED]);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->delete('/programmes/' . $training->id)
+            ->delete('/admin/programmes/' . $training->id)
             ->assertSessionHasErrors('status');
 
         $this->assertSame(1, Training::query()->count());
@@ -488,8 +488,8 @@ class TrainingManagementTest extends TestCase
         $training = $this->programme();
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->delete('/programmes/' . $training->id)
-            ->assertRedirect('/programmes');
+            ->delete('/admin/programmes/' . $training->id)
+            ->assertRedirect('/admin/programmes');
 
         $this->assertSame(0, Training::query()->count());
 
@@ -514,7 +514,7 @@ class TrainingManagementTest extends TestCase
         ]);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->get('/programmes')
+            ->get('/admin/programmes')
             ->assertInertia(
                 fn ($page) => $page->component('programmes/Index')
                     ->has('programmes', 1)
@@ -576,7 +576,7 @@ class TrainingManagementTest extends TestCase
     public function test_the_form_enforces_its_closed_vocabularies_and_date_order(): void
     {
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload([
+            ->post('/admin/programmes', $this->payload([
                 'mode'        => 'Telepathy',
                 'level'       => 'Wizardry',
                 'status_trng' => 'Whenever',
@@ -593,7 +593,7 @@ class TrainingManagementTest extends TestCase
     public function test_a_fee_is_normalised_to_one_spelling(): void
     {
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload(['fee' => '₱3,200']))
+            ->post('/admin/programmes', $this->payload(['fee' => '₱3,200']))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('3,200', Training::query()->firstOrFail()->fee);
@@ -607,7 +607,7 @@ class TrainingManagementTest extends TestCase
     public function test_word_processor_punctuation_is_folded_and_unstorable_text_is_rejected(): void
     {
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload([
+            ->post('/admin/programmes', $this->payload([
                 'description' => "The office\u{2019}s records \u{2013} in full",
             ]))
             ->assertSessionHasNoErrors();
@@ -618,7 +618,7 @@ class TrainingManagementTest extends TestCase
         );
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->post('/programmes', $this->payload([
+            ->post('/admin/programmes', $this->payload([
                 'name'        => 'Records Management 課程',
                 'description' => 'Something else entirely.',
             ]))
@@ -628,21 +628,21 @@ class TrainingManagementTest extends TestCase
     public function test_the_online_link_is_optional_checked_and_dropped_for_face_to_face(): void
     {
         $this->actingAs($this->hrdAdmin(), 'web');
-        $this->post('/programmes', $this->payload())->assertSessionHasNoErrors();
+        $this->post('/admin/programmes', $this->payload())->assertSessionHasNoErrors();
         $training = Training::query()->firstOrFail();
 
         // NOT NULL with no default, so "no link" is stored the way older rows have it.
         $this->assertSame('.', $training->link);
-        $this->get("/programmes/{$training->id}/edit")->assertInertia(fn ($page) => $page->where('programme.link', ''));
+        $this->get("/admin/programmes/{$training->id}/edit")->assertInertia(fn ($page) => $page->where('programme.link', ''));
 
         foreach (['javascript:alert(1)', 'http://zoom.us/j/1', 'https://zoom.us/' . str_repeat('a', 254)] as $bad) {
-            $this->put("/programmes/{$training->id}", $this->payload(['link' => $bad]))->assertSessionHasErrors('link');
+            $this->put("/admin/programmes/{$training->id}", $this->payload(['link' => $bad]))->assertSessionHasErrors('link');
         }
 
-        $this->put("/programmes/{$training->id}", $this->payload(['link' => 'https://zoom.us/j/1?pwd=a']))->assertSessionHasNoErrors();
-        $this->get("/programmes/{$training->id}/edit")->assertInertia(fn ($page) => $page->where('programme.link', 'https://zoom.us/j/1?pwd=a'));
+        $this->put("/admin/programmes/{$training->id}", $this->payload(['link' => 'https://zoom.us/j/1?pwd=a']))->assertSessionHasNoErrors();
+        $this->get("/admin/programmes/{$training->id}/edit")->assertInertia(fn ($page) => $page->where('programme.link', 'https://zoom.us/j/1?pwd=a'));
 
-        $this->put("/programmes/{$training->id}", $this->payload(['mode' => 'Face to Face', 'link' => 'https://zoom.us/j/1']))->assertSessionHasNoErrors();
+        $this->put("/admin/programmes/{$training->id}", $this->payload(['mode' => 'Face to Face', 'link' => 'https://zoom.us/j/1']))->assertSessionHasNoErrors();
         $this->assertSame('.', $training->fresh()->link);
     }
 
@@ -653,7 +653,7 @@ class TrainingManagementTest extends TestCase
         ]);
 
         $this->actingAs($this->hrdAdmin(), 'web')
-            ->get('/programmes/create')
+            ->get('/admin/programmes/create')
             ->assertInertia(
                 fn ($page) => $page->component('programmes/Form')
                     ->where('programme', null)

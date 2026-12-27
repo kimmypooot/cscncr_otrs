@@ -22,7 +22,7 @@ use App\Http\Controllers\WaitlistController;
 use App\Support\LandingContent;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'hrd'])->group(function (): void {
+Route::middleware(['auth', 'hrd'])->prefix('admin')->group(function (): void {
     Route::get('collections', [CollectionsReportController::class, 'index'])->name('collections.index');
     Route::get('collections/export', [CollectionsReportController::class, 'export'])->name('collections.export');
 

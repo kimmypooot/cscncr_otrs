@@ -282,6 +282,6 @@ class DocumentVerificationTest extends TestCase
 
     public function test_the_documents_index_requires_authentication(): void
     {
-        $this->get('/documents')->assertRedirect('/login');
+        $this->get('/admin/documents')->assertRedirect('/login');
     }
 }

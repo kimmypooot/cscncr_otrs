@@ -123,13 +123,13 @@ class StaffAuthTest extends TestCase
         // /dashboard rather than /documents: both sit behind the same auth
         // middleware, but the document module needs tables this class does not
         // build, which would mask an auth failure as a 500.
-        $this->actingAs($this->makeStaff())->get('/dashboard')->assertOk();
+        $this->actingAs($this->makeStaff())->get('/admin/dashboard')->assertOk();
     }
 
     public function test_an_anonymous_visitor_is_sent_to_sign_in(): void
     {
-        $this->get('/dashboard')->assertRedirect('/login');
-        $this->get('/documents')->assertRedirect('/login');
+        $this->get('/admin/dashboard')->assertRedirect('/login');
+        $this->get('/admin/documents')->assertRedirect('/login');
     }
 
     public function test_signing_out_works(): void
@@ -156,7 +156,7 @@ class StaffAuthTest extends TestCase
         // The starter kit's DELETE settings/profile would have removed the
         // signed-in user's row from the legacy credentials table.
         $this->actingAs($this->makeStaff())
-            ->delete('/settings/profile')
+            ->delete('/admin/settings/profile')
             ->assertNotFound();
 
         $this->assertSame(1, StaffUser::query()->count());
@@ -165,7 +165,7 @@ class StaffAuthTest extends TestCase
     public function test_there_is_no_route_to_rewrite_a_staff_profile(): void
     {
         $this->actingAs($this->makeStaff())
-            ->patch('/settings/profile', ['name' => 'Changed', 'email' => 'x@example.com'])
+            ->patch('/admin/settings/profile', ['name' => 'Changed', 'email' => 'x@example.com'])
             ->assertNotFound();
 
         $this->assertSame('CSC NCR - Human Resource Division', StaffUser::query()->sole()->name);
@@ -182,7 +182,7 @@ class StaffAuthTest extends TestCase
         $before = $staff->password;
 
         $this->actingAs($staff)
-            ->put('/settings/password', [
+            ->put('/admin/settings/password', [
                 'current_password' => 'a-sufficiently-long-password',
                 'password' => 'elevenchars',
                 'password_confirmation' => 'elevenchars',
@@ -275,17 +275,17 @@ class StaffAuthTest extends TestCase
         $fieldOffice = $this->fieldOffice();
 
         foreach ([
-            ['get', '/documents'],
-            ['get', '/documents/create'],
-            ['get', '/documents/1'],
-            ['get', '/documents/1/edit'],
-            ['post', '/documents'],
-            ['put', '/documents/1'],
-            ['delete', '/documents/1'],
-            ['post', '/documents/1/activate'],
-            ['post', '/documents/1/archive'],
-            ['post', '/documents/1/revoke'],
-            ['post', '/documents/1/restore'],
+            ['get', '/admin/documents'],
+            ['get', '/admin/documents/create'],
+            ['get', '/admin/documents/1'],
+            ['get', '/admin/documents/1/edit'],
+            ['post', '/admin/documents'],
+            ['put', '/admin/documents/1'],
+            ['delete', '/admin/documents/1'],
+            ['post', '/admin/documents/1/activate'],
+            ['post', '/admin/documents/1/archive'],
+            ['post', '/admin/documents/1/revoke'],
+            ['post', '/admin/documents/1/restore'],
         ] as [$method, $uri]) {
             $this->actingAs($fieldOffice)
                 ->{$method}($uri)
@@ -295,7 +295,7 @@ class StaffAuthTest extends TestCase
 
     public function test_an_anonymous_visitor_cannot_reach_the_document_module(): void
     {
-        $this->get('/documents')->assertRedirect('/login');
+        $this->get('/admin/documents')->assertRedirect('/login');
     }
 
     public function test_a_field_office_account_can_still_sign_in_and_use_the_dashboard(): void
@@ -304,7 +304,7 @@ class StaffAuthTest extends TestCase
         // own work in the legacy app.
         $fieldOffice = $this->fieldOffice();
 
-        $this->actingAs($fieldOffice)->get('/dashboard')->assertOk();
+        $this->actingAs($fieldOffice)->get('/admin/dashboard')->assertOk();
     }
 
     // =====================================================================
@@ -348,14 +348,14 @@ class StaffAuthTest extends TestCase
     public function test_an_idle_or_day_long_session_is_ended(): void
     {
         $this->actingAs($this->hrdAdmin());
-        $this->get('/dashboard')->assertOk();
+        $this->get('/admin/dashboard')->assertOk();
         $this->travel(29)->minutes();
-        $this->get('/dashboard')->assertOk();
+        $this->get('/admin/dashboard')->assertOk();
         $this->travel(31)->minutes();
-        $this->get('/dashboard')->assertRedirect('/login')->assertSessionHas('status');
+        $this->get('/admin/dashboard')->assertRedirect('/login')->assertSessionHas('status');
 
         $this->actingAs($this->hrdAdmin());
         $this->withSession(['staff_started' => now()->subHours(13)->getTimestamp(), 'staff_last_seen' => now()->getTimestamp()])
-            ->get('/dashboard')->assertRedirect('/login');
+            ->get('/admin/dashboard')->assertRedirect('/login');
     }
 }
