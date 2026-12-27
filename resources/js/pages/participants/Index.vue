@@ -826,7 +826,10 @@ const exportUrl = computed(
                         >
                     </TableRow>
                 </TableHeader>
-                <ListBody :columns="5" class="max-lg:block">
+                <ListBody
+                    :columns="5"
+                    class="max-lg:block max-lg:[&>tr]:block max-lg:aria-busy:[&>tr]:p-4 max-lg:aria-busy:[&>tr>td]:block max-lg:[&>tr>td[colspan]]:block"
+                >
                     <TableEmpty
                         v-if="participants.data.length === 0"
                         :colspan="5"
