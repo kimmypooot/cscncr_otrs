@@ -14,6 +14,10 @@ export const PUBLIC_QUESTIONS = [
         answer: 'When HRD confirms your payment. Upload your receipt in My Trainings, and the page shows when it is confirmed. A free training needs no payment.',
     },
     {
+        question: 'Can I add a training to my calendar?',
+        answer: 'Yes. In My Trainings, select Add to calendar, then your calendar. If the schedule changes later, change or delete the entry yourself: it does not update on its own.',
+    },
+    {
         question: 'How do I join an online training?',
         answer: 'Open My Trainings and select Join online. The button appears once HRD adds the link, if your payment is confirmed, the training is free, or you have a promissory note.',
     },

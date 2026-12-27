@@ -120,6 +120,7 @@ export const topics: Topic[] = [
                     'Choose a training on the public site and log in, or create an account with an email address.',
                     'Type the 6-digit code sent to that email. It works for 10 minutes.',
                     'Fill in the form and submit it. The training then appears in My Trainings.',
+                    'Select Add to calendar to save the dates in Google, Outlook or a phone calendar. The entry does not change if the training is moved.',
                 ],
             },
             {

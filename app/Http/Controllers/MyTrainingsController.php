@@ -25,6 +25,7 @@ use App\Services\RefundService;
 use App\Services\SecureStorage;
 use App\Services\TrainingOutputService;
 use App\Services\WithdrawalService;
+use App\Support\CalendarEntry;
 use App\Support\CourierSettings;
 use App\Support\Office;
 use App\Support\RegistrationState;
@@ -600,6 +601,27 @@ class MyTrainingsController extends Controller
         return $this->privateFile($path);
     }
 
+    public function calendar(Request $request, int $participant): SymfonyResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        $registration = $this->registrations($email)->findOrFail($participant);
+        $entry = CalendarEntry::of($registration, $this->participants->trainingOf($registration));
+        abort_if($entry === null, 404, 'This training can no longer be added to a calendar.');
+
+        return response($entry->ics(), 200, [
+            'Content-Type'           => 'text/calendar; charset=utf-8',
+            // Inline, so an iPhone offers to add it instead of saving a file.
+            'Content-Disposition'    => 'inline; filename="training.ics"',
+            'Cache-Control'          => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function certificate(Request $request, int $certificate): SymfonyResponse
     {
         $email = $request->session()->get('participant_email');
@@ -652,6 +674,7 @@ class MyTrainingsController extends Controller
             'mode'           => $training?->mode,
             'venue'          => $training?->location,
             'joinLink'       => $upcoming ? $this->joinLink($p, $training) : null,
+            'googleCalendar' => CalendarEntry::of($p, $training)?->google(),
             'fee'            => $training?->feeLabel(),
             'status'         => $p->status,
             'orno'           => $p->orno,
