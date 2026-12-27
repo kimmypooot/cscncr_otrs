@@ -53,6 +53,16 @@ class ErrorPageTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Error')->where('status', 500));
     }
 
+    /** A page in reply to a save would replace the form and what was typed in it. */
+    public function test_a_failed_save_does_not_replace_the_form(): void
+    {
+        config(['app.debug' => false]);
+        Route::middleware('web')->post('/breaks', fn () => throw new RuntimeException('secret detail'));
+
+        $this->post('/breaks', [], ['X-Inertia' => 'true', 'Accept' => 'text/html, application/xhtml+xml'])->assertStatus(500)
+            ->assertHeaderMissing('X-Inertia')->assertDontSee('secret detail');
+    }
+
     /** As when the database is down: what every page shares cannot be read either. */
     public function test_a_failure_while_drawing_the_error_page_falls_back_to_the_plain_one(): void
     {

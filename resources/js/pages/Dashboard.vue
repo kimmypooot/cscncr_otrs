@@ -763,7 +763,8 @@ defineOptions({
                         class="border-b py-2.5"
                     >
                         <p class="wrap-anywhere">
-                            <b class="font-medium">{{ entry.action }}</b>
+                            <b class="font-medium">{{ entry.action }}</b
+                            >{{ ' ' }}
                             <span class="text-muted-foreground">{{
                                 entry.subject
                             }}</span>

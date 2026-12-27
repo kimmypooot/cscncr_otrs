@@ -86,8 +86,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Errors in the site's own look. The exception's message is never passed on: it can name a model or a table.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
             $status = $response->getStatusCode();
+            // A page in reply to a save would replace the form and what was typed in it.
+            $save = $request->header('X-Inertia') && ! $request->isMethod('GET');
 
-            if (! in_array($status, [403, 404, 500], true)
+            if ($save || ! in_array($status, [403, 404, 500], true)
                 || ($status === 500 && config('app.debug'))
                 || $request->is('api/*') || $request->expectsJson() || ! $request->acceptsHtml()) {
                 return $response;
