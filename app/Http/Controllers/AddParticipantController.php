@@ -4,22 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AddParticipantRequest;
 use App\Http\Requests\RegisterParticipantRequest;
+use App\Mail\ParticipantUpdate;
 use App\Models\Training;
 use App\Services\AuditLog;
 use App\Services\RegistrationService;
-use App\Support\Office;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Staff registering someone by hand, for HRD and the field offices. */
+/** HRD registering someone by hand. HRD only, by route: it ignores the registration deadline. */
 class AddParticipantController extends Controller
 {
-    public function create(Request $request, Training $training): Response
+    public function create(Training $training): Response
     {
-        $user = $request->user();
-
         return Inertia::render('participants/Create', [
             'training' => [
                 'id'        => $training->id,
@@ -27,12 +24,7 @@ class AddParticipantController extends Controller
                 'dateRange' => $training->dateRange(),
                 'slots'     => $training->slots,
             ],
-            'options'      => RegisterParticipantRequest::options(),
-            // A field office adds to itself only; HRD chooses.
-            'lockedOffice' => $user->isHrdAdmin() ? null : [
-                'code'  => AddParticipantRequest::locationFor($user->type),
-                'label' => Office::label($user->type),
-            ],
+            'options' => RegisterParticipantRequest::options(),
         ]);
     }
 
@@ -53,6 +45,8 @@ class AddParticipantController extends Controller
             after: ['training' => $participant->training, 'location' => $participant->location],
             detail: 'Added by staff: ' . $participant->fullName() . ' to ' . $participant->training,
         );
+
+        ParticipantUpdate::sendLater($participant, ParticipantUpdate::ADDED);
 
         Inertia::flash('toast', [
             'type'    => 'success',

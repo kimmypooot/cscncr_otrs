@@ -17,7 +17,6 @@ defineProps<{
         slots: number | null;
     };
     options: InstanceType<typeof RegistrationForm>['$props']['options'];
-    lockedOffice: { code: string | null; label: string } | null;
 }>();
 
 defineOptions({
@@ -33,7 +32,7 @@ defineOptions({
     <div class="grow space-y-6 p-4 sm:p-6">
         <PageHeader
             title="Add a participant"
-            :text="`${training.name}, ${training.dateRange}. ${training.slots ?? 0} slots left. Salary grade, position level and employment status may be left blank. No email is sent to the participant.`"
+            :text="`${training.name}, ${training.dateRange}. ${training.slots ?? 0} slots left. Salary grade, position level and employment status may be left blank. The participant is emailed how to see the registration, so check the email address.`"
             :back="{
                 title: 'Participants of this training',
                 href: participantsIndex(training.id).url,
@@ -45,7 +44,6 @@ defineOptions({
                 staff
                 :action="participantStore(training.id).url"
                 :options="options"
-                :locked-office="lockedOffice"
             >
                 <Button variant="outline" size="lg" as-child
                     ><Link :href="participantsIndex(training.id)"
