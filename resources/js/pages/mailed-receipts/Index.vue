@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import DataPagination from '@/components/DataPagination.vue';
@@ -68,12 +69,12 @@ const props = defineProps<{
 }>();
 
 const TABS = [
-    { show: '', title: 'Open', none: 'No requests are open.' },
-    { show: 'delivered', title: 'Delivered', none: 'Nothing delivered yet.' },
+    { show: '', title: 'Open', none: 'No requests are open' },
+    { show: 'delivered', title: 'Delivered', none: 'Nothing delivered yet' },
     {
         show: 'closed',
         title: 'Declined or cancelled',
-        none: 'Nothing declined or cancelled.',
+        none: 'Nothing declined or cancelled',
     },
 ];
 
@@ -165,9 +166,15 @@ defineOptions({
             </Button>
         </nav>
 
-        <p v-if="!receipts.data.length" class="rounded-2xl border bg-card p-6">
-            {{ TABS.find((tab) => tab.show === show)?.none }}
-        </p>
+        <div v-if="!receipts.data.length" class="rounded-2xl border bg-card">
+            <EmptyState
+                :kind="show ? 'nothing' : 'done'"
+                :title="
+                    TABS.find((tab) => tab.show === show)?.none ??
+                    'Nothing here'
+                "
+            />
+        </div>
 
         <article
             v-for="r in receipts.data"

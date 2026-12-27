@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AgencyRequestDetails from '@/components/AgencyRequestDetails.vue';
@@ -47,13 +48,13 @@ defineProps<{
 }>();
 
 const TABS = [
-    { show: '', title: 'Waiting for HRD', none: 'Nothing is waiting for you.' },
+    { show: '', title: 'Waiting for HRD', none: 'Nothing is waiting for you' },
     {
         show: 'agency',
         title: 'Waiting for the agency',
-        none: 'Nothing is waiting for an agency.',
+        none: 'Nothing is waiting for an agency',
     },
-    { show: 'closed', title: 'Closed', none: 'Nothing is closed yet.' },
+    { show: 'closed', title: 'Closed', none: 'Nothing is closed yet' },
 ];
 
 const ACCEPT = '.pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png';
@@ -203,9 +204,15 @@ defineOptions({
             </Button>
         </nav>
 
-        <p v-if="!requests.data.length" class="rounded-2xl border bg-card p-6">
-            {{ TABS.find((tab) => tab.show === show)?.none }}
-        </p>
+        <div v-if="!requests.data.length" class="rounded-2xl border bg-card">
+            <EmptyState
+                :kind="show ? 'nothing' : 'done'"
+                :title="
+                    TABS.find((tab) => tab.show === show)?.none ??
+                    'Nothing here'
+                "
+            />
+        </div>
 
         <article
             v-for="r in requests.data"

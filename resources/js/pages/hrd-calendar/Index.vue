@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CalendarDays } from '@lucide/vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
@@ -251,9 +253,12 @@ defineOptions({
                     </li>
                 </ul>
             </div>
-            <p v-if="!busy" class="p-6 text-muted-foreground md:hidden">
-                Nothing is scheduled this month.
-            </p>
+            <EmptyState
+                v-if="!busy"
+                :icon="CalendarDays"
+                class="md:hidden"
+                title="Nothing is scheduled this month"
+            />
             <div class="md:grid md:grid-cols-7">
                 <div
                     v-for="weekday in WEEKDAYS"

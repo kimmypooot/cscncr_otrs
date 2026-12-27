@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, reactive, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
@@ -11,7 +13,6 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableHead,
@@ -162,10 +163,23 @@ const words = (change: Entry['changes'][number]) =>
                         <TableHead>Change</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
-                    <TableEmpty v-if="entries.data.length === 0" :colspan="4">
-                        Nothing matches.
-                    </TableEmpty>
+                <ListBody :columns="4">
+                    <TableEmpty v-if="entries.data.length === 0" :colspan="4"
+                        ><EmptyState
+                            :kind="filtered ? 'search' : 'nothing'"
+                            :title="
+                                filtered
+                                    ? 'Nothing matches'
+                                    : 'Nothing recorded yet'
+                            "
+                            ><Button
+                                v-if="filtered"
+                                variant="outline"
+                                @click="Object.assign(filters, EMPTY)"
+                                >Clear filters</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow
                         v-for="entry in entries.data"
                         :key="entry.id"
@@ -213,7 +227,7 @@ const words = (change: Entry['changes'][number]) =>
                             <template v-else>—</template>
                         </TableCell>
                     </TableRow>
-                </TableBody>
+                </ListBody>
             </Table>
             <template v-if="entries.total" #footer
                 ><DataPagination :meta="entries"

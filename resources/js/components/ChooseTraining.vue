@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { ChevronRight } from '@lucide/vue';
@@ -62,13 +64,21 @@ const found = computed(() =>
                     </Link>
                 </li>
             </ul>
-            <p v-if="!found.length" class="text-muted-foreground">
-                {{
+            <EmptyState
+                v-if="!found.length"
+                :kind="choices.length ? 'search' : 'nothing'"
+                :title="
                     choices.length
-                        ? 'No training matches.'
-                        : 'No training from the last 90 days or coming up.'
-                }}
-            </p>
+                        ? 'No training matches'
+                        : 'No training from the last 90 days or coming up'
+                "
+                ><Button
+                    v-if="choices.length"
+                    variant="outline"
+                    @click="search = ''"
+                    >Clear search</Button
+                ></EmptyState
+            >
         </DialogContent>
     </Dialog>
 </template>

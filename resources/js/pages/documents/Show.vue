@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
@@ -397,12 +398,10 @@ const details = [
                         >
                     </CardHeader>
                     <CardContent>
-                        <p
+                        <EmptyState
                             v-if="!auditLog.length"
-                            class="text-muted-foreground"
-                        >
-                            Nothing recorded yet.
-                        </p>
+                            title="Nothing recorded yet"
+                        />
                         <ol v-else class="space-y-4 border-l-2 pl-5">
                             <li v-for="entry in auditLog" :key="entry.id">
                                 <b class="font-semibold">{{

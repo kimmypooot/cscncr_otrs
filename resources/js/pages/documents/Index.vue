@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -266,7 +267,30 @@ const exportCsv = () =>
                 </TableHeader>
                 <TableBody>
                     <TableEmpty v-if="filtered.length === 0" :colspan="5"
-                        >No documents match these filters.</TableEmpty
+                        ><EmptyState
+                            :kind="documents.length ? 'search' : 'nothing'"
+                            :title="
+                                documents.length
+                                    ? 'No documents match these filters'
+                                    : 'No documents yet'
+                            "
+                            ><Button
+                                v-if="documents.length"
+                                variant="outline"
+                                @click="
+                                    activeTab = 'ALL';
+                                    search = '';
+                                    typeFilter = 'ALL';
+                                    fileFilter = 'ALL';
+                                "
+                                >Clear filters</Button
+                            ><Button v-else as-child
+                                ><Link :href="documentRoutes.create()"
+                                    ><Plus aria-hidden="true" />New
+                                    document</Link
+                                ></Button
+                            ></EmptyState
+                        ></TableEmpty
                     >
                     <TableRow v-for="doc in filtered" :key="doc.id">
                         <TableCell class="max-w-lg">

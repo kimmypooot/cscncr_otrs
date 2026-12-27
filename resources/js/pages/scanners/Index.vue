@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Copy } from '@lucide/vue';
@@ -189,8 +190,8 @@ defineOptions({
                 </TableHeader>
                 <TableBody>
                     <TableEmpty v-if="!scanners.length" :colspan="5"
-                        >No scanner links yet.</TableEmpty
-                    >
+                        ><EmptyState title="No scanner links yet"
+                    /></TableEmpty>
                     <TableRow v-for="scanner in scanners" :key="scanner.id">
                         <TableCell class="whitespace-normal">
                             <b class="font-medium">{{

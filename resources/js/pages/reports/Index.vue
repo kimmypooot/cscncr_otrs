@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Download, Printer } from '@lucide/vue';
@@ -367,13 +369,17 @@ defineOptions({
                         <TableHead class="pr-6 text-right">Total</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody class="tabular-nums">
+                <ListBody
+                    :columns="report.offices.columns.length + 2"
+                    class="tabular-nums"
+                >
                     <TableEmpty
                         v-if="!report.offices.rows.length"
                         :colspan="report.offices.columns.length + 2"
-                        >Nobody registered for a training in this
-                        period.</TableEmpty
-                    >
+                        ><EmptyState
+                            title="Nobody registered for a training in this period"
+                            text="Choose another period."
+                    /></TableEmpty>
                     <TableRow
                         v-for="row in report.offices.rows"
                         :key="row.training + row.dates"
@@ -398,7 +404,7 @@ defineOptions({
                             n(row.total)
                         }}</TableCell>
                     </TableRow>
-                </TableBody>
+                </ListBody>
                 <TableFooter v-if="report.offices.rows.length">
                     <TableRow class="tabular-nums">
                         <TableCell class="pl-6">Total</TableCell>

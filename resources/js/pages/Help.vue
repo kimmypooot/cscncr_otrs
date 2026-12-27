@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ChevronDown, Search } from '@lucide/vue';
@@ -80,9 +81,20 @@ const groups = computed(() =>
             />
         </div>
 
-        <p v-if="!flow && !groups.length" role="status">
-            Nothing matches. Try another word, such as payment or certificate.
-        </p>
+        <div
+            v-if="!flow && !groups.length"
+            role="status"
+            class="rounded-2xl border bg-card"
+        >
+            <EmptyState
+                kind="search"
+                title="Nothing matches"
+                text="Try another word, such as payment or certificate."
+                ><Button variant="outline" @click="query = ''"
+                    >Clear search</Button
+                ></EmptyState
+            >
+        </div>
 
         <section v-if="flow" aria-labelledby="flows" class="space-y-4">
             <h2 id="flows" class="text-xl font-bold">Process flowcharts</h2>

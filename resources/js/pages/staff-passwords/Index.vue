@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -113,13 +114,22 @@ defineOptions({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableEmpty v-if="shown.length === 0" :colspan="4">
-                        {{
-                            accounts.length
-                                ? 'No office matches that search.'
-                                : 'No field office accounts.'
-                        }}
-                    </TableEmpty>
+                    <TableEmpty v-if="shown.length === 0" :colspan="4"
+                        ><EmptyState
+                            :kind="accounts.length ? 'search' : 'nothing'"
+                            :title="
+                                accounts.length
+                                    ? 'No office matches that search'
+                                    : 'No field office accounts'
+                            "
+                            ><Button
+                                v-if="accounts.length"
+                                variant="outline"
+                                @click="search = ''"
+                                >Clear search</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow v-for="account in shown" :key="account.id">
                         <TableCell>
                             <b class="font-semibold">{{ account.office }}</b>

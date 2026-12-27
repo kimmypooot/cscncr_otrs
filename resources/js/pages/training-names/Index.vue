@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -121,7 +122,22 @@ function confirmDelete() {
                 </TableHeader>
                 <TableBody>
                     <TableEmpty v-if="filtered.length === 0" :colspan="2"
-                        >No training name found.</TableEmpty
+                        ><EmptyState
+                            :kind="names.length ? 'search' : 'nothing'"
+                            :title="
+                                names.length
+                                    ? 'No training name found'
+                                    : 'No training names yet'
+                            "
+                            ><Button
+                                v-if="names.length"
+                                variant="outline"
+                                @click="search = ''"
+                                >Clear search</Button
+                            ><Button v-else @click="open(null)"
+                                ><Plus aria-hidden="true" />Add name</Button
+                            ></EmptyState
+                        ></TableEmpty
                     >
                     <TableRow v-for="entry in filtered" :key="entry.id">
                         <TableCell class="whitespace-normal">{{

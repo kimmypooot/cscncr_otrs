@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
 import Notice from '@/components/Notice.vue';
@@ -87,9 +88,9 @@ defineOptions({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableEmpty v-if="backups.length === 0" :colspan="3">
-                        No backups yet.
-                    </TableEmpty>
+                    <TableEmpty v-if="backups.length === 0" :colspan="3"
+                        ><EmptyState title="No backups yet"
+                    /></TableEmpty>
                     <TableRow v-for="backup in backups" :key="backup.name">
                         <TableCell>
                             <b class="font-semibold">{{ backup.modified }}</b>

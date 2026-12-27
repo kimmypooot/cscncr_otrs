@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import PageHeader from '@/components/PageHeader.vue';
 import { Badge } from '@/components/ui/badge';
@@ -46,9 +47,12 @@ const row =
         <template v-if="!tooShort">
             <section class="rounded-2xl border bg-card p-6">
                 <h2 class="text-base font-semibold">Participants</h2>
-                <p v-if="!participants.length" class="mt-2">
-                    No participant found. Try fewer words, or part of a name.
-                </p>
+                <EmptyState
+                    v-if="!participants.length"
+                    kind="search"
+                    title="No participant found"
+                    text="Try fewer words, or part of a name."
+                />
                 <ul class="-mx-3 mt-2">
                     <li v-for="p in participants" :key="p.id">
                         <Link :href="show(p.id)" :class="row">
@@ -86,7 +90,11 @@ const row =
 
             <section class="rounded-2xl border bg-card p-6">
                 <h2 class="text-base font-semibold">Trainings</h2>
-                <p v-if="!trainings.length" class="mt-2">No training found.</p>
+                <EmptyState
+                    v-if="!trainings.length"
+                    kind="search"
+                    title="No training found"
+                />
                 <ul class="-mx-3 mt-2">
                     <li v-for="t in trainings" :key="t.id">
                         <Link :href="rosterIndex(t.id)" :class="row">

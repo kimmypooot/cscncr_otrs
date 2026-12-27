@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import DataPagination from '@/components/DataPagination.vue';
@@ -54,9 +55,9 @@ defineProps<{
 }>();
 
 const TABS = [
-    { show: '', title: 'Open', none: 'No refund requests are open.' },
-    { show: 'refunded', title: 'Refunded', none: 'Nothing refunded yet.' },
-    { show: 'declined', title: 'Declined', none: 'Nothing declined.' },
+    { show: '', title: 'Open', none: 'No refund requests are open' },
+    { show: 'refunded', title: 'Refunded', none: 'Nothing refunded yet' },
+    { show: 'declined', title: 'Declined', none: 'Nothing declined' },
 ];
 
 const moving = ref<Refund | null>(null);
@@ -118,9 +119,15 @@ defineOptions({
             </Button>
         </nav>
 
-        <p v-if="!refunds.data.length" class="rounded-2xl border bg-card p-6">
-            {{ TABS.find((tab) => tab.show === show)?.none }}
-        </p>
+        <div v-if="!refunds.data.length" class="rounded-2xl border bg-card">
+            <EmptyState
+                :kind="show ? 'nothing' : 'done'"
+                :title="
+                    TABS.find((tab) => tab.show === show)?.none ??
+                    'Nothing here'
+                "
+            />
+        </div>
 
         <article
             v-for="r in refunds.data"

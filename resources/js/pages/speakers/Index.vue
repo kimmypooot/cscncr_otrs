@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus } from '@lucide/vue';
@@ -112,11 +113,24 @@ defineOptions({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableEmpty v-if="!found.length" :colspan="4">{{
-                        speakers.length
-                            ? 'No speaker matches that search.'
-                            : 'No speakers yet. Add the first one.'
-                    }}</TableEmpty>
+                    <TableEmpty v-if="!found.length" :colspan="4"
+                        ><EmptyState
+                            :kind="speakers.length ? 'search' : 'nothing'"
+                            :title="
+                                speakers.length
+                                    ? 'No speaker matches that search'
+                                    : 'No speakers yet'
+                            "
+                            ><Button
+                                v-if="speakers.length"
+                                variant="outline"
+                                @click="search = ''"
+                                >Clear search</Button
+                            ><Button v-else @click="edit()"
+                                ><Plus aria-hidden="true" />Add speaker</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow v-for="speaker in found" :key="speaker.id">
                         <TableCell class="whitespace-normal">
                             <Link

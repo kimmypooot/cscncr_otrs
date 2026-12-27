@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import DataPagination from '@/components/DataPagination.vue';
@@ -18,7 +20,6 @@ import {
 import { Label } from '@/components/ui/label';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableHead,
@@ -182,16 +183,16 @@ defineOptions({
                                 >
                             </TableRow>
                         </TableHeader>
-                        <TableBody>
-                            <TableEmpty
-                                v-if="!people.data.length"
-                                :colspan="2"
-                                >{{
-                                    toReview
-                                        ? 'Nothing is waiting for review.'
-                                        : 'No participants to collect outputs from yet.'
-                                }}</TableEmpty
-                            >
+                        <ListBody :columns="2">
+                            <TableEmpty v-if="!people.data.length" :colspan="2"
+                                ><EmptyState
+                                    :kind="toReview ? 'done' : 'nothing'"
+                                    :title="
+                                        toReview
+                                            ? 'Nothing is waiting for review'
+                                            : 'No participants to collect outputs from yet'
+                                    "
+                            /></TableEmpty>
                             <TableRow
                                 v-for="person in people.data"
                                 :key="person.id"
@@ -228,7 +229,7 @@ defineOptions({
                                     </button>
                                 </TableCell>
                             </TableRow>
-                        </TableBody>
+                        </ListBody>
                     </Table>
                 </CardContent>
             </Card>

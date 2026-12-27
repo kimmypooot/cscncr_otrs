@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -10,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableFooter,
@@ -215,10 +216,12 @@ defineOptions({
                         <TableHead class="text-right">Collected</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
-                    <TableEmpty v-if="rows.length === 0" :colspan="5">
-                        No registrations for trainings in this period.
-                    </TableEmpty>
+                <ListBody :columns="5">
+                    <TableEmpty v-if="rows.length === 0" :colspan="5"
+                        ><EmptyState
+                            title="No registrations for trainings in this period"
+                            text="Choose another month or year."
+                    /></TableEmpty>
                     <TableRow
                         v-for="row in rows"
                         :key="row.training + row.dates"
@@ -249,7 +252,7 @@ defineOptions({
                             >{{ peso(row.paidAmount) }}</TableCell
                         >
                     </TableRow>
-                </TableBody>
+                </ListBody>
                 <TableFooter v-if="rows.length > 0">
                     <TableRow>
                         <TableCell>Total</TableCell>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CalendarDays } from '@lucide/vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
@@ -532,13 +534,9 @@ defineOptions({
 
         <section>
             <h2 class="mb-3 text-base font-semibold">Waiting for you</h2>
-            <p
-                v-if="tasks.length === 0"
-                class="flex items-center gap-3 rounded-2xl border bg-card p-6"
-            >
-                <CircleCheck class="size-5 text-ok" aria-hidden="true" />Nothing
-                is waiting for you.
-            </p>
+            <div v-if="tasks.length === 0" class="rounded-2xl border bg-card">
+                <EmptyState kind="done" title="Nothing is waiting for you" />
+            </div>
             <ul v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <li v-for="task in tasks" :key="task.text">
                     <component
@@ -717,9 +715,11 @@ defineOptions({
 
             <section class="flex flex-col rounded-2xl border bg-card p-6">
                 <h2 class="text-base font-semibold">Coming up</h2>
-                <p v-if="!upcoming.length" class="mt-3 text-muted-foreground">
-                    No trainings are scheduled from today onward.
-                </p>
+                <EmptyState
+                    v-if="!upcoming.length"
+                    :icon="CalendarDays"
+                    title="No trainings are scheduled from today onward"
+                />
                 <ul class="mt-2 divide-y">
                     <li
                         v-for="training in upcoming"
@@ -751,12 +751,10 @@ defineOptions({
                 class="rounded-2xl border bg-card p-6 xl:col-span-3"
             >
                 <h2 class="text-base font-semibold">Recent activity</h2>
-                <p
+                <EmptyState
                     v-if="!hrd.activity.length"
-                    class="mt-3 text-muted-foreground"
-                >
-                    Nothing recorded yet.
-                </p>
+                    title="Nothing recorded yet"
+                />
                 <ul class="mt-2 grid gap-x-10 md:grid-cols-2">
                     <li
                         v-for="entry in hrd.activity"
@@ -832,13 +830,25 @@ defineOptions({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableEmpty v-if="visible.length === 0" :colspan="7">
-                        {{
-                            programmes.length
-                                ? 'No training matches.'
-                                : 'No registrations yet for this office.'
-                        }}
-                    </TableEmpty>
+                    <TableEmpty v-if="visible.length === 0" :colspan="7"
+                        ><EmptyState
+                            :kind="programmes.length ? 'search' : 'nothing'"
+                            :title="
+                                programmes.length
+                                    ? 'No training matches'
+                                    : 'No registrations yet for this office'
+                            "
+                            ><Button
+                                v-if="programmes.length"
+                                variant="outline"
+                                @click="
+                                    search = '';
+                                    tab = ALL;
+                                "
+                                >Clear filters</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow
                         v-for="programme in visible"
                         :key="programme.name + programme.dates"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ListChecks } from '@lucide/vue';
@@ -19,7 +21,6 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableHead,
@@ -141,14 +142,31 @@ defineOptions({
                         <TableHead>Supervisory courses attended</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
-                    <TableEmpty v-if="people.data.length === 0" :colspan="4">
-                        {{
-                            marked === 0
-                                ? 'Choose the supervisory courses first.'
-                                : 'Nobody matches.'
-                        }}
-                    </TableEmpty>
+                <ListBody :columns="4">
+                    <TableEmpty v-if="people.data.length === 0" :colspan="4"
+                        ><EmptyState
+                            :kind="marked === 0 ? 'nothing' : 'search'"
+                            :title="
+                                marked === 0
+                                    ? 'Choose the supervisory courses first'
+                                    : 'Nobody matches'
+                            "
+                            ><Button
+                                v-if="marked === 0"
+                                @click="choosing = true"
+                                >Choose courses</Button
+                            ><Button
+                                v-else-if="filters.q || filters.year"
+                                variant="outline"
+                                @click="
+                                    filters.q = '';
+                                    filters.year = '';
+                                    apply();
+                                "
+                                >Clear filters</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow
                         v-for="person in people.data"
                         :key="person.id"
@@ -176,7 +194,7 @@ defineOptions({
                             </ul>
                         </TableCell>
                     </TableRow>
-                </TableBody>
+                </ListBody>
             </Table>
         </div>
         <DataPagination :meta="people" />
@@ -218,9 +236,14 @@ defineOptions({
                     >
                 </li>
             </ul>
-            <p v-if="!found.length" class="text-muted-foreground">
-                No course matches.
-            </p>
+            <EmptyState
+                v-if="!found.length"
+                kind="search"
+                title="No course matches"
+                ><Button variant="outline" @click="search = ''"
+                    >Clear search</Button
+                ></EmptyState
+            >
         </DialogContent>
     </Dialog>
 </template>

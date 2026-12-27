@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Skeleton } from '@/components/ui/skeleton';
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
@@ -565,7 +568,18 @@ const exportUrl = computed(
                     <ul
                         class="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3"
                     >
-                        <li v-if="!restrictions">Loading</li>
+                        <li
+                            v-if="!restrictions"
+                            role="status"
+                            class="grid gap-2 py-1"
+                        >
+                            <span class="sr-only">Loading</span
+                            ><Skeleton
+                                v-for="i in 3"
+                                :key="i"
+                                class="h-4 w-56"
+                            />
+                        </li>
                         <li v-for="item in restrictions" :key="item.id">
                             <b class="font-semibold">{{ item.name }}</b>:
                             {{ item.food }}
@@ -610,9 +624,9 @@ const exportUrl = computed(
                 </TableHeader>
                 <TableBody class="tabular-nums">
                     <TableEmpty v-if="!offices.length" :colspan="7"
-                        >Nobody has registered for this training
-                        yet.</TableEmpty
-                    >
+                        ><EmptyState
+                            title="Nobody has registered for this training yet"
+                    /></TableEmpty>
                     <TableRow v-for="office in offices" :key="office.code">
                         <TableCell class="min-w-56 pl-6">{{
                             office.label
@@ -812,19 +826,28 @@ const exportUrl = computed(
                         >
                     </TableRow>
                 </TableHeader>
-                <TableBody class="max-lg:block">
+                <ListBody :columns="5" class="max-lg:block">
                     <TableEmpty
                         v-if="participants.data.length === 0"
                         :colspan="5"
-                    >
-                        <span
-                            v-if="
+                        ><EmptyState
+                            :kind="
                                 filters.q || filters.status || filters.unchecked
+                                    ? 'search'
+                                    : 'nothing'
                             "
-                            >Nobody matches.
-                            <button
-                                type="button"
-                                class="font-medium text-primary underline underline-offset-4"
+                            :title="
+                                filters.q || filters.status || filters.unchecked
+                                    ? 'Nobody matches'
+                                    : 'Nobody has registered for this training yet'
+                            "
+                            ><Button
+                                v-if="
+                                    filters.q ||
+                                    filters.status ||
+                                    filters.unchecked
+                                "
+                                variant="outline"
                                 @click="
                                     search = '';
                                     reload({
@@ -833,15 +856,10 @@ const exportUrl = computed(
                                         unchecked: '',
                                     });
                                 "
-                            >
-                                Clear filters
-                            </button></span
-                        >
-                        <template v-else
-                            >Nobody has registered for this training
-                            yet.</template
-                        >
-                    </TableEmpty>
+                                >Clear filters</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow
                         v-for="row in participants.data"
                         :key="row.id"
@@ -1117,7 +1135,7 @@ const exportUrl = computed(
                             </TableCell>
                         </template>
                     </TableRow>
-                </TableBody>
+                </ListBody>
             </Table>
 
             <div
@@ -1256,10 +1274,15 @@ const exportUrl = computed(
                     <DialogTitle>Payment history</DialogTitle>
                     <DialogDescription>{{ historyOf?.name }}</DialogDescription>
                 </DialogHeader>
-                <p v-if="loadingHistory" role="status">Loading</p>
-                <p v-else-if="!history?.length" class="text-muted-foreground">
-                    Nothing has been recorded about this person's payment yet.
-                </p>
+                <div v-if="loadingHistory" role="status" class="grid gap-3">
+                    <span class="sr-only">Loading</span
+                    ><Skeleton v-for="i in 3" :key="i" class="h-5 w-4/5" />
+                </div>
+                <EmptyState
+                    v-else-if="!history?.length"
+                    title="Nothing recorded yet"
+                    text="Nothing has been recorded about this person's payment yet."
+                />
                 <ol v-else class="space-y-4">
                     <li
                         v-for="(event, i) in history"

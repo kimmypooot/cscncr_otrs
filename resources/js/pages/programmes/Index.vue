@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -116,6 +117,19 @@ const yearFilter = ref(currentYear);
 const levelFilter = ref('ALL');
 const modeFilter = ref('ALL');
 const cycleFilter = ref('ALL');
+
+/** Every year too: this year may have no training yet. */
+function clearFilters() {
+    search.value = '';
+    for (const filter of [
+        activeTab,
+        yearFilter,
+        levelFilter,
+        modeFilter,
+        cycleFilter,
+    ])
+        filter.value = 'ALL';
+}
 
 const publishedCount = computed(
     () => props.programmes.filter((p) => p.is_published).length,
@@ -412,14 +426,32 @@ function deleteBlockedReason(p: ProgrammeRow): string {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableEmpty v-if="filtered.length === 0" :colspan="5">
-                        <template v-if="programmes.length === 0">
-                            No trainings yet.
-                        </template>
-                        <template v-else
-                            >No training matches this filter.</template
-                        >
-                    </TableEmpty>
+                    <TableEmpty v-if="filtered.length === 0" :colspan="5"
+                        ><EmptyState
+                            :kind="programmes.length ? 'search' : 'nothing'"
+                            :title="
+                                programmes.length
+                                    ? 'No training matches this filter'
+                                    : 'No trainings yet'
+                            "
+                            :text="
+                                programmes.length
+                                    ? undefined
+                                    : 'Add the first one, then show it to the public.'
+                            "
+                            ><Button
+                                v-if="programmes.length"
+                                variant="outline"
+                                @click="clearFilters"
+                                >Clear filters</Button
+                            ><Button v-else as-child
+                                ><Link :href="programmeCreate()"
+                                    ><Plus aria-hidden="true" />Add
+                                    training</Link
+                                ></Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
 
                     <template v-for="group in byYear" :key="group.year">
                         <TableRow class="bg-muted hover:bg-muted">

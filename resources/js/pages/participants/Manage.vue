@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -261,11 +263,32 @@ function exportTrainings() {
                         <TableHead class="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <ListBody :columns="5">
                     <TableEmpty
                         v-if="participants.data.length === 0"
                         :colspan="5"
-                        >No participants match.</TableEmpty
+                        ><EmptyState
+                            :kind="
+                                filters.q || filters.office
+                                    ? 'search'
+                                    : 'nothing'
+                            "
+                            :title="
+                                filters.q || filters.office
+                                    ? 'No participants match'
+                                    : 'No participants yet'
+                            "
+                            ><Button
+                                v-if="filters.q || filters.office"
+                                variant="outline"
+                                @click="
+                                    search = '';
+                                    office = '';
+                                    reload();
+                                "
+                                >Clear filters</Button
+                            ></EmptyState
+                        ></TableEmpty
                     >
                     <TableRow v-for="row in participants.data" :key="row.id">
                         <TableCell class="whitespace-normal">
@@ -299,7 +322,7 @@ function exportTrainings() {
                             >
                         </TableCell>
                     </TableRow>
-                </TableBody>
+                </ListBody>
             </Table>
             <template v-if="participants.total" #footer>
                 <DataPagination :meta="participants" unit="participant" />

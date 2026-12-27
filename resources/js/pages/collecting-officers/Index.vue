@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -250,15 +251,24 @@ function confirmDelete() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableEmpty v-if="filtered.length === 0" :colspan="5">
-                        <template v-if="search"
-                            >No officer matches that search.</template
-                        >
-                        <template v-else
-                            >No collecting officers have been added
-                            yet.</template
-                        >
-                    </TableEmpty>
+                    <TableEmpty v-if="filtered.length === 0" :colspan="5"
+                        ><EmptyState
+                            :kind="search ? 'search' : 'nothing'"
+                            :title="
+                                search
+                                    ? 'No officer matches that search'
+                                    : 'No collecting officers have been added yet'
+                            "
+                            ><Button
+                                v-if="search"
+                                variant="outline"
+                                @click="search = ''"
+                                >Clear search</Button
+                            ><Button v-else @click="openAdd"
+                                ><Plus aria-hidden="true" />Add officer</Button
+                            ></EmptyState
+                        ></TableEmpty
+                    >
                     <TableRow v-for="officer in filtered" :key="officer.id">
                         <TableCell>
                             <b class="font-semibold">{{ officer.name }}</b>

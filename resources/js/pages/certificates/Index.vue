@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import TrainingHeader from '@/components/TrainingHeader.vue';
@@ -23,7 +25,6 @@ import {
 } from '@/components/ui/select';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableHead,
@@ -354,17 +355,30 @@ defineOptions({
                         <TableHead class="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <ListBody :columns="4">
                     <TableEmpty
                         v-if="participants.data.length === 0"
                         :colspan="4"
+                        ><EmptyState
+                            :kind="filters.q ? 'search' : 'nothing'"
+                            :title="
+                                filters.q
+                                    ? 'No one matches that search'
+                                    : 'Nobody has completed this training yet'
+                            "
+                            :text="
+                                filters.q
+                                    ? undefined
+                                    : 'Nobody on this training is recorded as having completed it yet.'
+                            "
+                            ><Button
+                                v-if="filters.q"
+                                variant="outline"
+                                @click="search = ''"
+                                >Clear search</Button
+                            ></EmptyState
+                        ></TableEmpty
                     >
-                        {{
-                            filters.q
-                                ? 'No one matches that search.'
-                                : 'Nobody on this training is recorded as having completed it yet.'
-                        }}
-                    </TableEmpty>
                     <TableRow v-for="row in participants.data" :key="row.id">
                         <TableCell>
                             <b class="font-semibold">{{ row.name }}</b>
@@ -463,7 +477,7 @@ defineOptions({
                             >
                         </TableCell>
                     </TableRow>
-                </TableBody>
+                </ListBody>
             </Table>
             <template v-if="participants.total" #footer
                 ><DataPagination :meta="participants" unit="participant"

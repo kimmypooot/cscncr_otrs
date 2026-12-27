@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronRight } from '@lucide/vue';
@@ -34,31 +36,31 @@ const PAGES = {
     attendance: {
         title: 'Attendance scanner',
         text: 'Choose a face to face or hybrid training to set up a phone as its attendance scanner.',
-        none: 'No face to face or hybrid training is going on or coming up.',
+        none: 'No face to face or hybrid training is going on or coming up',
         open: scannersIndex,
     },
     outputs: {
         title: 'Training outputs',
         text: 'Choose a training to collect or check what its participants submitted.',
-        none: 'No training is collecting outputs right now.',
+        none: 'No training is collecting outputs right now',
         open: outputsIndex,
     },
     evaluations: {
         title: 'Speaker evaluations',
         text: 'Choose a training to set its speakers, print its daily QR codes, or read the evaluations.',
-        none: 'No training from the last 90 days or coming up.',
+        none: 'No training from the last 90 days or coming up',
         open: evaluationsIndex,
     },
     certificates: {
         title: 'Issue certificates',
         text: 'Choose a training to issue or download the certificates of those who completed it.',
-        none: 'No training from the last 90 days or coming up.',
+        none: 'No training from the last 90 days or coming up',
         open: certificatesIndex,
     },
     participants: {
         title: 'Add a participant',
         text: 'Choose the training to register them for.',
-        none: 'No training from the last 90 days or coming up.',
+        none: 'No training from the last 90 days or coming up',
         open: participantCreate,
     },
 };
@@ -113,9 +115,17 @@ defineOptions({
                     </Link>
                 </li>
             </ul>
-            <p v-if="!found.length" class="px-4 py-6 sm:px-6">
-                {{ trainings.length ? 'No training matches.' : current.none }}
-            </p>
+            <EmptyState
+                v-if="!found.length"
+                :kind="trainings.length ? 'search' : 'nothing'"
+                :title="trainings.length ? 'No training matches' : current.none"
+                ><Button
+                    v-if="trainings.length"
+                    variant="outline"
+                    @click="search = ''"
+                    >Clear search</Button
+                ></EmptyState
+            >
         </ListCard>
     </div>
 </template>

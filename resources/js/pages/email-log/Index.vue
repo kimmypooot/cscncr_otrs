@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import { Button } from '@/components/ui/button';
+import EmptyState from '@/components/EmptyState.vue';
 import { ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
@@ -11,7 +14,6 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableHead,
@@ -112,17 +114,36 @@ watch(search, () => {
                             <TableHead>Result</TableHead>
                         </TableRow>
                     </TableHeader>
-                    <TableBody>
-                        <TableEmpty
-                            v-if="emails.data.length === 0"
-                            :colspan="5"
+                    <ListBody :columns="5">
+                        <TableEmpty v-if="emails.data.length === 0" :colspan="5"
+                            ><EmptyState
+                                :kind="
+                                    filters.q || filters.status
+                                        ? 'search'
+                                        : 'nothing'
+                                "
+                                :title="
+                                    filters.q || filters.status
+                                        ? 'No emails match'
+                                        : 'No emails yet'
+                                "
+                                :text="
+                                    filters.q || filters.status
+                                        ? undefined
+                                        : 'Emails sent before this page existed are not listed.'
+                                "
+                                ><Button
+                                    v-if="filters.q || filters.status"
+                                    variant="outline"
+                                    @click="
+                                        search = '';
+                                        status = '';
+                                        reload();
+                                    "
+                                    >Clear filters</Button
+                                ></EmptyState
+                            ></TableEmpty
                         >
-                            {{
-                                filters.q || filters.status
-                                    ? 'No emails match.'
-                                    : 'No emails yet. Emails sent before this page existed are not listed.'
-                            }}
-                        </TableEmpty>
                         <TableRow v-for="row in emails.data" :key="row.id">
                             <TableCell class="tabular-nums">{{
                                 row.at
@@ -151,7 +172,7 @@ watch(search, () => {
                                 >
                             </TableCell>
                         </TableRow>
-                    </TableBody>
+                    </ListBody>
                 </Table>
             </CardContent>
         </Card>

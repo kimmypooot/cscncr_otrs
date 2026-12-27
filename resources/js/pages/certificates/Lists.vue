@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ListBody from '@/components/ListBody.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import ListCard from '@/components/ListCard.vue';
@@ -21,7 +23,6 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
     Table,
-    TableBody,
     TableCell,
     TableEmpty,
     TableHead,
@@ -321,10 +322,11 @@ watch(
                         <TableHead class="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
-                    <TableEmpty v-if="!batches.data.length" :colspan="5">
-                        Nothing has been issued from a list yet.
-                    </TableEmpty>
+                <ListBody :columns="5">
+                    <TableEmpty v-if="!batches.data.length" :colspan="5"
+                        ><EmptyState
+                            title="Nothing has been issued from a list yet"
+                    /></TableEmpty>
                     <TableRow v-for="b in batches.data" :key="b.id">
                         <TableCell>
                             <b class="font-semibold">{{ b.training }}</b>
@@ -351,7 +353,7 @@ watch(
                             </Button>
                         </TableCell>
                     </TableRow>
-                </TableBody>
+                </ListBody>
             </Table>
             <template v-if="batches.total" #footer
                 ><DataPagination :meta="batches" unit="list"
