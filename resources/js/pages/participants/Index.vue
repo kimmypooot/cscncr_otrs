@@ -983,7 +983,10 @@ const exportUrl = computed(
                                 {{
                                     [
                                         markOf(row)?.time &&
-                                            'Arrived ' + markOf(row)?.time,
+                                            (heading.mode === 'Online'
+                                                ? 'Checked in '
+                                                : 'Arrived ') +
+                                                markOf(row)?.time,
                                         days.length > 1 &&
                                             `${daysPresent(row)} of ${days.length} days attended`,
                                     ]
