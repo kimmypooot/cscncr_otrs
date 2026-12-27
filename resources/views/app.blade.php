@@ -51,10 +51,10 @@
         @endempty
         <meta name="twitter:card" content="summary_large_image">
 
-        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48">
-        <link rel="icon" href="{{ asset('favicon.png') }}" type="image/png" sizes="32x32">
-        <link rel="icon" href="{{ asset('favicon-192.png') }}" type="image/png" sizes="192x192">
-        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+        <link rel="icon" href="{{ asset('favicon.ico?v=2') }}" sizes="16x16 32x32 48x48">
+        <link rel="icon" href="{{ asset('favicon.png?v=2') }}" type="image/png" sizes="32x32">
+        <link rel="icon" href="{{ asset('favicon-192.png?v=2') }}" type="image/png" sizes="192x192">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png?v=2') }}">
 
         @fonts
 

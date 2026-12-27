@@ -143,7 +143,7 @@ class NoHardCodedPathsTest extends TestCase
             $this->assertCount(4, $links[1], $view);
             foreach ($links[1] as $href) {
                 $this->assertMatchesRegularExpression("/^\\{\\{ asset\\('[^']+'\\) \\}\\}$/", $href, $view);
-                $this->assertFileExists(public_path(explode("'", $href)[1]));
+                $this->assertFileExists(public_path(strtok(explode("'", $href)[1], '?')));
             }
         }
     }
