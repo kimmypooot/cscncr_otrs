@@ -338,8 +338,10 @@ reasons: `docs/superpowers/specs/2026-12-26-certificates-design.md`.
 - **Held until Paid.** A promissory note does not count. A Certificate of Appearance and a
   training with no fee are not held. `CertificateService::heldForPayment()` is the rule.
 - **Nothing is issued until** `.env` has `CERTIFICATE_BACKGROUND` (the path of the artwork, a
-  JPEG outside the web root) and `CERTIFICATE_OFFICE_ADDRESS`, and HRD has saved the Regional
-  Director's name under Certificate Signatory. Online trainings need the signature too.
+  JPEG outside the web root) and `CERTIFICATE_OFFICE_ADDRESS`, and HRD has saved the
+  signatory's name under Certificate Signatories. Online trainings need the signature too.
+- **Two signatories.** The Regional Director signs a Completion; the Chief Human Resource
+  Specialist signs a Certification and an Appearance. `CertificateType::signers()` is the rule.
 - **This repository is public. Never commit the artwork, a signature, or a sample that shows
   either.** Whoever has both can forge a certificate.
 - `participants.cert_file` still names the newest certificate that proves completion. Files

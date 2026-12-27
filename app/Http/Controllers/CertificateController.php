@@ -74,13 +74,16 @@ class CertificateController extends Controller
             'unfinishedOutputs' => $this->outputs->unfinished($training, $user),
             'unfinishedEvaluations' => $user->isHrdAdmin() ? $this->evaluations->unfinished($training) : [],
             'types'        => array_values(array_map(
-                fn (CertificateType $type): array => ['value' => $type->value, 'label' => $type->label()],
+                fn (CertificateType $type): array => [
+                    'value'    => $type->value,
+                    'label'    => $type->label(),
+                    'notReady' => $user->isHrdAdmin() ? $this->certificates->notReady($type, (string) $training->mode) : null,
+                ],
                 array_filter(CertificateType::cases(), fn (CertificateType $type): bool => $type->allowedFor((string) $training->mode)),
             )),
             'venue'       => (string) $training->location,
             'hourTypes'   => CertificateService::HOUR_TYPES,
             'canIssue'    => $user->isHrdAdmin(),
-            'notReady'    => $user->isHrdAdmin() ? $this->certificates->notReady((string) $training->mode) : null,
             'officeLabel' => $user->isHrdAdmin() ? 'All offices' : Office::label($user->type),
         ]);
     }

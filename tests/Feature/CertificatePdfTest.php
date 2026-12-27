@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CertificateSigner;
 use App\Enums\CertificateType;
 use App\Models\IssuedCertificate;
 use App\Support\CertificatePdf;
@@ -62,8 +63,9 @@ class CertificatePdfTest extends TestCase
 
     private function draw(IssuedCertificate $certificate): string
     {
-        return CertificatePdf::render($certificate, [
-            'name' => 'ANA B. CRUZ', 'title' => 'Director IV', 'signature' => $this->root . '/signature.png',
+        return CertificatePdf::render($certificate, fn (CertificateSigner $signer): array => [
+            ...($signer === CertificateSigner::Director ? ['name' => 'ANA B. CRUZ', 'title' => 'Director IV'] : ['name' => 'Ben C. Diaz', 'title' => 'Chief HRS']),
+            'signature' => $this->root . '/signature.png',
         ], compress: false);
     }
 
@@ -96,6 +98,23 @@ class CertificatePdfTest extends TestCase
         $this->assertStringStartsWith('%PDF', $pdf);
         $this->assertStringContainsString('/Count 1', $pdf);
         $this->assertStringContainsString('JUAN D. PEÑA', $this->text($pdf));
+    }
+
+    public function test_each_sheet_names_its_own_signatory(): void
+    {
+        $signed = [
+            'completion'           => [1, 0],
+            'certification'        => [0, 1],
+            'appearance'           => [0, 1],
+            'merged'               => [1, 1],
+            'merged_certification' => [0, 2],
+        ];
+
+        foreach (CertificateType::cases() as $type) {
+            $text = $this->text($this->draw($this->certificate($type)));
+
+            $this->assertSame($signed[$type->value], [substr_count($text, 'ANA B. CRUZ'), substr_count($text, 'BEN C. DIAZ')], $type->value);
+        }
     }
 
     public function test_the_wording_of_a_completion(): void
@@ -190,7 +209,7 @@ class CertificatePdfTest extends TestCase
                 }
             };
             $pdf::$drawn = [];
-            $pdf::render($this->certificate($type, $long), ['name' => 'ANA B. CRUZ', 'title' => 'Director IV', 'signature' => null]);
+            $pdf::render($this->certificate($type, $long), fn (): array => ['name' => 'ANA B. CRUZ', 'title' => 'Director IV', 'signature' => null]);
 
             $landscape = count($type->sheets()) > 1;
             $this->assertNotEmpty($pdf::$drawn);

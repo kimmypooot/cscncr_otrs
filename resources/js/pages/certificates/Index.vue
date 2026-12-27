@@ -74,13 +74,12 @@ const props = defineProps<{
     };
     participants: Paginated<EligibleParticipant>;
     filters: { q: string };
-    types: { value: string; label: string }[];
+    types: { value: string; label: string; notReady: string | null }[];
     venue: string;
     hourTypes: string[];
     unfinishedOutputs: { name: string; days: string }[];
     unfinishedEvaluations: { name: string; days: string }[];
     canIssue: boolean;
-    notReady: string | null;
     officeLabel: string;
 }>();
 
@@ -111,9 +110,12 @@ const form = useForm<CertificateForm>({
 });
 
 const page = usePage();
-const typeLabel = computed(
-    () => props.types.find((type) => type.value === form.type)?.label,
+const type = computed(() =>
+    props.types.find((type) => type.value === form.type),
 );
+const typeLabel = computed(() => type.value?.label);
+/** Each format has its own signatory, so one can be ready before another. */
+const notReady = computed(() => type.value?.notReady ?? null);
 const pageIds = computed(() =>
     props.participants.data.flatMap((row) => row.certificates.map((c) => c.id)),
 );

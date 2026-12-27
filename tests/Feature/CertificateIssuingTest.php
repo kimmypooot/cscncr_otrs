@@ -255,13 +255,26 @@ class CertificateIssuingTest extends TestCase
 
     public function test_online_without_a_signature_issues_nothing_but_the_others_are_signed_by_hand(): void
     {
-        DB::table('system_settings')->where('setting_key', 'certificate_signatory_signature')->delete();
+        DB::table('system_settings')->where('setting_key', 'certificate_signatory_director_signature')->delete();
         $training = $this->training();
 
         $this->assertRefused(fn () => $this->issue($this->participant()), 'type', 'signature');
 
+        // The Chief signs this one, and that signature is saved.
+        $this->assertNotNull($this->issue($this->participant(), CertificateType::Appearance)->file_path);
+
         $training->forceFill(['mode' => 'Face to Face'])->save();
         $this->assertNotNull($this->issue($this->participant())->file_path);
+    }
+
+    public function test_a_combined_format_needs_both_names(): void
+    {
+        DB::table('system_settings')->where('setting_key', 'certificate_signatory_chief_name')->delete();
+        $this->training(['mode' => 'Face to Face']);
+        $participant = $this->participant();
+
+        $this->assertRefused(fn () => $this->issue($participant, CertificateType::Merged), 'type', 'Chief Human Resource Specialist');
+        $this->assertNotNull($this->issue($participant)->file_path);
     }
 
     public function test_an_earlier_certificate_file_is_unchanged(): void

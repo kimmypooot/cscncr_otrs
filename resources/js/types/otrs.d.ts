@@ -72,3 +72,12 @@ export interface PersonPayment {
     withdrawal: { reason: string; at: string } | null;
     officers: string[];
 }
+
+export interface Signatory {
+    signer: string;
+    label: string;
+    signs: string[];
+    name: string | null;
+    title: string | null;
+    hasSignature: boolean;
+}

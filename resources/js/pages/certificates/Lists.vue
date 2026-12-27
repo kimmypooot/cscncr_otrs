@@ -34,10 +34,14 @@ import { dashboard } from '@/routes';
 import { show, store } from '@/routes/certificate-lists';
 
 const props = defineProps<{
-    types: { value: string; label: string; modes: string[] }[];
+    types: {
+        value: string;
+        label: string;
+        modes: string[];
+        notReady: string | null;
+    }[];
     modes: string[];
     hourTypes: string[];
-    notReady: string | null;
     batches: {
         data: {
             id: number;
@@ -92,6 +96,11 @@ function issue() {
 
 const offered = computed(() =>
     props.types.filter((type) => type.modes.includes(form.mode)),
+);
+
+const notReady = computed(
+    () =>
+        props.types.find((type) => type.value === form.type)?.notReady ?? null,
 );
 
 watch(offered, (types) => {

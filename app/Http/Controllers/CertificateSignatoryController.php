@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CertificateSigner;
 use App\Rules\PrintableOnCertificate;
 use App\Support\CertificatePdf;
 use App\Support\CertificateSignatory;
@@ -19,18 +20,23 @@ class CertificateSignatoryController extends Controller
 {
     public function edit(): Response
     {
-        $signatory = CertificateSignatory::current();
-
         return Inertia::render('certificates/Signatory', [
-            'signatory' => [
-                'name'         => $signatory['name'],
-                'title'        => $signatory['title'],
-                'hasSignature' => $signatory['signature'] !== null,
-            ],
+            'signatories' => array_map(function (CertificateSigner $signer): array {
+                $signatory = CertificateSignatory::current($signer);
+
+                return [
+                    'signer'       => $signer->value,
+                    'label'        => $signer->label(),
+                    'signs'        => $signer->signs(),
+                    'name'         => $signatory['name'],
+                    'title'        => $signatory['title'],
+                    'hasSignature' => $signatory['signature'] !== null,
+                ];
+            }, CertificateSigner::cases()),
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, CertificateSigner $signer): RedirectResponse
     {
         $validated = $request->validate([
             'name'      => ['required', 'string', 'max:100', new PrintableOnCertificate],
@@ -47,16 +53,16 @@ class CertificateSignatoryController extends Controller
             }],
         ]);
 
-        CertificateSignatory::save($validated['name'], $validated['title'], $request->file('signature'), $request->user());
+        CertificateSignatory::save($signer, $validated['name'], $validated['title'], $request->file('signature'), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Saved. New certificates will use these details.']);
 
         return back();
     }
 
-    public function image(): BinaryFileResponse
+    public function image(CertificateSigner $signer): BinaryFileResponse
     {
-        $path = CertificateSignatory::current()['signature'];
+        $path = CertificateSignatory::current($signer)['signature'];
         abort_if($path === null, 404);
 
         $response = response()->file($path, ['Content-Type' => 'image/png', 'X-Content-Type-Options' => 'nosniff']);

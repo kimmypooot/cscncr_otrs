@@ -60,3 +60,6 @@ yarn-error.log
 
 # PHP warning log dropped in the project root (phpstan optional extension).
 /error_log
+
+# Certificate artwork. This repository is public, and a blank certificate makes forging easy.
+/storage/img

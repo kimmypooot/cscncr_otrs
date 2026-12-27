@@ -582,15 +582,16 @@ export const topics: Topic[] = [
         ],
     },
     {
-        title: 'Signatory',
+        title: 'Signatories',
         group: 'Certificates',
-        text: "The Regional Director's name, title and signature on certificates.",
+        text: 'Who signs the certificates: their names, titles and signatures.',
         hrdOnly: true,
         href: signatory().url,
         guides: [
             {
-                title: 'Change the signatory',
+                title: 'Change a signatory',
                 steps: [
+                    'Find the card of the person who signs that format.',
                     'Enter the name and title.',
                     'Upload the signature as a PNG with a transparent background, up to 1 MB.',
                     'Check the preview, then select Save.',

@@ -20,6 +20,9 @@ Answered on 2026-12-26:
    download those of their own participants. This removes their current ability to
    issue.
 2. **The Regional Director is the only signatory**, on all five formats.
+   _Changed by NCR on 2026-12-27:_ the Regional Director signs the Completion; the
+   Chief Human Resource Specialist signs the Certification and the Appearance. A
+   combined format has the signatory of each half.
 3. **Certificates are held until the participant is marked Paid.** A promissory note
    does not count. The Certificate of Appearance is not held, because it only says
    they attended. _My call:_ a training with no fee has nothing to hold for.

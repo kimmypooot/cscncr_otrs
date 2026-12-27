@@ -28,7 +28,7 @@ use ZipArchive;
 /**
  * Issuing training certificates.
  *
- * Only HRD issues, because the Regional Director signs. A field office views and
+ * Only HRD issues, because its officials sign. A field office views and
  * downloads those of its own participants. Both are checked here on every
  * record, since a scoped list does not stop somebody posting another id.
  *
@@ -60,18 +60,32 @@ class CertificateService
 
     // ------------------------------------------------------------- who and when
 
-    /** Why nothing can be issued for a training held this way, or null. */
-    public function notReady(string $mode): ?string
+    /** Why this format cannot be issued for a training held this way, or null. */
+    public function notReady(CertificateType $type, string $mode): ?string
     {
-        $signatory = CertificateSignatory::current();
-
-        return match (true) {
+        $office = match (true) {
             ! is_file((string) config('otrs.certificates.background'))        => 'The certificate artwork is not on the server yet, so nothing can be issued.',
             blank(config('otrs.certificates.office_address'))                 => 'The office address for certificates is not set yet, so nothing can be issued.',
-            $signatory['name'] === null                                       => 'Save the Regional Director\'s name under Certificate Signatory first.',
-            $mode === 'Online' && $signatory['signature'] === null            => 'Certificates for online trainings carry the Regional Director\'s signature. Save it under Certificate Signatory first.',
             default                                                           => null,
         };
+
+        if ($office !== null) {
+            return $office;
+        }
+
+        foreach ($type->signers() as $signer) {
+            $signatory = CertificateSignatory::current($signer);
+
+            if ($signatory['name'] === null) {
+                return 'Save the name of the ' . $signer->label() . ' under Certificate Signatories first.';
+            }
+
+            if ($mode === 'Online' && $signatory['signature'] === null) {
+                return 'For online trainings, this format carries the signature of the ' . $signer->label() . '. Save it under Certificate Signatories first.';
+            }
+        }
+
+        return null;
     }
 
     /** A promissory note is not payment. An Appearance, or a training with no fee, has nothing to wait for. */
@@ -119,7 +133,7 @@ class CertificateService
             $this->refuse($field, $type->label() . ' is for face to face trainings only.');
         }
 
-        if (($reason = $this->notReady($mode)) !== null) {
+        if (($reason = $this->notReady($type, $mode)) !== null) {
             $this->refuse($field, $reason);
         }
     }
@@ -579,7 +593,7 @@ class CertificateService
     /** Draws the file beside its place and moves it in, so a failure never leaves half a certificate. */
     private function write(IssuedCertificate $certificate): void
     {
-        $bytes = CertificatePdf::render($certificate, CertificateSignatory::current());
+        $bytes = CertificatePdf::render($certificate, CertificateSignatory::current(...));
         $target = SecureStorage::writeTargetForCertificate((string) $certificate->file_path);
         $draft = $target . '.' . bin2hex(random_bytes(4)) . '.tmp';
 

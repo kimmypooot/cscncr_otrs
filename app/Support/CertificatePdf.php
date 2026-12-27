@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\CertificateSigner;
 use App\Enums\CertificateType;
 use App\Models\IssuedCertificate;
 use App\Services\QrCodeService;
@@ -44,10 +45,10 @@ class CertificatePdf extends \FPDF
     private float $px = 19;
 
     /**
-     * @param  array{name: string|null, title: string|null, signature: string|null}  $signatory  `signature` is a PNG path
+     * @param  Closure(CertificateSigner): array{name: string|null, title: string|null, signature: string|null}  $signatoryOf  `signature` is a PNG path
      * @return string The PDF's bytes.
      */
-    public static function render(IssuedCertificate $certificate, array $signatory, bool $compress = true): string
+    public static function render(IssuedCertificate $certificate, Closure $signatoryOf, bool $compress = true): string
     {
         $sheets = $certificate->type->sheets();
         $combined = count($sheets) > 1;
@@ -68,7 +69,7 @@ class CertificatePdf extends \FPDF
             // Half a landscape page each: 1/√2, less a hair for rounding.
             $pdf->left = $index * 562;
             $pdf->scale = $combined ? 0.7065 : 1;
-            $pdf->sheet($certificate, $sheet, $signatory);
+            $pdf->sheet($certificate, $sheet, $signatoryOf($sheet->signers()[0]));
         }
 
         return $pdf->Output('S');
@@ -256,7 +257,7 @@ class CertificatePdf extends \FPDF
         }
 
         $this->font('Carlito', 'B', 20);
-        $this->centred((string) $signatory['name'], $top);
+        $this->centred(mb_strtoupper((string) $signatory['name']), $top);
         $this->font('Carlito', '', 17);
         $this->centred((string) $signatory['title'], $top + 24);
     }

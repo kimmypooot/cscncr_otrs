@@ -178,7 +178,7 @@ const allNavItems: GatedNavItem[] = [
         icon: Award,
     },
     {
-        title: 'Signatory',
+        title: 'Signatories',
         group: 'Certificates',
         hrdOnly: true,
         href: signatoryEdit(),

@@ -42,7 +42,9 @@ defineProps<{
                 v-if="signatory !== undefined"
                 class="mt-auto w-[55%] rounded-[1cqw] bg-sun/25 p-[1.5cqw] text-[2.6cqw]"
             >
-                <b class="block wrap-anywhere">{{ signatory || 'Name' }}</b>
+                <b class="block wrap-anywhere uppercase">{{
+                    signatory || 'Name'
+                }}</b>
                 {{ title || 'Title' }}
             </div>
         </div>

@@ -24,11 +24,11 @@ class CertificateListController extends Controller
                 'value' => $type->value,
                 'label' => $type->label(),
                 'modes' => array_values(array_filter(Training::ENTRY_MODES, $type->allowedFor(...))),
+                // Online asks for the most; the others are checked again when issuing.
+                'notReady' => $this->certificates->notReady($type, $type->allowedFor('Online') ? 'Online' : 'Face to Face'),
             ], CertificateType::cases()),
             'modes'     => Training::ENTRY_MODES,
             'hourTypes' => CertificateService::HOUR_TYPES,
-            // Online asks for the most; the others are checked again when issuing.
-            'notReady'  => $this->certificates->notReady('Online'),
             'batches'   => CertificateBatch::query()->withCount('certificates')->latest('id')->paginate(20)
                 ->through(fn (CertificateBatch $batch): array => [...$this->summary($batch), 'count' => $batch->certificates_count]),
         ]);

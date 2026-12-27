@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Enums\CertificateSigner;
 use App\Models\Participant;
 use App\Models\Training;
 use App\Services\SecureStorage;
@@ -49,7 +50,7 @@ trait PreparesCertificates
         File::deleteDirectory($this->root);
     }
 
-    /** Artwork, address, and a signatory with a signature: everything issuing asks for. */
+    /** Artwork, address, and both signatories with a signature: everything issuing asks for. */
     protected function setUpOffice(bool $signature = true): void
     {
         File::ensureDirectoryExists($this->root);
@@ -59,7 +60,9 @@ trait PreparesCertificates
             'otrs.certificates.office_address' => 'Sample Street, Sample City',
         ]);
 
-        CertificateSignatory::save('ANA B. CRUZ', 'Director IV', $signature ? $this->png() : null, $this->makeStaff(['username' => 'setup', 'email' => 'setup@csc.gov.ph']));
+        $staff = $this->makeStaff(['username' => 'setup', 'email' => 'setup@csc.gov.ph']);
+        CertificateSignatory::save(CertificateSigner::Director, 'ANA B. CRUZ', 'Director IV', $signature ? $this->png() : null, $staff);
+        CertificateSignatory::save(CertificateSigner::Chief, 'BEN C. DIAZ', 'Chief HRS', $signature ? $this->png() : null, $staff);
     }
 
     protected function png(int $depth = 8, int $interlace = 0): UploadedFile

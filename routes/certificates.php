@@ -40,6 +40,6 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
     Route::get('certificate-lists/{batch}', [CertificateListController::class, 'show'])->whereNumber('batch')->name('certificate-lists.show');
 
     Route::get('certificate-signatory', [CertificateSignatoryController::class, 'edit'])->name('certificate-signatory.edit');
-    Route::post('certificate-signatory', [CertificateSignatoryController::class, 'update'])->name('certificate-signatory.update');
-    Route::get('certificate-signatory/image', [CertificateSignatoryController::class, 'image'])->name('certificate-signatory.image');
+    Route::post('certificate-signatory/{signer}', [CertificateSignatoryController::class, 'update'])->name('certificate-signatory.update');
+    Route::get('certificate-signatory/{signer}/image', [CertificateSignatoryController::class, 'image'])->name('certificate-signatory.image');
 });

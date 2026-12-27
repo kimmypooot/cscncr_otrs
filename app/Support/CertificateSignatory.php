@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\CertificateSigner;
 use App\Models\StaffUser;
 use App\Services\AuditLog;
 use App\Services\SecureStorage;
@@ -10,19 +11,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The Regional Director, who signs every certificate: name, title and signature.
+ * The people who sign certificates: name, title and signature of each.
  *
- * Kept in `system_settings`, as the maintenance switch is. The signature is a
+ * Kept in `system_settings`, as the maintenance switch is. A signature is a
  * PNG in secure storage, which only HRD can view.
  */
 class CertificateSignatory
 {
-    private const PREFIX = 'certificate_signatory_';
-
     /** @return array{name: string|null, title: string|null, signature: string|null} `signature` is a real path */
-    public static function current(): array
+    public static function current(CertificateSigner $signer): array
     {
-        $rows = self::rows();
+        $rows = self::rows($signer);
 
         return [
             'name'      => ($rows['name'] ?? '') ?: null,
@@ -31,9 +30,9 @@ class CertificateSignatory
         ];
     }
 
-    public static function save(string $name, string $title, ?UploadedFile $signature, StaffUser $actor): void
+    public static function save(CertificateSigner $signer, string $name, string $title, ?UploadedFile $signature, StaffUser $actor): void
     {
-        $before = self::rows();
+        $before = self::rows($signer);
         $after = ['name' => trim($name), 'title' => trim($title)];
 
         if ($signature !== null) {
@@ -47,7 +46,7 @@ class CertificateSignatory
 
         foreach ($after as $key => $value) {
             $rows[] = [
-                'setting_key'   => self::PREFIX . $key,
+                'setting_key'   => self::prefix($signer) . $key,
                 'setting_value' => $value,
                 'updated_by'    => mb_substr((string) $actor->username, 0, 64),
                 'updated_at'    => now()->format('Y-m-d H:i:s'),
@@ -56,16 +55,23 @@ class CertificateSignatory
 
         DB::table('system_settings')->upsert($rows, ['setting_key'], ['setting_value', 'updated_by', 'updated_at']);
 
-        AuditLog::recordChange('CERTIFICATE_SIGNATORY_CHANGED', 'system_setting', 'certificate_signatory', $before, $after);
+        AuditLog::recordChange('CERTIFICATE_SIGNATORY_CHANGED', 'system_setting', 'certificate_signatory_' . $signer->value, $before, $after);
+    }
+
+    private static function prefix(CertificateSigner $signer): string
+    {
+        return 'certificate_signatory_' . $signer->value . '_';
     }
 
     /** @return array<string, string> */
-    private static function rows(): array
+    private static function rows(CertificateSigner $signer): array
     {
+        $prefix = self::prefix($signer);
+
         return DB::table('system_settings')
-            ->whereIn('setting_key', [self::PREFIX . 'name', self::PREFIX . 'title', self::PREFIX . 'signature'])
+            ->whereIn('setting_key', [$prefix . 'name', $prefix . 'title', $prefix . 'signature'])
             ->pluck('setting_value', 'setting_key')
-            ->mapWithKeys(fn ($value, $key) => [Str::after((string) $key, self::PREFIX) => (string) $value])
+            ->mapWithKeys(fn ($value, $key) => [Str::after((string) $key, $prefix) => (string) $value])
             ->all();
     }
 }

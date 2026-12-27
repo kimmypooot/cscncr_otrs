@@ -38,6 +38,15 @@ enum CertificateType: string
         };
     }
 
+    /** @return list<CertificateSigner> One for each sheet. */
+    public function signers(): array
+    {
+        return array_map(
+            fn (self $sheet): CertificateSigner => $sheet === self::Completion ? CertificateSigner::Director : CertificateSigner::Chief,
+            $this->sheets(),
+        );
+    }
+
     /** @param  string  $mode  One of Training::ENTRY_MODES. */
     public function allowedFor(string $mode): bool
     {

@@ -77,7 +77,7 @@ class CertificateTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('certificates/Index')
                 ->where('canIssue', true)
-                ->where('notReady', null)
+                ->where('types.0.notReady', null)
                 ->where('venue', 'Zoom')
                 ->has('types', 3)
                 ->has('participants.data', 2)
