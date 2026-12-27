@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
-import RefundHistory from '@/components/RefundHistory.vue';
+import StepHistory from '@/components/StepHistory.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -61,7 +61,7 @@ const send = () =>
                 <summary class="cursor-pointer py-1 font-medium text-primary">
                     Steps so far
                 </summary>
-                <RefundHistory
+                <StepHistory
                     :steps="registration.refund.history"
                     class="mt-2"
                 />

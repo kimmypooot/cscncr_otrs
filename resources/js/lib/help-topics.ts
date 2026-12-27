@@ -10,8 +10,10 @@ import { index as emailLog } from '@/routes/email-log';
 import { index as emailTemplates } from '@/routes/email-templates';
 import { index as calendar } from '@/routes/hrd-calendar';
 import { manage as allParticipants } from '@/routes/participants';
+import { index as mailedReceipts } from '@/routes/mailed-receipts';
 import { edit as password } from '@/routes/password';
 import { index as programmes } from '@/routes/programmes';
+import { index as refunds } from '@/routes/refunds';
 import { index as reports } from '@/routes/reports';
 import { edit as maintenance } from '@/routes/site-maintenance';
 import { index as speakers } from '@/routes/speakers';
@@ -126,6 +128,15 @@ export const topics: Topic[] = [
                     'Show the QR code from the account at a face to face training.',
                     'Upload outputs and evaluate the speakers, if the training asks for them.',
                     'Download the certificate from the account.',
+                ],
+            },
+            {
+                title: 'Ask for a refund or a mailed receipt',
+                steps: [
+                    'In My Trainings, find the training. Both need an official receipt number on record.',
+                    'For a cancelled registration, select Ask for a refund and enter the amount, the reason and the bank account.',
+                    'For a paid registration, select Have your official receipt mailed. Pay the courier fee by GCash, then enter the delivery address and mobile number and attach the proof.',
+                    'Follow each step there. An email also arrives each time it moves.',
                 ],
             },
         ],
@@ -647,6 +658,60 @@ export const topics: Topic[] = [
         notes: [
             'Amounts are the fee times the number of people, not the amounts written on receipts.',
             'The PRIME-HRM discount counts as 80% of the fee. Promissory notes are in neither total.',
+        ],
+    },
+    {
+        title: 'Refunds',
+        group: 'Records and reports',
+        text: 'Fees to return to people whose paid registration was cancelled. The number beside the link is how many you have not reviewed.',
+        hrdOnly: true,
+        href: refunds().url,
+        guides: [
+            {
+                title: 'Process a refund',
+                steps: [
+                    'Check the amount against the official receipt, then select Move to Processing and correct the amount if needed.',
+                    'Move it to Forwarded to MSD, For Release and Refunded as each is done.',
+                    'If it cannot be refunded, select Decline and give the reason.',
+                ],
+            },
+        ],
+        notes: [
+            'The participant is emailed at every step, with your remark.',
+            'A step cannot be undone, and the amount is fixed after the first one.',
+            'Keep the receipt number when you cancel a paid person. Without it they cannot ask for a refund.',
+        ],
+    },
+    {
+        title: 'Mailed receipts',
+        group: 'Records and reports',
+        text: 'Official receipts to send by courier. The number beside the link is how many payments you have not checked.',
+        hrdOnly: true,
+        href: mailedReceipts().url,
+        guides: [
+            {
+                title: 'Start taking requests',
+                steps: [
+                    'Select Courier fee settings.',
+                    'Enter the GCash number, account name and courier fee, then save. Participants can ask from then on.',
+                    'To stop taking new requests, empty the three boxes and save.',
+                ],
+            },
+            {
+                title: 'Send a receipt',
+                steps: [
+                    'Select View proof and check that the courier fee arrived in the GCash account, then select Move to Payment Verified.',
+                    'Move it to Preparing and Ready for Shipment as each is done.',
+                    'When you hand it to the courier, select Move to Shipped and enter the courier and tracking number.',
+                    'Move it to Delivered once it arrives.',
+                    'If it cannot be mailed, select Decline and give the reason.',
+                ],
+            },
+        ],
+        notes: [
+            'The participant is emailed at every step and sees the tracking number in My Trainings.',
+            'Participants can cancel only until you confirm the courier fee.',
+            'A step cannot be undone, and the tracking number cannot be changed later.',
         ],
     },
     {

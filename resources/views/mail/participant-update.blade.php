@@ -36,6 +36,11 @@ Your request to withdraw from **{{ $participant->training }}** ({{ $participant-
 
 Reason: {{ $note }}
 @break
+@case(\App\Mail\ParticipantUpdate::MAILED_RECEIPT)
+This is about mailing your official receipt for **{{ $participant->training }}** ({{ $participant->date_training }}).
+
+{{ $note }}
+@break
 @case(\App\Mail\ParticipantUpdate::REFUND)
 This is about your refund for **{{ $participant->training }}** ({{ $participant->date_training }}).
 

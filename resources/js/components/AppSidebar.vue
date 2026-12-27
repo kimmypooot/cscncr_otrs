@@ -17,6 +17,7 @@ import {
     Mail,
     MailCheck,
     Mic,
+    PackageCheck,
     PenLine,
     PhilippinePeso,
     ScanLine,
@@ -60,6 +61,7 @@ import { edit as signatoryEdit } from '@/routes/certificate-signatory';
 import { index as emailLogIndex } from '@/routes/email-log';
 import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
+import { index as mailedReceiptsIndex } from '@/routes/mailed-receipts';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
 import { index as reportsIndex } from '@/routes/reports';
@@ -217,6 +219,13 @@ const allNavItems: GatedNavItem[] = [
         icon: Undo2,
     },
     {
+        title: 'Mailed receipts',
+        group: 'Records and reports',
+        hrdOnly: true,
+        href: mailedReceiptsIndex(),
+        icon: PackageCheck,
+    },
+    {
         title: 'Collecting officers',
         group: 'Records and reports',
         hrdOnly: true,
@@ -273,17 +282,22 @@ const current = computed(() => {
         : title;
 });
 
+/** Requests nobody has looked at yet, beside the link. */
+const waiting = computed<Record<string, number>>(() => ({
+    Refunds: page.props.refundsWaiting,
+    'Mailed receipts': page.props.mailedReceiptsWaiting,
+}));
+
 const navGroups = computed(() =>
     ['', 'Trainings', 'Certificates', 'Emails', 'Records and reports', 'System']
         .map((label) => ({
             label,
             items: allNavItems
                 .filter((item) => item.group === label && allowed(item))
-                .map((item) =>
-                    item.title === 'Refunds'
-                        ? { ...item, waiting: page.props.refundsWaiting }
-                        : item,
-                ),
+                .map((item) => ({
+                    ...item,
+                    waiting: waiting.value[item.title],
+                })),
         }))
         .filter((group) => group.items.length > 0),
 );

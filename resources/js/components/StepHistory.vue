@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { RefundStep } from '@/lib/refunds';
+import type { Step } from '@/lib/refunds';
 
-/** The steps a refund went through, first to last. */
-defineProps<{ steps: RefundStep[] }>();
+/** The steps a request went through, first to last. */
+defineProps<{ steps: Step[] }>();
 </script>
 
 <template>

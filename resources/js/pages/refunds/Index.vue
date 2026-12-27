@@ -4,7 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import DataPagination from '@/components/DataPagination.vue';
 import InputError from '@/components/InputError.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import RefundHistory from '@/components/RefundHistory.vue';
+import StepHistory from '@/components/StepHistory.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,7 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { pesos, type RefundStep } from '@/lib/refunds';
+import { pesos, type Step } from '@/lib/refunds';
 import { dashboard } from '@/routes';
 import { advance, decline, index } from '@/routes/refunds';
 
@@ -37,7 +37,7 @@ interface Refund {
     label: string;
     /** Null once it is refunded or declined. */
     next: string | null;
-    history: RefundStep[];
+    history: Step[];
 }
 
 defineProps<{
@@ -174,7 +174,7 @@ defineOptions({
                 <summary class="cursor-pointer font-medium text-primary">
                     Steps so far
                 </summary>
-                <RefundHistory :steps="r.history" class="mt-3" />
+                <StepHistory :steps="r.history" class="mt-3" />
             </details>
             <div v-if="r.next" class="flex flex-wrap gap-2 border-t pt-5">
                 <Button
