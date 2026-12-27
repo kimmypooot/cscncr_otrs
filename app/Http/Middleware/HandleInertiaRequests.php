@@ -6,6 +6,7 @@ use App\Enums\MailedReceiptStatus;
 use App\Enums\RefundStatus;
 use App\Models\AgencyRequest;
 use App\Models\MailedReceipt;
+use App\Models\ParticipantNotification;
 use App\Models\ParticipantProfile;
 use App\Models\RefundRequest;
 use App\Support\CourierSettings;
@@ -77,6 +78,13 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+
+            // The participant's bell. Read late: a stale session is ended after this runs.
+            'notifications' => function () use ($request): ?array {
+                $email = $request->hasSession() ? $request->session()->get('participant_email') : null;
+
+                return $email === null ? null : ParticipantNotification::bell($email);
+            },
 
             // How many of each HRD has not looked at, beside the link.
             'refundsWaiting' => fn (): int => $request->user()?->isHrdAdmin()

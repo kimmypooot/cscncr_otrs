@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Mail\ParticipantUpdate;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -91,6 +93,13 @@ class UndoService
                     : $rows[$id]->forceFill($old)->save();
             }
         });
+
+        // It is no longer true.
+        ParticipantNotification::query()
+            ->whereIn('participant_id', $ids)
+            ->whereIn('title', [ParticipantUpdate::PAID, ParticipantNotification::REGISTRATION, ParticipantNotification::RECORD])
+            ->where('created_at', '>=', now()->setTimestamp($decision['at']))
+            ->delete();
 
         // Who went back to what: "Pending" => [12, 15].
         $was = [];

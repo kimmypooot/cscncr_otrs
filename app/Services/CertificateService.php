@@ -8,6 +8,7 @@ use App\Models\CertificateBatch;
 use App\Models\EmailLog;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Support\CertificatePdf;
@@ -213,6 +214,13 @@ class CertificateService
                 before: $before,
                 after: ['certificate' => $certificate->id, 'type' => $type->value, 'cert_file' => $participant->cert_file, 'hours' => $hours, 'hour_type' => $hourType],
                 detail: trim($type->label() . ' ' . $certificate->number) . ' — ' . $participant->fullName() . ' — ' . $certificate->training_name,
+            );
+            ParticipantNotification::tell(
+                $participant->id,
+                'Certificate ready',
+                (string) $certificate->training_name,
+                'You can now download your ' . $type->label() . '.',
+                ParticipantNotification::CERTIFICATES,
             );
         }
 

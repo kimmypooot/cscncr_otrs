@@ -50,6 +50,8 @@ class TrainingReminderTest extends TestCase
         $this->actingAs($hrd)->post("/trainings/{$training->id}/remind")->assertSessionHasNoErrors();
         Mail::assertSentCount(2);
         Mail::assertSent(TrainingReminder::class, fn ($m) => $m->hasTo($paid->email));
+        $this->assertDatabaseHas('participant_notifications', ['participant_id' => $paid->id, 'title' => 'Your training starts soon']);
+        $this->assertDatabaseMissing('participant_notifications', ['participant_id' => $moved->id]);
         Mail::assertNotSent(TrainingReminder::class, fn ($m) => $m->hasTo($moved->email));
 
         $this->assertSame(2, DB::table('email_logs')->where('sent', true)->count());

@@ -221,6 +221,7 @@ class TrainingOutputTest extends TestCase
         $this->decide($p, false, 'Page 2 is missing.')->assertSessionHasNoErrors();
 
         Mail::assertSent(OutputReturned::class, 1);
+        $this->assertDatabaseHas('participant_notifications', ['participant_id' => $p->id, 'title' => 'Day 1 output returned']);
         $this->assertStringContainsString('Page 2 is missing.', (new OutputReturned($p, 1, 'Page 2 is missing.'))->render());
         $this->assertSame([$p->id, true], [EmailLog::query()->sole()->participant_id, EmailLog::query()->sole()->sent]);
         $this->assertSame(['returned', 'Page 2 is missing.'], [$this->day($p)['state'], $this->day($p)['remark']]);

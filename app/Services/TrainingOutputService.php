@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\OutputReturned;
 use App\Models\EmailLog;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Models\TrainingOutput;
@@ -234,6 +235,13 @@ class TrainingOutputService
             before: ['status' => $before],
             after: ['status' => $status, 'remark' => $remark],
             detail: "Day {$day} output, for " . $participant->fullName(),
+        );
+
+        ParticipantNotification::tell(
+            $participant->id,
+            "Day {$day} output " . ($approve ? 'approved' : 'returned'),
+            (string) $participant->training,
+            $approve ? 'The office approved what you sent.' : "Please correct it and send it again.\nReason: {$remark}",
         );
 
         if (! $approve && trim((string) $participant->email) !== '') {

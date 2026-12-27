@@ -1,5 +1,6 @@
 import type { Directive } from 'vue';
 import type { Auth, Flash } from '@/types/auth';
+import type { ParticipantBell } from '@/types/notifications';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -26,6 +27,7 @@ declare module '@inertiajs/core' {
             courierShown: boolean;
             visits: { today: number; total: number } | null;
             agencyRequestsWaiting: number;
+            notifications: ParticipantBell | null;
             [key: string]: unknown;
         };
     }

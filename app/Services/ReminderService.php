@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\TrainingReminder;
 use App\Models\EmailLog;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use App\Models\Training;
 use Carbon\CarbonImmutable;
@@ -82,6 +83,7 @@ class ReminderService
                 try {
                     EmailLog::send($participant->email, new TrainingReminder($participant, $training), $participant);
                     $sent[] = $participant->id;
+                    ParticipantNotification::tell($participant->id, 'Your training starts soon', $training->name, $training->dateRange() . '. My Trainings shows how to join.');
                     $streak = 0;
 
                     if (! $this->remember($training, 'sent', $participant)) {

@@ -81,6 +81,7 @@ Route::middleware('maintenance')->group(function () {
         Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:100,5')->name('code');
         Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:100,5')->name('sign-in');
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
+        Route::post('notifications/read', [MyTrainingsController::class, 'readNotifications'])->name('notifications.read');
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');

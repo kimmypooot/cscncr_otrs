@@ -6,6 +6,7 @@ use App\Mail\ParticipantNotice;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Http\UploadedFile;
@@ -57,6 +58,7 @@ class ParticipantNoticeService
                     $participant,
                 );
                 $sent[] = $participant->id;
+                ParticipantNotification::tell($participant->id, $template->name, $training->name, 'We sent this to your email. Please check your inbox, and the spam folder too.');
                 $streak = 0;
             } catch (Throwable $e) {
                 Log::error('[participant-notice] not sent', ['participant' => $participant->id, 'error' => $e->getMessage()]);

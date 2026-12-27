@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\EmailLog;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\ParticipantProfile;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -34,9 +35,11 @@ class ParticipantUpdate extends Mailable
         public ?string $note = null,
     ) {}
 
-    /** After the response, so a slow mail server does not hold up staff. A failure is only logged. */
+    /** Under the bell at once; by email after the response, so a slow mail server does not hold up staff. A failure is only logged. */
     public static function sendLater(Participant $participant, string $news, ?string $note = null): void
     {
+        ParticipantNotification::tell($participant->id, $news, (string) $participant->training, self::inShort($participant, $news, (string) $note));
+
         if (trim((string) $participant->email) === '') {
             return;
         }
@@ -52,6 +55,21 @@ class ParticipantUpdate extends Mailable
                 ]);
             }
         });
+    }
+
+    /** The email in a line or two, for the bell. */
+    private static function inShort(Participant $participant, string $news, string $note): string
+    {
+        $orNumber = trim((string) $participant->orno);
+
+        return match ($news) {
+            self::ADDED           => 'CSC NCR registered you for this training. My Trainings shows what to do next.',
+            self::PAID            => 'Your payment is confirmed.' . ($orNumber === '' ? '' : " Official Receipt No. {$orNumber}."),
+            self::RECEIPT_REFUSED => "The receipt you sent was not accepted.\nReason: {$note}",
+            self::WITHDRAWN       => 'You are now withdrawn from this training, as you asked.' . ($note === '' ? '' : "\nRemark: {$note}"),
+            self::NOT_WITHDRAWN   => "You are still registered.\nReason: {$note}",
+            default               => $note,
+        };
     }
 
     public function envelope(): Envelope

@@ -9,6 +9,7 @@ use App\Mail\SignInCode;
 use App\Models\EmailLog;
 use App\Models\IssuedCertificate;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Rules\OutputFile;
@@ -386,6 +387,24 @@ class MyTrainingsController extends Controller
         $request->session()->regenerate();
 
         return to_route('my-trainings.index');
+    }
+
+    /** The bell was opened. Up to the newest one it showed, so one that came since stays new. */
+    public function readNotifications(Request $request): RedirectResponse
+    {
+        $email = $request->session()->get('participant_email');
+
+        if ($email === null) {
+            return to_route('my-trainings.index');
+        }
+
+        ParticipantNotification::query()
+            ->ofAccount($email)
+            ->whereNull('read_at')
+            ->where('id', '<=', $request->validate(['upto' => ['required', 'integer']])['upto'])
+            ->update(['read_at' => now()]);
+
+        return back(fallback: route('my-trainings.index'));
     }
 
     public function uploadProof(Request $request, int $participant): RedirectResponse

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\ParticipantUpdate;
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\ParticipantProfile;
 use App\Models\StaffUser;
 use App\Models\Training;
@@ -230,8 +231,15 @@ class ParticipantService
 
         $participant->refresh();
 
-        if ($notify && $status === Participant::STATUS_PAID && $before['status'] !== $status && ! $this->isOver($participant)) {
-            ParticipantUpdate::sendLater($participant, ParticipantUpdate::PAID);
+        if ($notify && $before['status'] !== $status && ! $this->isOver($participant)) {
+            $status === Participant::STATUS_PAID
+                ? ParticipantUpdate::sendLater($participant, ParticipantUpdate::PAID)
+                : ParticipantNotification::tell($participant->id, ParticipantNotification::REGISTRATION, (string) $participant->training, match ($status) {
+                    Participant::STATUS_PENDING         => 'Your payment is not confirmed yet. My Trainings shows what to do next.',
+                    Participant::STATUS_PROMISSORY_NOTE => 'You may attend with a promissory note. Please send your receipt once you have paid.',
+                    Participant::STATUS_CANCELLED       => 'Your registration is cancelled. If you did not expect this, please contact us.',
+                    default                             => "Your registration is now marked: {$status}. If you have questions, please contact us.",
+                });
         }
 
         return $participant;
@@ -287,6 +295,10 @@ class ParticipantService
             $participant->fullName() . ' marked ' . $status,
         );
 
+        if ($before['status_training'] !== $status) {
+            ParticipantNotification::tell($participant->id, ParticipantNotification::RECORD, (string) $participant->training, self::markedAs($status));
+        }
+
         return $participant->refresh();
     }
 
@@ -309,7 +321,14 @@ class ParticipantService
             'PARTICIPANTS_STATUS_CHANGED',
             'marked ' . $status,
             $training,
+            ParticipantNotification::RECORD,
+            self::markedAs($status),
         );
+    }
+
+    private static function markedAs(string $status): string
+    {
+        return "You are now marked: {$status}.";
     }
 
     /**
@@ -345,6 +364,9 @@ class ParticipantService
             'PARTICIPANTS_RESCHEDULED',
             'rescheduled to ' . $dates,
             $training,
+            'New training dates',
+            // A correction of an old record is news to nobody.
+            $end < now('Asia/Manila')->toDateString() ? null : "Your training is now on {$dates}.",
         );
 
         return [$count, $dates];
@@ -355,7 +377,7 @@ class ParticipantService
      * @param  array<string, string>  $changes
      * @param  callable(Participant): string  $previous
      */
-    private function changeAll(Builder $selection, array $changes, callable $previous, string $action, string $what, Training $training): int
+    private function changeAll(Builder $selection, array $changes, callable $previous, string $action, string $what, Training $training, string $title, ?string $text): int
     {
         $before = DB::transaction(function () use ($selection, $changes, $previous): array {
             $rows = $selection->lockForUpdate()->get(['id', ...array_keys($changes)]);
@@ -369,6 +391,10 @@ class ParticipantService
         if ($count > 0) {
             AuditLog::record($action, 'training', $training->id, before: $before, after: $changes,
                 detail: $count . ' participant(s) ' . $what . ' — ' . $training->name);
+
+            if ($text !== null) {
+                ParticipantNotification::tell(array_merge(...array_values($before)), $title, $training->name, $text);
+            }
         }
 
         return $count;
@@ -446,6 +472,7 @@ class ParticipantService
             Participant::query()->lockForUpdate()->find($participant->id);
             $returned = WithdrawalRequest::slotReturned($participant->id);
             $participant->delete();
+            ParticipantNotification::query()->where('participant_id', $participant->id)->delete();
 
             if ($returned) {
                 return;
@@ -567,6 +594,15 @@ class ParticipantService
                     ]),
                     $participant->fullName() . ': ' . ($origin ?: 'unknown') . ' → ' . $target->name,
                 );
+
+                if (! $this->isOver($participant)) {
+                    ParticipantNotification::tell(
+                        $participant->id,
+                        'You were moved to another training',
+                        $target->name,
+                        'Before: ' . ($origin ?: 'no training') . ".\nNow: {$target->name}, {$participant->date_training}.",
+                    );
+                }
 
                 $moved++;
             }

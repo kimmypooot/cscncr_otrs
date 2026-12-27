@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Participant;
+use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Database\Eloquent\Collection;
@@ -136,6 +137,8 @@ class TrainingService
         }
 
         $before = $this->auditable($training);
+        // Found by the dates they were taken under, which the save may change.
+        $people = Participant::query()->forTraining($training)->whereNotIn('status', [Participant::STATUS_CANCELLED, Participant::STATUS_NOT_QUALIFIED])->pluck('id')->all();
 
         // Named columns only, and `status` is not among them.
         $training->forceFill($this->row($attributes, forCreate: false))->save();
@@ -156,8 +159,47 @@ class TrainingService
                     ? sprintf(' — dates changed; %d existing registration(s) keep their stored dates', $registrations)
                     : ''),
         );
+        $this->tellOfChanges($before, $training, $people);
 
         return $training->refresh();
+    }
+
+    /**
+     * Never the dates: registrations keep theirs until Reschedule, which tells people itself.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<int, int>  $people
+     */
+    private function tellOfChanges(array $before, Training $training, array $people): void
+    {
+        $end = $training->end_date?->toDateString();
+
+        // Old trainings get corrected too, and that is news to nobody.
+        if ($people === [] || ($end !== null && $end < now('Asia/Manila')->toDateString())) {
+            return;
+        }
+
+        $now = $training->status_trng;
+        $stopped = [Training::CYCLE_CANCELLED, Training::CYCLE_SCHEDULED];
+
+        if ($now !== $before['status_trng'] && ($now === Training::CYCLE_CANCELLED || $now === Training::CYCLE_SCHEDULED)) {
+            $now === Training::CYCLE_CANCELLED
+                ? ParticipantNotification::tell($people, 'Training cancelled', $training->name, 'This training will not push through. Please contact us about a fee already paid.')
+                : ParticipantNotification::tell($people, 'Training postponed', $training->name, 'We will announce the new dates.');
+
+            return;
+        }
+
+        $news = array_keys(array_filter([
+            'This training will push through.'  => in_array($before['status_trng'], $stopped, true) && ! in_array($now, $stopped, true),
+            "Venue: {$training->location}"      => $training->location !== $before['location'],
+            "Mode: {$training->mode}"           => $training->mode !== $before['mode'],
+            'The link for joining has changed. My Trainings shows it once your place is confirmed.' => $training->joinLink() !== null && $training->link !== $before['link'],
+        ]));
+
+        if ($news !== []) {
+            ParticipantNotification::tell($people, 'Training details changed', $training->name, implode("\n", $news));
+        }
     }
 
     /**

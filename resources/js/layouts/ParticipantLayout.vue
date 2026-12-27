@@ -8,6 +8,7 @@ import {
     LogOut,
     Search,
 } from '@lucide/vue';
+import NotificationBell from '@/components/NotificationBell.vue';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { sealUrl } from '@/lib/seal';
@@ -111,10 +112,15 @@ const logOut = () =>
                         />{{ tab.title }}
                     </Link>
                 </nav>
+                <NotificationBell
+                    v-if="!settingUp && page.props.notifications"
+                    :bell="page.props.notifications"
+                    class="max-md:ml-auto"
+                />
                 <Button
                     variant="outline"
                     class="shrink-0"
-                    :class="settingUp ? 'ml-auto' : 'max-md:ml-auto'"
+                    :class="settingUp ? 'ml-auto' : ''"
                     @click="logOut"
                     ><LogOut aria-hidden="true" />Log out</Button
                 >
