@@ -96,11 +96,6 @@ watch(currentUrl, follow);
                     <SidebarMenuButton
                         as-child
                         :is-active="isActive(item)"
-                        :class="
-                            isActive(item)
-                                ? 'shadow-[inset_3px_0_0_var(--color-csc-red)]'
-                                : ''
-                        "
                         :tooltip="item.title"
                     >
                         <Link
