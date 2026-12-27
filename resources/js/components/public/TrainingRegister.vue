@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import { Check, Laptop, MapPin, Shuffle } from '@lucide/vue';
 import SunRays from '@/components/SunRays.vue';
 import DateTile from '@/components/DateTile.vue';
+import ShareTraining from '@/components/public/ShareTraining.vue';
 import SpecialEventLabel from '@/components/public/SpecialEventLabel.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -282,6 +283,11 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         >
                             You will log in or create an account first.
                         </p>
+                        <ShareTraining
+                            :id="chosen.id"
+                            :key="chosen.id"
+                            :name="chosen.name"
+                        />
                     </SheetFooter>
                 </template>
             </SheetContent>

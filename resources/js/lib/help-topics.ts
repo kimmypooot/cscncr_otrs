@@ -173,6 +173,7 @@ export const topics: Topic[] = [
                     'Check the registration deadline. It is one week before the start unless you change it.',
                     'Select Add training. It is saved hidden.',
                     'Back in the list, select Show to put it on the public site.',
+                    'To post it on Facebook or Messenger, open the training on the public site and select Share this training. The post shows its name, dates and a CSC NCR picture.',
                 ],
             },
             {

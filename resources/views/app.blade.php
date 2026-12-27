@@ -30,6 +30,25 @@
             }
         </style>
 
+        {{-- What Facebook, Messenger and search engines show for a link. Here, because they do not run JavaScript. --}}
+        @php($preview ??= [
+            'title'       => 'CSC NCR Online Training Registration System',
+            'description' => 'Register for CSC NCR trainings, follow your payment, and keep every certificate in one account.',
+        ])
+        <meta name="description" content="{{ $preview['description'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="CSC National Capital Region">
+        <meta property="og:title" content="{{ $preview['title'] }}">
+        <meta property="og:description" content="{{ $preview['description'] }}">
+        @isset($preview['url'])
+            <meta property="og:url" content="{{ $preview['url'] }}">
+        @endisset
+        <meta property="og:image" content="{{ asset('assets/share-preview.png') }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="CSC National Capital Region, Online Training Registration System">
+        <meta name="twitter:card" content="summary_large_image">
+
         <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48">
         <link rel="icon" href="{{ asset('favicon.png') }}" type="image/png" sizes="32x32">
         <link rel="icon" href="{{ asset('favicon-192.png') }}" type="image/png" sizes="192x192">

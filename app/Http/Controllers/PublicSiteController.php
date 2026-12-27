@@ -8,6 +8,7 @@ use App\Services\ParticipantService;
 use App\Services\RegistrationService;
 use App\Support\LandingContent;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,7 +43,7 @@ class PublicSiteController extends Controller
      * most in a cycle), and sending it whole keeps each filter's count honest
      * against the rows it reveals.
      */
-    public function trainings(): Response
+    public function trainings(?int $opened = null): Response
     {
         $trainings = Training::query()
             ->published()
@@ -52,6 +53,7 @@ class PublicSiteController extends Controller
 
         return Inertia::render('public/Trainings', [
             'register' => $trainings,
+            'opened'   => $opened,
             'filters'  => [
                 'levels' => Training::LEVELS,
                 'modes'  => Training::MODES,
@@ -61,6 +63,27 @@ class PublicSiteController extends Controller
                     Training::CYCLE_COMPLETED,
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * One training's own address, for sharing: the register with its details
+     * open. The preview goes to the root view, because the sites that show it
+     * do not run JavaScript.
+     */
+    public function show(int $training): Response
+    {
+        $training = Training::query()->published()->findOrFail($training);
+        $facts = implode('. ', array_filter([
+            RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
+            implode(', ', array_filter([$training->mode, $training->location])),
+            $training->feeLabel(),
+        ]));
+
+        return $this->trainings($training->id)->withViewData('preview', [
+            'title'       => $training->name,
+            'description' => Str::limit(Str::squish($facts . '. ' . $training->description), 300),
+            'url'         => route('trainings.show', $training->id),
         ]);
     }
 

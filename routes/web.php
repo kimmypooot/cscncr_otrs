@@ -48,6 +48,7 @@ use Inertia\Inertia;
 Route::middleware('maintenance')->group(function () {
     Route::get('/', [PublicSiteController::class, 'landing'])->name('home');
     Route::get('trainings', [PublicSiteController::class, 'trainings'])->name('trainings.index');
+    Route::get('trainings/{training}', [PublicSiteController::class, 'show'])->whereNumber('training')->name('trainings.show');
 
     /*
      * Registration. Public, so the protections are CSRF, a per-IP rate limit,
