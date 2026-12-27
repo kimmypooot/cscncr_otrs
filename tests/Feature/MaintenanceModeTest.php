@@ -154,6 +154,22 @@ final class MaintenanceModeTest extends TestCase
         $this->get('verify')->assertOk();
     }
 
+    public function test_help_and_contact_details_stay_open_during_maintenance(): void
+    {
+        $this->setFlag('1');
+
+        $this->get('help-and-contact')->assertOk();
+    }
+
+    public function test_a_link_to_a_closed_page_loads_the_maintenance_page_in_full(): void
+    {
+        $this->setFlag('1');
+
+        $this->get('trainings', ['X-Inertia' => 'true'])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', url('trainings'));
+    }
+
     public function test_external_document_submission_stays_open_during_maintenance(): void
     {
         $this->setFlag('1');

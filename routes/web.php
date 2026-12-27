@@ -295,6 +295,9 @@ Route::middleware(['auth'])->group(function () {
  */
 Route::get('verify', fn () => Inertia::render('verify/Landing'))->name('verification.about');
 
+// Outside the maintenance gate: it holds the contact details. /help is the staff guide.
+Route::inertia('help-and-contact', 'public/Help')->name('public.help');
+
 Route::get('verify/{token}', VerificationController::class)
     ->where('token', '[a-f0-9]{64}')
     ->name('documents.verify');

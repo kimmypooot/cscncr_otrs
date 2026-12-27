@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Services\MaintenanceMode;
 use Closure;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -49,6 +50,11 @@ class EnforceMaintenanceMode
                 'maintenance' => true,
                 'message'     => 'The system is currently undergoing scheduled maintenance. Please try again later.',
             ], 503)->header('Retry-After', '300');
+        }
+
+        // Inertia shows plain HTML in a popup over the page, so load the address in full instead.
+        if ($request->isMethod('GET') && $request->header('X-Inertia')) {
+            return Inertia::location($request->fullUrl());
         }
 
         return response()

@@ -6,7 +6,7 @@ defineProps<{ title: string }>();
 
 <template>
     <section
-        class="relative isolate overflow-hidden bg-seal pt-40 pb-24 text-white md:pt-28"
+        class="relative isolate overflow-hidden bg-seal pt-48 pb-24 text-white md:pt-38"
     >
         <SunRays
             class="absolute -top-52 -right-28 -z-10 w-[560px] text-white/6"

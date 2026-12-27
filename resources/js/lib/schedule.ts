@@ -1,0 +1,57 @@
+import type { RegisterEntry } from '@/types/otrs';
+
+/*
+ * Dates stay as Y-m-d strings and compare as strings, and stepping is done in
+ * UTC, so the visitor's own time zone can never shift a training by a day.
+ */
+
+/** The weeks of a month (Y-m), Sunday first. Null pads the days of other months. */
+export function monthWeeks(month: string): (string | null)[][] {
+    const day = new Date(`${month}-01T00:00:00Z`);
+    const cells: (string | null)[] = Array(day.getUTCDay()).fill(null);
+
+    for (; day.toISOString().startsWith(month); addDays(day, 1)) {
+        cells.push(day.toISOString().slice(0, 10));
+    }
+    while (cells.length % 7) cells.push(null);
+
+    return Array.from({ length: cells.length / 7 }, (_, i) =>
+        cells.slice(i * 7, i * 7 + 7),
+    );
+}
+
+const addDays = (date: Date, days: number) =>
+    date.setUTCDate(date.getUTCDate() + days);
+
+export function shiftDay(iso: string, days: number): string {
+    const date = new Date(`${iso}T00:00:00Z`);
+    addDays(date, days);
+
+    return date.toISOString().slice(0, 10);
+}
+
+export function shiftMonth(month: string, by: number): string {
+    const date = new Date(`${month}-01T00:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() + by);
+
+    return date.toISOString().slice(0, 7);
+}
+
+/** Whether a training runs on a day (Y-m-d) or in a month (Y-m). */
+export function isOn(
+    entry: Pick<RegisterEntry, 'start_date' | 'end_date'>,
+    when: string,
+): boolean {
+    if (!entry.start_date) return false;
+    const cut = (iso: string) => iso.slice(0, when.length);
+
+    return (
+        cut(entry.start_date) <= when &&
+        cut(entry.end_date ?? entry.start_date) >= when
+    );
+}
+
+export const todayInManila = () =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(
+        new Date(),
+    );

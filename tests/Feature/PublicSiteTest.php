@@ -118,6 +118,13 @@ class PublicSiteTest extends TestCase
         $this->get('/trainings')->assertOk();
     }
 
+    public function test_the_help_page_is_public_and_separate_from_the_staff_guide(): void
+    {
+        $this->get('/help-and-contact')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('public/Help'));
+    }
+
     // =====================================================================
     // THE EMPTY STATE — the live state as of 2026-12-22
     // =====================================================================

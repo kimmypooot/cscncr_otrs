@@ -32,6 +32,9 @@ const props = defineProps<{
 const isRegistered = (entry: RegisterEntry) =>
     props.registeredIds?.includes(entry.id) ?? false;
 
+/** The training under the mouse or the keyboard focus, for the calendar beside the list. */
+defineEmits<{ point: [entry: RegisterEntry | null] }>();
+
 /** The one whose details are open. */
 const chosen = defineModel<RegisterEntry | null>('chosen', { default: null });
 
@@ -81,14 +84,27 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
             <li
                 v-for="entry in entries"
                 :key="entry.id"
-                class="grid grid-cols-1 items-center gap-x-8 gap-y-4 p-6 sm:grid-cols-[150px_1fr] lg:grid-cols-[150px_1fr_220px_170px]"
+                class="grid grid-cols-1 items-center gap-x-8 gap-y-4 p-6 transition-colors sm:grid-cols-[150px_1fr]"
+                :class="
+                    bare
+                        ? 'hover:bg-muted/50 xl:grid-cols-[150px_1fr_176px]'
+                        : 'lg:grid-cols-[150px_1fr_220px_170px]'
+                "
+                @mouseenter="$emit('point', entry)"
+                @mouseleave="$emit('point', null)"
+                @focusin="$emit('point', entry)"
+                @focusout="$emit('point', null)"
             >
                 <DateMark
                     :start="entry.start_date"
                     :end="entry.end_date"
                     class="text-primary"
+                    :class="bare ? 'self-start xl:row-span-2' : ''"
                 />
-                <div class="min-w-0">
+                <div
+                    class="min-w-0"
+                    :class="bare ? 'self-start xl:row-span-2' : ''"
+                >
                     <h3 class="text-base font-semibold wrap-anywhere">
                         <button
                             type="button"
@@ -121,7 +137,14 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         >
                     </p>
                 </div>
-                <p class="text-[15px] sm:col-start-2 lg:col-start-auto">
+                <p
+                    class="text-[15px] sm:col-start-2"
+                    :class="
+                        bare
+                            ? 'xl:col-start-3 xl:self-end'
+                            : 'lg:col-start-auto'
+                    "
+                >
                     <span
                         class="block font-semibold"
                         :class="isNear(entry) ? 'text-late' : ''"
@@ -147,7 +170,14 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         {{ entry.slots === 1 ? 'slot' : 'slots' }} left</span
                     >
                 </p>
-                <div class="sm:col-start-2 lg:col-start-auto">
+                <div
+                    class="sm:col-start-2"
+                    :class="
+                        bare
+                            ? 'xl:col-start-3 xl:self-start'
+                            : 'lg:col-start-auto'
+                    "
+                >
                     <p
                         v-if="isRegistered(entry)"
                         class="flex items-center gap-2 font-semibold text-success-foreground dark:text-ok"

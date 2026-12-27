@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import GovernmentStrip from '@/components/public/GovernmentStrip.vue';
 import PrivacyNotice from '@/components/public/PrivacyNotice.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
+import { GOVERNMENT_LINKS, OFFICE } from '@/lib/office';
 import { sealUrl } from '@/lib/seal';
-import { ArrowUp } from '@lucide/vue';
+import { ArrowUp, Menu } from '@lucide/vue';
 import { home, login } from '@/routes';
 import { index as myTrainings } from '@/routes/my-trainings';
+import { help as publicHelp } from '@/routes/public';
 import { index as trainingsIndex } from '@/routes/trainings';
-import { about as verifyAbout } from '@/routes/verification';
 
 /**
  * Shell for the public site, logo and menu over the blue top of every
@@ -20,6 +29,7 @@ import { about as verifyAbout } from '@/routes/verification';
  */
 const page = usePage();
 const scrolled = ref(false);
+const menuOpen = ref(false);
 const onScroll = () => (scrolled.value = window.scrollY > 100);
 
 const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
@@ -51,10 +61,14 @@ const toTop = () =>
 
 const menu = [
     { label: 'Trainings', href: trainingsIndex(), within: 'public/Trainings' },
-    { label: 'Verify a document', href: verifyAbout(), within: 'verify/' },
+    { label: 'Help', href: publicHelp(), within: 'public/Help' },
 ];
+const loginLabel = computed(() =>
+    page.props.auth.participant ? 'My Trainings' : 'Participant login',
+);
 const FACEBOOK = 'https://www.facebook.com/cscnationalcapitalregion';
-const footLink = 'py-1 hover:text-white hover:underline';
+const footLink = 'inline-block py-1 hover:text-white hover:underline';
+const footHead = 'mb-2 font-semibold text-white';
 </script>
 
 <template>
@@ -69,9 +83,8 @@ const footLink = 'py-1 hover:text-white hover:underline';
         </a>
 
         <header class="absolute inset-x-0 top-0 z-20 text-white">
-            <div
-                class="page-width flex flex-wrap items-center gap-x-7 gap-y-3 py-5"
-            >
+            <GovernmentStrip />
+            <div class="page-width flex items-center gap-x-7 py-5">
                 <Link :href="home()" class="mr-auto flex items-center gap-3">
                     <img
                         :src="sealUrl"
@@ -89,7 +102,7 @@ const footLink = 'py-1 hover:text-white hover:underline';
                 </Link>
                 <nav
                     aria-label="Main"
-                    class="flex flex-wrap items-center gap-x-7 gap-y-2"
+                    class="flex items-center gap-x-7 max-lg:hidden"
                 >
                     <Link
                         v-for="item in menu"
@@ -112,13 +125,45 @@ const footLink = 'py-1 hover:text-white hover:underline';
                         class="bg-white text-seal hover:bg-sun hover:text-deep"
                         as-child
                     >
-                        <Link :href="myTrainings()">{{
-                            page.props.auth.participant
-                                ? 'My Trainings'
-                                : 'Participant login'
-                        }}</Link>
+                        <Link :href="myTrainings()">{{ loginLabel }}</Link>
                     </Button>
                 </nav>
+                <Sheet v-model:open="menuOpen">
+                    <SheetTrigger as-child>
+                        <Button
+                            class="h-11 bg-white text-seal hover:bg-sun hover:text-deep lg:hidden"
+                            ><Menu aria-hidden="true" />Menu</Button
+                        >
+                    </SheetTrigger>
+                    <SheetContent class="p-6 pt-14">
+                        <SheetTitle>Menu</SheetTitle>
+                        <SheetDescription class="sr-only"
+                            >Pages of this site</SheetDescription
+                        >
+                        <nav aria-label="Main" class="grid divide-y">
+                            <Link
+                                v-for="item in menu"
+                                :key="item.label"
+                                :href="item.href"
+                                class="py-3.5 font-semibold"
+                                :aria-current="
+                                    page.component.startsWith(item.within)
+                                        ? 'page'
+                                        : undefined
+                                "
+                                @click="menuOpen = false"
+                                >{{ item.label }}</Link
+                            >
+                        </nav>
+                        <Button size="lg" as-child>
+                            <Link
+                                :href="myTrainings()"
+                                @click="menuOpen = false"
+                                >{{ loginLabel }}</Link
+                            >
+                        </Button>
+                    </SheetContent>
+                </Sheet>
             </div>
         </header>
 
@@ -126,46 +171,122 @@ const footLink = 'py-1 hover:text-white hover:underline';
             <slot />
         </main>
 
-        <footer class="bg-deep py-10 text-white/85">
+        <footer class="bg-deep py-12 text-white/85">
             <div class="page-width">
-                <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
-                    <p class="flex items-center gap-3 font-semibold text-white">
-                        <img
-                            :src="sealUrl"
-                            alt=""
-                            class="size-9 rounded-full bg-white p-0.5"
-                            width="36"
-                            height="36"
-                        />
-                        Civil Service Commission NCR
-                    </p>
-                    <div class="flex flex-wrap gap-x-7 gap-y-2 md:ml-auto">
-                        <Link :href="home().url + '#about'" :class="footLink"
-                            >About CSC NCR</Link
+                <div
+                    class="grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"
+                >
+                    <div>
+                        <p
+                            class="flex items-center gap-3 font-semibold text-white"
                         >
-                        <a href="/proof_payment" :class="footLink"
-                            >Upload proof of payment</a
-                        >
-                        <button
-                            type="button"
-                            :class="footLink"
-                            @click="privacy?.open()"
-                        >
-                            Data privacy notice
-                        </button>
-                        <a
-                            :href="FACEBOOK"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            :class="footLink"
-                            >Facebook page</a
-                        >
-                        <Link :href="login()" :class="footLink"
-                            >Staff login</Link
-                        >
+                            <img
+                                :src="sealUrl"
+                                alt=""
+                                class="size-11 rounded-full bg-white p-0.5"
+                                width="44"
+                                height="44"
+                            />
+                            Civil Service Commission National Capital Region
+                        </p>
+                        <p class="mt-4">Human Resource Division</p>
+                        <p>
+                            <a
+                                :href="`mailto:${OFFICE.email}`"
+                                :class="footLink"
+                                >{{ OFFICE.email }}</a
+                            >
+                        </p>
+                        <p>
+                            <a :href="OFFICE.phoneHref" :class="footLink">{{
+                                OFFICE.phone
+                            }}</a>
+                        </p>
+                    </div>
+                    <div>
+                        <h2 :class="footHead">Services</h2>
+                        <ul>
+                            <li>
+                                <Link :href="trainingsIndex()" :class="footLink"
+                                    >Training schedule</Link
+                                >
+                            </li>
+                            <li>
+                                <Link :href="myTrainings()" :class="footLink"
+                                    >Upload proof of payment</Link
+                                >
+                            </li>
+                            <li>
+                                <Link :href="login()" :class="footLink"
+                                    >Staff login</Link
+                                >
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2 :class="footHead">Help and policies</h2>
+                        <ul>
+                            <li>
+                                <Link :href="publicHelp()" :class="footLink"
+                                    >Help and contact</Link
+                                >
+                            </li>
+                            <li>
+                                <a
+                                    :href="publicHelp().url + '#accessibility'"
+                                    :class="footLink"
+                                    >Accessibility</a
+                                >
+                            </li>
+                            <li>
+                                <a
+                                    :href="publicHelp().url + '#site-map'"
+                                    :class="footLink"
+                                    >Site map</a
+                                >
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    :class="footLink"
+                                    @click="privacy?.open()"
+                                >
+                                    Data privacy notice
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2 :class="footHead">Government</h2>
+                        <ul>
+                            <li
+                                v-for="item in GOVERNMENT_LINKS"
+                                :key="item.label"
+                            >
+                                <a :href="item.href" :class="footLink">{{
+                                    item.label
+                                }}</a>
+                            </li>
+                            <li>
+                                <Link
+                                    :href="home().url + '#about'"
+                                    :class="footLink"
+                                    >About CSC NCR</Link
+                                >
+                            </li>
+                            <li>
+                                <a
+                                    :href="FACEBOOK"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    :class="footLink"
+                                    >Facebook page</a
+                                >
+                            </li>
+                        </ul>
                     </div>
                 </div>
-                <div class="mt-6 border-t border-white/15 pt-5 text-sm">
+                <div class="mt-9 border-t border-white/15 pt-5 text-sm">
                     <p>
                         Copyright &copy; {{ new Date().getFullYear() }} Civil
                         Service Commission National Capital Region. Developed by

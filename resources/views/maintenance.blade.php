@@ -40,7 +40,7 @@
         h1 { margin: 1.25rem 0 1rem; font-size: 2.125rem; line-height: 1.25; overflow-wrap: anywhere; }
         .message { margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
         .eta { margin: 1.5rem 0 0; padding: 1rem 1.25rem; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.12); }
-        .contact, .verify { margin: 1.5rem 0 0; }
+        .contact { margin: 1.5rem 0 0; }
         a { color: #fff; font-weight: 600; text-underline-offset: 4px; text-decoration-color: #ffc72c; }
         a:focus-visible { outline: 3px solid #ffc72c; outline-offset: 3px; border-radius: 2px; }
     </style>
@@ -69,11 +69,6 @@
             or <a href="tel:+63287811156">(02) 8781-1156</a>.
         </p>
 
-        {{-- Document verification stays open during maintenance, so anyone
-             holding a printed document can still confirm it. --}}
-        <p class="verify">
-            Verifying a document? <a href="{{ route('verification.about') }}">Document verification</a> is still available.
-        </p>
     </main>
 </body>
 </html>

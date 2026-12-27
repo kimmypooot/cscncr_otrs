@@ -13,7 +13,6 @@ import {
     QrCode,
     ReceiptText,
     Search,
-    ShieldCheck,
 } from '@lucide/vue';
 import DateMark from '@/components/DateMark.vue';
 import Schedule from '@/components/public/Schedule.vue';
@@ -26,11 +25,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { legacyAsset } from '@/lib/legacy';
+import { OFFICE } from '@/lib/office';
 import {
     forgot as setPassword,
+    index as myTrainings,
     register as participantRegister,
 } from '@/routes/my-trainings';
-import { about as verifyAbout } from '@/routes/verification';
 import type { RegisterEntry } from '@/types/otrs';
 
 /** The pictures, video and PDF are served by the legacy site, so an update there shows here. */
@@ -77,13 +77,9 @@ const STEPS = [
     [
         QrCode,
         'Attend',
-        'Show your QR code at the venue to record your attendance.',
+        'Face to face: show your QR code at the venue. Online: scan the code shown in the session and check in.',
     ],
-    [
-        Award,
-        'Get your certificate',
-        'Open it from your account. Anyone can verify it.',
-    ],
+    [Award, 'Get your certificate', 'View or download it from your account.'],
 ] as const;
 
 const LINKS = [
@@ -91,7 +87,7 @@ const LINKS = [
         ReceiptText,
         'Upload your proof of payment',
         'Already paid for an offered training? Send your receipt here.',
-        '/proof_payment',
+        myTrainings().url,
     ],
     [
         CalendarDays,
@@ -139,7 +135,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
     <Head title="Online Training Registration System" />
 
     <section
-        class="public-hero relative isolate overflow-hidden pt-40 pb-32 text-white md:pt-34"
+        class="public-hero relative isolate overflow-hidden pt-48 pb-32 text-white md:pt-44"
     >
         <SunRays
             class="absolute -top-40 -right-44 -z-10 w-[820px] text-white/7"
@@ -312,24 +308,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
         </div>
     </section>
 
-    <section class="relative isolate overflow-hidden bg-deep text-white">
-        <SunRays
-            class="absolute -right-24 -bottom-64 -z-10 w-[520px] text-white/6"
-        />
-        <div class="page-width py-16">
-            <ShieldCheck class="size-10 text-sun" aria-hidden="true" />
-            <h2 class="mt-4" :class="h2">Is this certificate genuine?</h2>
-            <p class="mt-4 max-w-[52ch] text-base text-white/90">
-                Scan the QR code printed on the certificate or document with
-                your phone's camera. No account needed.
-            </p>
-            <Button size="lg" class="mt-6" :class="sun" as-child>
-                <Link :href="verifyAbout()">How to verify a document</Link>
-            </Button>
-        </div>
-    </section>
-
-    <section class="page-width grid gap-12 py-20 lg:grid-cols-[1fr_440px]">
+    <section class="page-width grid gap-12 pb-20 lg:grid-cols-[1fr_440px]">
         <div>
             <h2 :class="h2">Forms and guides</h2>
             <ul class="mt-5 divide-y border-y">
@@ -337,7 +316,7 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                     <a
                         :href="href"
                         :target="
-                            href === '/proof_payment' ? undefined : '_blank'
+                            href === myTrainings().url ? undefined : '_blank'
                         "
                         rel="noopener noreferrer"
                         class="group flex items-center gap-4 py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
@@ -386,7 +365,15 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
         <div class="page-width">
             <h2 :class="h2">Announcements and guidelines</h2>
             <p class="mt-2 text-muted-foreground">
-                Select a picture to enlarge it.
+                How an agency can request a training, and the package rates.
+                Select a picture to enlarge it. If you cannot read the pictures,
+                email
+                <a
+                    :href="`mailto:${OFFICE.email}`"
+                    class="font-semibold text-primary underline underline-offset-4"
+                    >{{ OFFICE.email }}</a
+                >
+                for the details in text.
             </p>
             <div class="mt-6 grid gap-6 md:grid-cols-2">
                 <button
