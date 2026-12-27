@@ -99,6 +99,7 @@ Route::middleware('maintenance')->group(function () {
             ->whereNumber('participant')
             ->whereIn('file', ['proof', 'certificate', 'earlier-certificate', 'day1', 'day2', 'day3', 'day4', 'day5'])
             ->name('file');
+        Route::get('{participant}/calendar', [MyTrainingsController::class, 'calendar'])->whereNumber('participant')->name('calendar');
         Route::post('{participant}/proof', [MyTrainingsController::class, 'uploadProof'])
             ->whereNumber('participant')
             ->middleware('throttle:100,5')

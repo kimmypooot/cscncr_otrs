@@ -15,6 +15,7 @@ import {
     Search,
     Video,
 } from '@lucide/vue';
+import AddToCalendar from '@/components/AddToCalendar.vue';
 import BankDetails from '@/components/BankDetails.vue';
 import DateTile from '@/components/DateTile.vue';
 import FileDrop from '@/components/FileDrop.vue';
@@ -608,6 +609,12 @@ const badge =
                             @click="qr = true"
                             >Show QR code</Button
                         >
+                        <AddToCalendar
+                            v-if="r.googleCalendar"
+                            :registration="r.id"
+                            :training="r.training"
+                            :google="r.googleCalendar"
+                        />
                         <Button v-if="r.hasCertificate" as-child>
                             <a
                                 :href="file([r.id, 'certificate']).url"

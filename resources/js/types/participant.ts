@@ -25,6 +25,8 @@ export interface Registration {
     venue: string | null;
     /** Null until HRD adds it, and unless paid, free or on a promissory note. */
     joinLink: string | null;
+    /** Null when there is nothing left to attend. */
+    googleCalendar: string | null;
     fee: string | null;
     status: string;
     orno: string;

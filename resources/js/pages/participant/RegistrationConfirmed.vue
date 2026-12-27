@@ -2,18 +2,21 @@
 import DrawnCheck from '@/components/DrawnCheck.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Mail } from '@lucide/vue';
+import AddToCalendar from '@/components/AddToCalendar.vue';
 import BankDetails from '@/components/BankDetails.vue';
 import { Button } from '@/components/ui/button';
 import { index as home, offered } from '@/routes/my-trainings';
 
 defineProps<{
     registration: {
+        id: number;
         name: string;
         training: string;
         dates: string;
         email: string;
         emailed: boolean;
         free: boolean;
+        googleCalendar: string | null;
     } | null;
 }>();
 </script>
@@ -56,6 +59,13 @@ defineProps<{
                     <Button size="lg" as-child
                         ><Link :href="home()">Go to My Trainings</Link></Button
                     >
+                    <AddToCalendar
+                        v-if="registration.googleCalendar"
+                        :registration="registration.id"
+                        :training="registration.training"
+                        :google="registration.googleCalendar"
+                        size="lg"
+                    />
                     <Button size="lg" variant="outline" as-child
                         ><Link :href="offered()"
                             >Find another training</Link

@@ -77,6 +77,9 @@ class RegistrationTest extends TestCase
         parent::post($url, $this->validPayload())->assertRedirect('/registration/confirmed');
         $p = Participant::query()->sole();
         $this->assertSame(['ANA', 'REYES', 'ana@example.ph'], [$p->fname, $p->lname, $p->email]);
+        $this->get('/registration/confirmed')->assertInertia(fn ($page) => $page
+            ->where('registration.id', $p->id)
+            ->where('registration.googleCalendar', fn (string $link): bool => str_contains($link, $training->start_date->format('Ymd') . '%2F')));
     }
 
     private function makeTraining(array $overrides = []): Training

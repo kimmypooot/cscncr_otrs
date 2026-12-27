@@ -9,6 +9,7 @@ use App\Models\ParticipantProfile;
 use App\Models\Training;
 use App\Services\RegistrationService;
 use App\Services\SupervisoryService;
+use App\Support\CalendarEntry;
 use App\Support\SupervisoryRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -164,14 +165,18 @@ class RegistrationController extends Controller
             ]);
         }
 
+        $training = Training::query()->find($request->integer('training_id'));
+
         return to_route('registration.confirmed')
             ->with('registration', [
+                'id'       => $participant->id,
                 'name'     => $participant->fullName(),
                 'training' => $participant->training,
                 'dates'    => $participant->date_training,
                 'email'    => $participant->email,
                 'emailed'  => $emailed,
-                'free'     => Training::query()->whereKey($request->integer('training_id'))->first()?->feeLabel() === 'Free',
+                'free'     => $training?->feeLabel() === 'Free',
+                'googleCalendar' => CalendarEntry::of($participant, $training)?->google(),
             ]);
     }
 
