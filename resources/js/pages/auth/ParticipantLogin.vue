@@ -143,7 +143,7 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             <InputError :message="loginForm.errors.password" />
         </div>
         <Button type="submit" class="w-full" :loading="loginForm.processing">
-            <LogIn v-else class="size-4" />
+            <LogIn class="size-4" />
             Log in
         </Button>
         <TextLink :href="forgot()" class="justify-self-center py-1 font-medium"

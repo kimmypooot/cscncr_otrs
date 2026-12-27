@@ -624,8 +624,8 @@ defineOptions({
                             >{{ status.label }}
                         </dt>
                         <dd class="mt-1 font-semibold tabular-nums">
-                            <CountUp :value="status.count" />
-                            <span class="font-normal text-white/80">{{
+                            <CountUp :value="status.count" />{{ ' '
+                            }}<span class="font-normal text-white/80">{{
                                 share(status.count, totals.registered)
                             }}</span>
                         </dd>

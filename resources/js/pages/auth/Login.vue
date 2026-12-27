@@ -111,7 +111,7 @@ defineProps<{
                 :loading="processing"
                 data-test="login-button"
             >
-                <LogIn v-else class="size-4" />
+                <LogIn class="size-4" />
                 Log in
             </Button>
         </div>
