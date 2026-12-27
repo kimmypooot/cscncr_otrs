@@ -9,6 +9,7 @@ use App\Services\SupervisoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\CreatesLegacyTables;
@@ -112,6 +113,41 @@ class RosterTest extends TestCase
         $this->assertSame('', $p->refresh()->day1_status);
     }
 
+    public function test_the_camera_is_noted_per_day_for_online_and_hybrid_only(): void
+    {
+        $p = $this->register($this->run);
+        $this->actingAs($this->hrdAdmin());
+        $set = fn (int $day, bool $on) => $this->post(route('participants.camera', [$this->run, $p]), compact('day', 'on'));
+        $days = fn (): array => $this->page(['tab' => 'attendance'])->inertiaProps('participants.data')[0]['cameraDays'];
+
+        // Face to face.
+        $this->page(['tab' => 'attendance'])->assertInertia(fn (AssertableInertia $page) => $page->where('checksCamera', false));
+        $set(1, true)->assertNotFound();
+
+        foreach (['Online', 'Hybrid'] as $mode) {
+            $this->run->forceFill(['mode' => $mode])->save();
+            $this->page(['tab' => 'attendance'])->assertInertia(fn (AssertableInertia $page) => $page->where('checksCamera', true));
+            $set(1, true)->assertSessionHasNoErrors();
+            $set(1, true)->assertSessionHasNoErrors();
+            $set(2, true)->assertSessionHasNoErrors();
+            $this->assertSame([1, 2], $days());
+            $set(2, false)->assertSessionHasNoErrors();
+            $this->assertSame([1], $days());
+            $set(1, false)->assertSessionHasNoErrors();
+        }
+
+        // Only real changes are logged, and tomorrow has not come.
+        $this->assertSame(8, DB::table('audit_log')->where('action', 'CAMERA_RECORDED')->count());
+        $set(3, true)->assertSessionHasErrors('day');
+
+        $p->forceFill(['status' => 'Cancelled'])->save();
+        $set(1, true)->assertSessionHasErrors('day');
+
+        // The page still opens where the table has not been added yet.
+        Schema::drop('camera_checks');
+        $this->page(['tab' => 'attendance'])->assertInertia(fn (AssertableInertia $page) => $page->where('checksCamera', false));
+    }
+
     public function test_attendance_and_group_payment_stay_inside_the_office_and_the_training(): void
     {
         $other = $this->register($this->run, ['location' => 'MANILA', 'status' => 'Pending']);
@@ -120,6 +156,7 @@ class RosterTest extends TestCase
 
         foreach ([$other, $elsewhere] as $p) {
             $this->post(route('participants.attendance', [$this->run, $p]), ['day' => 1, 'status' => 'Present'])->assertNotFound();
+            $this->post(route('participants.camera', [$this->run, $p]), ['day' => 1, 'on' => true])->assertNotFound();
         }
         $this->post(route('participants.group-payment', $this->run), ['ids' => [$other->id, $elsewhere->id], 'status' => 'Paid', 'orno' => '1', 'ordate' => '2026-03-03'])
             ->assertSessionHasErrors('ids');

@@ -85,6 +85,9 @@ class ParticipantController extends Controller
             $unchecked($list);
         }
 
+        $checksCamera = AttendanceService::checksCamera($training);
+        $cameras = $tab === 'attendance' && $checksCamera ? AttendanceService::cameraDays($training) : [];
+
         $rows = $roster->sorted($list, $request)
             ->withExclusiveFlag()
             ->with('certificates')
@@ -101,6 +104,7 @@ class ParticipantController extends Controller
                     'verified' => $document->verified_at !== null,
                 ],
                 'attendance'   => $this->marks($p, $training),
+                'cameraDays'   => $cameras[$p->id] ?? [],
             ]);
 
         // Somebody out of reach, or since moved to another training, is simply not shown.
@@ -136,6 +140,7 @@ class ParticipantController extends Controller
                 'state' => $date->toDateString() <=> now('Asia/Manila')->toDateString(),
             ], $dates = AttendanceService::dates($training), array_keys($dates)),
             'attendanceStatuses' => AttendanceService::STATUSES,
+            'checksCamera' => $checksCamera,
             // Health information: sent only when somebody opens the list.
             'restrictions' => Inertia::optional(fn (): array => $roster->restrictions(clone $base)),
             'revenue'      => $tab === 'participants' ? $roster->revenue(clone $base, $training) : null,
@@ -305,6 +310,20 @@ class ParticipantController extends Controller
         $person = Participant::query()->forTraining($training)->visibleTo($request->user())->findOrFail($participant);
 
         $attendance->set($person, $training, (int) $data['day'], $data['status'], $request->user());
+
+        return back();
+    }
+
+    /** Whether the camera was on, for any day up to today of an online or hybrid training. */
+    public function camera(Request $request, Training $training, int $participant, AttendanceService $attendance): RedirectResponse
+    {
+        $data = $request->validate([
+            'day' => ['required', 'integer', 'between:1,5'],
+            'on'  => ['required', 'boolean'],
+        ]);
+        $person = Participant::query()->forTraining($training)->visibleTo($request->user())->findOrFail($participant);
+
+        $attendance->setCamera($person, $training, (int) $data['day'], (bool) $data['on'], $request->user());
 
         return back();
     }

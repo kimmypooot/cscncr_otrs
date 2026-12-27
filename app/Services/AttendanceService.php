@@ -9,6 +9,7 @@ use App\Models\Training;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -162,19 +163,8 @@ class AttendanceService
     /** Marked by hand on the participants page: any day up to today, in any mode. Null clears the day. */
     public function set(Participant $participant, Training $training, int $day, ?string $status, StaffUser $actor): void
     {
-        $this->participants->assertCanManage($actor, $participant);
-
-        $date = (self::dates($training)[$day - 1] ?? null)?->toDateString();
+        $date = $this->markableDate($participant, $training, $day, $actor);
         $today = now('Asia/Manila')->toDateString();
-
-        if ($date === null || $date > $today) {
-            throw ValidationException::withMessages(['day' => 'That day of the training has not come yet.']);
-        }
-
-        if (! in_array($participant->status, Participant::HOLDS_SLOT, true)) {
-            throw ValidationException::withMessages(['day' => 'This person is no longer on the training.']);
-        }
-
         $column = 'day' . $day . '_status';
 
         if (self::read($participant->{$column})['status'] === $status) {
@@ -185,6 +175,64 @@ class AttendanceService
         $time = $date === $today && in_array($status, self::ATTENDED, true) ? now('Asia/Manila')->format(' h:i A') : '';
 
         $this->save($participant, $column, $status . $time, $actor);
+    }
+
+    /** Whether staff can note who had their camera on. False until the table exists. */
+    public static function checksCamera(Training $training): bool
+    {
+        return in_array($training->mode, ['Online', 'Hybrid'], true) && Schema::hasTable('camera_checks');
+    }
+
+    /** @return array<int, list<int>> The days each participant had the camera on, by participant id. */
+    public static function cameraDays(Training $training): array
+    {
+        return DB::table('camera_checks')->where('training_id', $training->id)->get(['participant_id', 'day'])
+            ->groupBy('participant_id')
+            ->map(fn (Collection $rows): array => array_values($rows->pluck('day')->map(intval(...))->all()))
+            ->all();
+    }
+
+    public function setCamera(Participant $participant, Training $training, int $day, bool $on, StaffUser $actor): void
+    {
+        abort_unless(self::checksCamera($training), 404);
+        $this->markableDate($participant, $training, $day, $actor);
+
+        $key = ['training_id' => $training->id, 'participant_id' => $participant->id, 'day' => $day];
+        $changed = $on
+            ? DB::table('camera_checks')->insertOrIgnore($key + ['checked_by' => $actor->username, 'created_at' => now()])
+            : DB::table('camera_checks')->where($key)->delete();
+
+        if ($changed === 0) {
+            return;
+        }
+
+        AuditLog::record(
+            'CAMERA_RECORDED',
+            'participant',
+            $participant->id,
+            ["day{$day}_camera" => ! $on],
+            ["day{$day}_camera" => $on],
+            $participant->fullName() . ' — ' . $participant->training,
+            $actor->username,
+        );
+    }
+
+    /** The date of a day that can be marked by hand: one that has come, for somebody still on the training. */
+    private function markableDate(Participant $participant, Training $training, int $day, StaffUser $actor): string
+    {
+        $this->participants->assertCanManage($actor, $participant);
+
+        $date = (self::dates($training)[$day - 1] ?? null)?->toDateString();
+
+        if ($date === null || $date > now('Asia/Manila')->toDateString()) {
+            throw ValidationException::withMessages(['day' => 'That day of the training has not come yet.']);
+        }
+
+        if (! in_array($participant->status, Participant::HOLDS_SLOT, true)) {
+            throw ValidationException::withMessages(['day' => 'This person is no longer on the training.']);
+        }
+
+        return $date;
     }
 
     private function save(Participant $participant, string $column, string $value, StaffUser $actor, ?string $via = null): void

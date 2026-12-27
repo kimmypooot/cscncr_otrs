@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
 import {
     Table,
     TableBody,
@@ -44,6 +45,7 @@ import { dashboard } from '@/routes';
 import { index as certificatesIndex } from '@/routes/certificates';
 import {
     attendance as attendanceStore,
+    camera as cameraStore,
     create as participantCreate,
     exportMethod,
     index as participantsIndex,
@@ -78,6 +80,8 @@ interface ParticipantRow {
     certificates: { id: number; label: string; number: string | null }[];
     document: { url: string; verified: boolean } | null;
     attendance: Mark[];
+    /** The training days this person had the camera on. */
+    cameraDays: number[];
 }
 
 interface Paginated<T> {
@@ -111,6 +115,8 @@ const props = defineProps<{
     /** `state` is -1 for a day past, 0 for today, 1 for a day to come. */
     days: { day: number; label: string; state: number }[];
     attendanceStatuses: string[];
+    /** Online or hybrid, so staff note who had the camera on. */
+    checksCamera: boolean;
     participants: Paginated<ParticipantRow>;
     filters: {
         q: string;
@@ -365,6 +371,13 @@ const setMark = (row: ParticipantRow, status: string) =>
             day: activeDay.value,
             status: markOf(row)?.status === status ? null : status,
         },
+        { preserveScroll: true, preserveState: true },
+    );
+
+const setCamera = (row: ParticipantRow, on: boolean) =>
+    router.post(
+        cameraStore([props.training.id, row.id]).url,
+        { day: activeDay.value, on },
         { preserveScroll: true, preserveState: true },
     );
 
@@ -733,6 +746,9 @@ const exportUrl = computed(
                                 </button>
                             </template>
                         </TableHead>
+                        <TableHead v-if="tab === 'attendance' && checksCamera"
+                            >Camera on, {{ active?.label }}</TableHead
+                        >
                         <TableHead v-if="tab === 'attendance'" class="pr-6"
                             >Attendance, {{ active?.label }}</TableHead
                         >
@@ -842,6 +858,25 @@ const exportUrl = computed(
                             </p>
                         </TableCell>
 
+                        <TableCell v-if="tab === 'attendance' && checksCamera">
+                            <span class="flex items-center gap-2 lg:py-2">
+                                <Switch
+                                    :model-value="
+                                        row.cameraDays.includes(activeDay)
+                                    "
+                                    :disabled="(active?.state ?? 1) > 0"
+                                    :aria-label="`Camera on: ${row.name}, ${active?.label}`"
+                                    @update:model-value="
+                                        (on) => setCamera(row, on)
+                                    "
+                                />
+                                <span
+                                    class="text-sm lg:hidden"
+                                    aria-hidden="true"
+                                    >Camera on</span
+                                >
+                            </span>
+                        </TableCell>
                         <TableCell
                             v-if="tab === 'attendance'"
                             class="lg:w-96 lg:pr-6"
