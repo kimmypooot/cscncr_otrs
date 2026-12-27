@@ -228,6 +228,12 @@ class Participant extends Model
         return $this->hasMany(RefundRequest::class)->orderBy('id');
     }
 
+    /** @return HasMany<MailedReceipt, $this> */
+    public function mailedReceipts(): HasMany
+    {
+        return $this->hasMany(MailedReceipt::class)->orderBy('id');
+    }
+
     /** @return HasMany<WithdrawalRequest, $this> */
     public function withdrawals(): HasMany
     {

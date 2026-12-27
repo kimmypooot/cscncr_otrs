@@ -1,5 +1,5 @@
 import type { OutputDay } from '@/lib/outputs';
-import type { RefundStep } from '@/lib/refunds';
+import type { Step } from '@/lib/refunds';
 
 /** One of the participant's own registrations. See MyTrainingsController::present(). */
 export interface Registration {
@@ -40,9 +40,19 @@ export interface Registration {
         id: number;
         amount: string;
         label: string;
-        history: RefundStep[];
+        history: Step[];
     } | null;
     canRefund: boolean;
+    /** The latest request to mail the official receipt. */
+    mailedReceipt: {
+        id: number;
+        address: string;
+        courier: string | null;
+        tracking: string | null;
+        canCancel: boolean;
+        history: Step[];
+    } | null;
+    canMailReceipt: boolean;
     hasCertificate: boolean;
     certificates: { id: number; label: string; number: string | null }[];
     /** One issued before the current formats, kept as a file only. */
@@ -60,6 +70,14 @@ export interface Registration {
     outputs: OutputDay[] | null;
     /** The days whose speakers this participant can evaluate. */
     evaluations: { day: number; date: string; open: boolean; done: boolean }[];
+}
+
+/** Where the courier fee is paid. See App\Support\CourierSettings. */
+export interface CourierSettings {
+    gcash_number: string;
+    account_name: string;
+    courier_fee: string;
+    instructions: string;
 }
 
 /** Still owed something by the participant. */

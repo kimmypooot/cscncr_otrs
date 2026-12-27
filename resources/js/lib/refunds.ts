@@ -1,5 +1,5 @@
-/** One step a refund reached. See RefundService::history(). */
-export interface RefundStep {
+/** One step a refund or a mailed receipt reached. See the history() of each service. */
+export interface Step {
     label: string;
     message: string;
     remark: string | null;

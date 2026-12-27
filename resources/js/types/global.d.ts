@@ -22,6 +22,7 @@ declare module '@inertiajs/core' {
             flash: Flash;
             sidebarOpen: boolean;
             refundsWaiting: number;
+            mailedReceiptsWaiting: number;
             [key: string]: unknown;
         };
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MailedReceiptStatus;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\SignInCode;
@@ -16,12 +17,14 @@ use App\Services\AttendanceService;
 use App\Services\AuditLog;
 use App\Services\CertificateService;
 use App\Services\EvaluationService;
+use App\Services\MailedReceiptService;
 use App\Services\ParticipantService;
 use App\Services\QrCodeService;
 use App\Services\RefundService;
 use App\Services\SecureStorage;
 use App\Services\TrainingOutputService;
 use App\Services\WithdrawalService;
+use App\Support\CourierSettings;
 use App\Support\Office;
 use App\Support\RegistrationState;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,6 +73,7 @@ class MyTrainingsController extends Controller
         private readonly TrainingOutputService $outputs,
         private readonly EvaluationService $evaluations,
         private readonly RefundService $refunds,
+        private readonly MailedReceiptService $mailedReceipts,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -95,6 +99,8 @@ class MyTrainingsController extends Controller
             'next'          => RegistrationState::next($registrations),
             'received'      => $request->session()->get('received'),
             'upload'        => $request->integer('upload') ?: null,
+            // Null hides asking for a mailed receipt.
+            'courier'       => CourierSettings::open(),
         ]);
     }
 
@@ -172,7 +178,7 @@ class MyTrainingsController extends Controller
     /** @return Collection<int,array<string,mixed>> */
     private function presented(string $email): Collection
     {
-        return $this->registrations($email)->with(['certificates', 'outputs', 'evaluations.ratings', 'refunds.steps'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
+        return $this->registrations($email)->with(['certificates', 'outputs', 'evaluations.ratings', 'refunds.steps', 'mailedReceipts.steps'])->orderByDesc('id')->get()->map($this->present(...))->toBase();
     }
 
     public function sendCode(Request $request): RedirectResponse
@@ -632,6 +638,8 @@ class MyTrainingsController extends Controller
             'withdrawing'    => $p->withdrawals()->pending()->exists(),
             'refund'         => $this->presentRefund($p),
             'canRefund'      => $this->refunds->canRequest($p),
+            'mailedReceipt'  => $this->presentMailedReceipt($p),
+            'canMailReceipt' => $this->mailedReceipts->canRequest($p),
             'canWithdraw'    => app(WithdrawalService::class)->canRequest($p),
             'hasCertificate' => SecureStorage::resolveCertificatePath($p->cert_file) !== null,
             'certificates'   => $p->certificates->map->summary()->all(),
@@ -725,6 +733,25 @@ class MyTrainingsController extends Controller
             'amount'  => $refund->amount,
             'label'   => $refund->status->label(),
             'history' => array_map(fn (array $step): array => Arr::except($step, 'by'), $this->refunds->history($refund)),
+        ];
+    }
+
+    /**
+     * The latest request, without who in the office moved it.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function presentMailedReceipt(Participant $p): ?array
+    {
+        $receipt = $p->mailedReceipts->last();
+
+        return $receipt === null ? null : [
+            'id'        => $receipt->id,
+            'address'   => $receipt->address,
+            'courier'   => $receipt->courier,
+            'tracking'  => $receipt->tracking_number,
+            'canCancel' => $receipt->status === MailedReceiptStatus::Checking,
+            'history'   => array_map(fn (array $step): array => Arr::except($step, 'by'), $this->mailedReceipts->history($receipt)),
         ];
     }
 }

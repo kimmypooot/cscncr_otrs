@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Tells a participant what the office decided about their payment, their request to withdraw, or their refund. */
+/** Tells a participant what the office decided about their payment, their request to withdraw, their refund, or a receipt sent by courier. */
 class ParticipantUpdate extends Mailable
 {
     public const PAID = 'Payment confirmed';
@@ -22,6 +22,8 @@ class ParticipantUpdate extends Mailable
     public const NOT_WITHDRAWN = 'Withdrawal not approved';
 
     public const REFUND = 'Refund update';
+
+    public const MAILED_RECEIPT = 'Mailed receipt update';
 
     public function __construct(
         public Participant $participant,
