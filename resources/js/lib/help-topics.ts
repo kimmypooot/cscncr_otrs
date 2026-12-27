@@ -2,6 +2,7 @@ import { activityLog, dashboard } from '@/routes';
 import { index as backups } from '@/routes/backups';
 import { index as certificateLists } from '@/routes/certificate-lists';
 import { edit as signatory } from '@/routes/certificate-signatory';
+import { index as agencyRequests } from '@/routes/agency-requests';
 import { attendance, evaluations, outputs } from '@/routes/choose';
 import { index as collectingOfficers } from '@/routes/collecting-officers';
 import { index as collections } from '@/routes/collections';
@@ -128,6 +129,15 @@ export const topics: Topic[] = [
                     'Show the QR code from the account at a face to face training.',
                     'Upload outputs and evaluate the speakers, if the training asks for them.',
                     'Download the certificate from the account.',
+                ],
+            },
+            {
+                title: 'Request a training for an agency',
+                steps: [
+                    'Log in, open Find a Training and select Request a training.',
+                    'Enter the training, dates and venue, and attach the letter of request.',
+                    'When HRD sends the requirements, return the signed form with the agreed dates.',
+                    'After the training, send the certificate of actual duties rendered, the signed attendance sheet and the proof of payment.',
                 ],
             },
             {
@@ -436,6 +446,38 @@ export const topics: Topic[] = [
         notes: [
             'The page shows the salary grade rule used at registration.',
             'A training added later under a different name has to be ticked too.',
+        ],
+    },
+    {
+        title: 'Training requests',
+        group: 'Trainings',
+        text: 'Agencies asking CSC NCR to hold a training for their own people. The number beside the link is how many wait for you.',
+        hrdOnly: true,
+        href: agencyRequests().url,
+        guides: [
+            {
+                title: 'Answer a request',
+                steps: [
+                    'Open the letter of request, then select Take this request and enter who will handle it.',
+                    "When you tell the Regional Director's office, select Regional Director's office told. OTRS does not email them.",
+                    'Select Send the requirements. Attach the response letter and, if needed, the form to sign.',
+                    'The request moves to Waiting for the agency until they return the signed form.',
+                ],
+            },
+            {
+                title: 'After the agency confirms',
+                steps: [
+                    'Add the training in Manage Trainings with the agreed dates and venue.',
+                    'Come back and select Mark training as added.',
+                    'After the training, the agency sends the documents. The request returns to Waiting for HRD when all are in.',
+                    'Check the payment and documents, then select Check and complete.',
+                ],
+            },
+        ],
+        notes: [
+            'You can decline at any step before Completed. The agency is emailed the reason.',
+            'The agency can cancel until it returns the signed form.',
+            'If a document is wrong, contact the agency. They can send it again until you complete the request.',
         ],
     },
     {
