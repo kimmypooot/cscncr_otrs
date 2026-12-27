@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import DateMark from '@/components/DateMark.vue';
+import DateTile from '@/components/DateTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
 import { offered } from '@/routes/my-trainings';
@@ -70,7 +70,7 @@ const facts = computed(() =>
         <aside
             class="rounded-2xl bg-seal p-6 text-white max-lg:order-first lg:sticky lg:top-6"
         >
-            <DateMark :start="training.start_date" :end="training.end_date" />
+            <DateTile :start="training.start_date" :end="training.end_date" />
             <h2 class="mt-4 text-lg leading-snug font-semibold">
                 {{ training.name }}
             </h2>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import DateMark from '@/components/DateMark.vue';
+import DateTile from '@/components/DateTile.vue';
 import SunRays from '@/components/SunRays.vue';
 import { index as certificatesIndex } from '@/routes/certificates';
 import { index as evaluationsIndex } from '@/routes/evaluations';
@@ -87,7 +87,7 @@ const isOpen = (tab: { page: string; tab?: string }) =>
         <div
             class="flex flex-wrap items-center gap-x-7 gap-y-4 px-5 pt-5 pb-5 sm:px-6"
         >
-            <DateMark :start="heading.start" :end="heading.end" />
+            <DateTile :start="heading.start" :end="heading.end" />
             <div class="mr-auto min-w-0">
                 <h1 class="wide text-xl font-semibold wrap-anywhere">
                     {{ heading.name }}

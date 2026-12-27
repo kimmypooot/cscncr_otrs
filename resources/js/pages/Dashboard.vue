@@ -25,7 +25,7 @@ import {
 import type { LucideIcon } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import ChooseTraining from '@/components/ChooseTraining.vue';
-import DateMark from '@/components/DateMark.vue';
+import DateTile from '@/components/DateTile.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SunRays from '@/components/SunRays.vue';
 import TrendChart from '@/components/TrendChart.vue';
@@ -731,8 +731,8 @@ defineOptions({
                         :key="training.id"
                         class="flex items-start gap-4 py-4"
                     >
-                        <DateMark
-                            class="w-28 shrink-0 text-primary [&_b]:text-3xl [&_span]:text-sm"
+                        <DateTile
+                            class="shrink-0"
                             :start="training.start"
                             :end="training.end"
                         />

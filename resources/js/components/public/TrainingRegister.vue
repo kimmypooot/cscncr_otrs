@@ -3,7 +3,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import { Link } from '@inertiajs/vue3';
 import { Check, Laptop, MapPin, Shuffle } from '@lucide/vue';
 import SunRays from '@/components/SunRays.vue';
-import DateTile from '@/components/public/DateTile.vue';
+import DateTile from '@/components/DateTile.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {

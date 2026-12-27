@@ -14,7 +14,7 @@ import {
     ReceiptText,
     Search,
 } from '@lucide/vue';
-import DateTile from '@/components/public/DateTile.vue';
+import DateTile from '@/components/DateTile.vue';
 import Schedule from '@/components/public/Schedule.vue';
 import SunRays from '@/components/SunRays.vue';
 import { Button } from '@/components/ui/button';

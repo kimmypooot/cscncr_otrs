@@ -60,7 +60,7 @@ in a page. `sun` (flag yellow) is only for the one main action on a blue area.
 | `PageHeader`                                 | A page's only h1, one line on what it is for, its buttons and its way back                  |
 | `TrainingHeader`                             | The top of every staff page about one training, with its tabs. Fed by `Training::heading()` |
 | `PaymentPanel`                               | Receipt and payment details, beside the participant list and on the record                  |
-| `DateMark`, `SunRays`                        | A training's dates written large, and the seal's sun behind a blue area                     |
+| `DateTile`, `SunRays`                        | A training's dates as a calendar icon, and the seal's sun behind a blue area                |
 | `public/Schedule`, `public/TrainingRegister` | The open trainings, on the website and in My Trainings                                      |
 | `public/VerifyResult`                        | Every answer to a scanned QR code                                                           |
 

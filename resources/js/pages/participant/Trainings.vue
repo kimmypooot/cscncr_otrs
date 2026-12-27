@@ -16,7 +16,7 @@ import {
     Video,
 } from '@lucide/vue';
 import BankDetails from '@/components/BankDetails.vue';
-import DateMark from '@/components/DateMark.vue';
+import DateTile from '@/components/DateTile.vue';
 import FileDrop from '@/components/FileDrop.vue';
 import MyEvaluations from '@/components/MyEvaluations.vue';
 import MyMailedReceipt from '@/components/MyMailedReceipt.vue';
@@ -461,10 +461,10 @@ const badge =
                     class="flex flex-col rounded-2xl border bg-card p-6"
                 >
                     <div class="flex flex-wrap gap-x-7 gap-y-4">
-                        <DateMark
+                        <DateTile
                             :start="r.starts"
                             :end="r.ends"
-                            class="w-36 text-primary"
+                            class="shrink-0"
                         />
                         <div class="min-w-0 flex-1 basis-56">
                             <h3 class="text-base font-semibold wrap-anywhere">

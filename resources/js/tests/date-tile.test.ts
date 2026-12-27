@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import DateTile from '@/components/public/DateTile.vue';
+import DateTile from '@/components/DateTile.vue';
 import { render } from './render';
 
 const text = async (start: string | null, end: string | null) =>
