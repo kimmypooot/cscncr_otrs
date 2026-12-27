@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AddParticipantController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\ChooseTrainingController;
 use App\Http\Controllers\CollectingOfficerController;
 use App\Http\Controllers\DashboardController;
@@ -83,6 +84,9 @@ Route::middleware('maintenance')->group(function () {
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');
+        // Reached from the code of an online session, below.
+        Route::get('check-in', [CheckInController::class, 'show'])->name('check-in');
+        Route::post('{participant}/check-in', [CheckInController::class, 'store'])->whereNumber('participant')->name('check-in.store');
         Route::get('qr-code/image', [MyTrainingsController::class, 'qr'])->name('qr');
         // Pages that moved. Emails and bookmarks still point at them.
         Route::get('trainings', fn (Request $request) => to_route('my-trainings.index', $request->only('upload')));
@@ -113,6 +117,11 @@ Route::middleware('maintenance')->group(function () {
             ->middleware('throttle:100,5')
             ->name('refund');
     });
+
+    Route::get('check-in/{training}/{slot}/{code}', [CheckInController::class, 'scan'])
+        ->whereNumber(['training', 'slot'])
+        ->middleware(NoIndex::class)
+        ->name('check-in');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -208,6 +217,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('participants.training-status');
         Route::post('trainings/{training}/participants/reschedule', [ParticipantBulkController::class, 'reschedule'])
             ->name('participants.reschedule');
+        Route::get('trainings/{training}/check-in-code', [CheckInController::class, 'code'])
+            ->name('participants.check-in-code');
     });
 
     Route::get('participants/{participant}', [ParticipantController::class, 'show'])

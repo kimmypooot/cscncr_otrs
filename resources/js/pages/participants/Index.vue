@@ -6,6 +6,7 @@ import {
     ArrowUp,
     Download,
     Printer,
+    QrCode,
     ScanLine,
     Search,
     ShieldCheck,
@@ -46,6 +47,7 @@ import { index as certificatesIndex } from '@/routes/certificates';
 import {
     attendance as attendanceStore,
     camera as cameraStore,
+    checkInCode,
     create as participantCreate,
     exportMethod,
     index as participantsIndex,
@@ -131,6 +133,8 @@ const props = defineProps<{
     canTransfer: boolean;
     /** Held in person, so attendance can be scanned. */
     canScan: boolean;
+    /** Online or hybrid, and held today: HRD can show the code people check in with. */
+    canCheckIn: boolean;
     trainingStatuses: string[];
     transferTargets: { id: number; label: string; slots: number | null }[];
     officeLabel: string;
@@ -477,6 +481,15 @@ const exportUrl = computed(
             >
                 <Link :href="scannersIndex(training.id)"
                     ><ScanLine aria-hidden="true" />Set up scanner</Link
+                >
+            </Button>
+            <Button
+                v-if="canCheckIn"
+                class="bg-white/15 text-white hover:bg-white/25"
+                as-child
+            >
+                <Link :href="checkInCode(training.id)"
+                    ><QrCode aria-hidden="true" />Show check-in QR</Link
                 >
             </Button>
             <Button

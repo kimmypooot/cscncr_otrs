@@ -170,6 +170,8 @@ class ParticipantController extends Controller
                 'recipients' => array_values(array_unique(array_map($training->statusLabel(...), $t->recipients($training)))),
             ]),
             'canTransfer'    => (bool) $user?->isHrdAdmin(),
+            // The code shows only on a day of the training.
+            'canCheckIn'     => $user->isHrdAdmin() && AttendanceService::online($training) && $today !== null,
             'canScan'        => AttendanceService::inPerson($training),
             'trainingStatuses' => Participant::TRAINING_STATUSES,
             'transferTargets' => $user?->isHrdAdmin()

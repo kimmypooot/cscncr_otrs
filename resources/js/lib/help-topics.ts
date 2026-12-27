@@ -123,7 +123,7 @@ export const topics: Topic[] = [
                 steps: [
                     'Pay the fee, then upload the receipt in My Trainings (PDF, JPG or PNG, up to 3 MB).',
                     'For an online training, select Join online in My Trainings. The button appears once HRD adds the link, for people who are paid, free or on a promissory note.',
-                    'Show the QR code from the account at a face to face training.',
+                    'Show the QR code from the account at a face to face training. At an online one, scan the code the host shows, log in and select Check in.',
                     'Upload outputs and evaluate the speakers, if the training asks for them.',
                     'Download the certificate from the account.',
                 ],
@@ -289,7 +289,7 @@ export const topics: Topic[] = [
     {
         title: 'Attendance',
         group: 'Trainings',
-        text: 'Scan QR codes at the door, or mark attendance by hand.',
+        text: 'Scan QR codes at the door, show a check-in QR online, or mark attendance by hand.',
         href: attendance().url,
         guides: [
             {
@@ -300,6 +300,17 @@ export const topics: Topic[] = [
                     'Select "Copy link and code" and give both to the helper. They are shown only once.',
                     'The helper opens the link with internet and types the 6-digit code.',
                     'After that, scanning works without internet. The scans are sent when the internet is back.',
+                ],
+            },
+            {
+                title: 'Take attendance online',
+                hrdOnly: true,
+                steps: [
+                    'On a training day, open the training and select Show check-in QR. It is there for online and hybrid trainings.',
+                    'Share that page in Zoom, at a time you did not announce.',
+                    'Select "Copy link for the chat" and paste it in the chat, for people who joined on their phone.',
+                    'Participants scan the code, log in and select Check in. They are marked Present with the time.',
+                    'Afterwards, open the Attendance tab and use "Not checked in today" to review who is missing.',
                 ],
             },
             {
@@ -321,6 +332,7 @@ export const topics: Topic[] = [
         ],
         notes: [
             'Scanners are for face to face and hybrid trainings.',
+            'The online check-in QR changes every 5 minutes. People whose payment is still Pending cannot check in, except at a free training.',
             'The helper must not clear the browser data while scans are still waiting on the phone.',
             'If a link is lost or shared by mistake, select Turn off and create a new one.',
             'You can also scan a QR code with a phone camera while logged in as staff, then confirm.',

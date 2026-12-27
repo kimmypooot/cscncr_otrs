@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Attendance at face to face trainings, taken by scanning the participant's QR.
+ * Attendance: at face to face trainings by scanning the participant's QR, and at
+ * online ones by the participant, who scans the code HRD shows in the session.
  *
  * The QR is a link to a staff page, so any phone camera reads it and staff
  * sign-in is what protects it. Stored in the day1..5_status columns, which the
@@ -23,6 +24,9 @@ class AttendanceService
 {
     /** shortcut: day1..5_status are all there is, so day 6 onward is not recorded; add a table if a training runs longer. */
     private const MAX_DAYS = 5;
+
+    /** How long one check-in code is on screen. The one before it still works, for whoever was scanning. */
+    private const CODE_SECONDS = 300;
 
     public const STATUSES = ['Present', 'Late', 'Absent', 'Excused'];
 
@@ -135,14 +139,20 @@ class AttendanceService
         $training = $this->participants->trainingOf($participant);
         $at = ($at ?? now())->copy()->setTimezone('Asia/Manila');
         $day = $this->applies($participant, $training)
-            ? array_search($at->toDateString(), array_map(fn (CarbonInterface $date): string => $date->toDateString(), self::dates($training)), true)
-            : false;
+            ? self::dayOn($training, $at)
+            : null;
 
-        if ($day === false) {
+        if ($day === null) {
             throw ValidationException::withMessages(['present' => 'Attendance can only be recorded on the day of a face to face training.']);
         }
 
-        $column = 'day' . ($day + 1) . '_status';
+        return $this->arrive($participant, $day, $present, $actor, $at, $via);
+    }
+
+    /** @param  StaffUser|null  $actor  Null when the participant checked in. */
+    private function arrive(Participant $participant, int $day, bool $present, ?StaffUser $actor, CarbonInterface $at, ?string $via): bool
+    {
+        $column = "day{$day}_status";
 
         return DB::transaction(function () use ($participant, $column, $present, $actor, $at, $via): bool {
             // Locked, because two phones can send the same person at the same moment.
@@ -158,6 +168,69 @@ class AttendanceService
 
             return true;
         });
+    }
+
+    /** Which day of the training a moment falls on, counted from 1. */
+    public static function dayOn(Training $training, CarbonInterface $at): ?int
+    {
+        $date = $at->copy()->setTimezone('Asia/Manila')->toDateString();
+        $day = array_search($date, array_map(fn (CarbonInterface $d): string => $d->toDateString(), self::dates($training)), true);
+
+        return $day === false ? null : $day + 1;
+    }
+
+    public static function online(Training $training): bool
+    {
+        return in_array($training->mode, ['Online', 'Hybrid'], true);
+    }
+
+    /** The link HRD shows now. It changes, so a picture of it is soon worth nothing. */
+    public function checkInUrl(Training $training): string
+    {
+        $slot = intdiv(now()->getTimestamp(), self::CODE_SECONDS);
+
+        return route('check-in', [$training->id, $slot, $this->checkInCode($training, $slot)]);
+    }
+
+    public function acceptsCheckInCode(Training $training, int $slot, string $code): bool
+    {
+        $current = intdiv(now()->getTimestamp(), self::CODE_SECONDS);
+
+        return in_array($slot, [$current, $current - 1], true)
+            && hash_equals($this->checkInCode($training, $slot), $code)
+            && self::online($training)
+            && self::dayOn($training, now()) !== null;
+    }
+
+    private function checkInCode(Training $training, int $slot): string
+    {
+        return substr(hash_hmac('sha256', "check-in:{$training->id}:{$slot}", config('app.key')), 0, 16);
+    }
+
+    /** Paid, on a promissory note, or on a training with no fee. */
+    public function mayCheckIn(Participant $participant, Training $training): bool
+    {
+        return in_array(
+            $training->statusLabel($participant->status),
+            [Participant::STATUS_PAID, Participant::STATUS_PROMISSORY_NOTE, Participant::STATUS_FREE],
+            true,
+        );
+    }
+
+    /** By the participant, today. The caller has checked whose registration it is and that they scanned the code. */
+    public function checkIn(Participant $participant, Training $training): void
+    {
+        $day = self::online($training) ? self::dayOn($training, now()) : null;
+
+        if ($day === null) {
+            throw ValidationException::withMessages(['present' => 'This training is not held today.']);
+        }
+
+        if (! $this->mayCheckIn($participant, $training)) {
+            throw ValidationException::withMessages(['present' => 'Only people who are paid or on a promissory note can check in.']);
+        }
+
+        $this->arrive($participant, $day, true, null, now('Asia/Manila'), 'Checked in online');
     }
 
     /** Marked by hand on the participants page: any day up to today, in any mode. Null clears the day. */
@@ -180,7 +253,7 @@ class AttendanceService
     /** Whether staff can note who had their camera on. False until the table exists. */
     public static function checksCamera(Training $training): bool
     {
-        return in_array($training->mode, ['Online', 'Hybrid'], true) && Schema::hasTable('camera_checks');
+        return self::online($training) && Schema::hasTable('camera_checks');
     }
 
     /** @return array<int, list<int>> The days each participant had the camera on, by participant id. */
@@ -235,7 +308,7 @@ class AttendanceService
         return $date;
     }
 
-    private function save(Participant $participant, string $column, string $value, StaffUser $actor, ?string $via = null): void
+    private function save(Participant $participant, string $column, string $value, ?StaffUser $actor, ?string $via = null): void
     {
         $before = (string) $participant->{$column};
         $participant->forceFill([$column => $value])->save();
@@ -247,7 +320,7 @@ class AttendanceService
             [$column => $before],
             [$column => $value],
             implode(' — ', array_filter([$participant->fullName(), $participant->training, $via])),
-            $actor->username,
+            $actor->username ?? 'participant',
         );
     }
 }
