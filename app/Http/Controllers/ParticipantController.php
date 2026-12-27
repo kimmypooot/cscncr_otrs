@@ -315,15 +315,20 @@ class ParticipantController extends Controller
     }
 
     /** Whether the camera was on, for any day up to today of an online or hybrid training. */
-    public function camera(Request $request, Training $training, int $participant, AttendanceService $attendance): RedirectResponse
+    public function camera(Request $request, Training $training, AttendanceService $attendance): RedirectResponse
     {
         $data = $request->validate([
-            'day' => ['required', 'integer', 'between:1,5'],
-            'on'  => ['required', 'boolean'],
+            // One page of the list.
+            'ids'   => ['required', 'array', 'max:50'],
+            'ids.*' => ['integer', 'distinct'],
+            'day'   => ['required', 'integer', 'between:1,5'],
+            'on'    => ['required', 'boolean'],
         ]);
-        $person = Participant::query()->forTraining($training)->visibleTo($request->user())->findOrFail($participant);
+        $people = Participant::query()->forTraining($training)->visibleTo($request->user())->findOrFail($data['ids']);
 
-        $attendance->setCamera($person, $training, (int) $data['day'], (bool) $data['on'], $request->user());
+        DB::transaction(fn () => $people->each(
+            fn (Participant $person) => $attendance->setCamera($person, $training, (int) $data['day'], (bool) $data['on'], $request->user()),
+        ));
 
         return back();
     }

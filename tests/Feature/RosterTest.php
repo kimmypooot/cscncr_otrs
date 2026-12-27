@@ -117,7 +117,7 @@ class RosterTest extends TestCase
     {
         $p = $this->register($this->run);
         $this->actingAs($this->hrdAdmin());
-        $set = fn (int $day, bool $on) => $this->post(route('participants.camera', [$this->run, $p]), compact('day', 'on'));
+        $set = fn (int $day, bool $on) => $this->post(route('participants.camera', $this->run), ['ids' => [$p->id], 'day' => $day, 'on' => $on]);
         $days = fn (): array => $this->page(['tab' => 'attendance'])->inertiaProps('participants.data')[0]['cameraDays'];
 
         // Face to face.
@@ -156,8 +156,19 @@ class RosterTest extends TestCase
 
         foreach ([$other, $elsewhere] as $p) {
             $this->post(route('participants.attendance', [$this->run, $p]), ['day' => 1, 'status' => 'Present'])->assertNotFound();
-            $this->post(route('participants.camera', [$this->run, $p]), ['day' => 1, 'on' => true])->assertNotFound();
         }
+
+        // One person out of reach stops the whole group.
+        $this->run->forceFill(['mode' => 'Online'])->save();
+        $mine = $this->register($this->run);
+        foreach ([$other, $elsewhere] as $p) {
+            $this->post(route('participants.camera', $this->run), ['ids' => [$mine->id, $p->id], 'day' => 1, 'on' => true])->assertNotFound();
+        }
+        $this->assertSame(0, DB::table('camera_checks')->count());
+        $second = $this->register($this->run);
+        $this->post(route('participants.camera', $this->run), ['ids' => [$mine->id, $second->id], 'day' => 1, 'on' => true])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('camera_checks')->count());
+
         $this->post(route('participants.group-payment', $this->run), ['ids' => [$other->id, $elsewhere->id], 'status' => 'Paid', 'orno' => '1', 'ordate' => '2026-03-03'])
             ->assertSessionHasErrors('ids');
         $this->assertSame(2, Participant::query()->where('status', 'Pending')->count());

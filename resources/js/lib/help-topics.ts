@@ -304,7 +304,7 @@ export const topics: Topic[] = [
                 steps: [
                     'Open the Attendance tab of the training and choose the day.',
                     'Select Present, Late, Absent or Excused beside each name.',
-                    'For an online or hybrid training, turn on "Camera on" for each person who opened their camera that day.',
+                    'For an online or hybrid training, turn on "Camera on" for each person who opened their camera that day. For many, tick them and select Camera on at the bottom.',
                     'Use "Not checked in today" to see who is missing.',
                 ],
             },

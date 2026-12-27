@@ -199,8 +199,8 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber(['training', 'participant'])
         ->name('participants.attendance');
 
-    Route::post('trainings/{training}/participants/{participant}/camera', [ParticipantController::class, 'camera'])
-        ->whereNumber(['training', 'participant'])
+    Route::post('trainings/{training}/participants/camera', [ParticipantController::class, 'camera'])
+        ->whereNumber('training')
         ->name('participants.camera');
 
     Route::post('participants/{participant}/supervisory-document/verify', [ParticipantController::class, 'verifyDocument'])

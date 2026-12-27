@@ -274,6 +274,12 @@ const selectedIds = ref<number[]>([]);
 const selected = computed(() =>
     props.participants.data.filter((p) => selectedIds.value.includes(p.id)),
 );
+/** On the Attendance tab only the camera is set for several people. */
+const selectable = computed(
+    () =>
+        props.tab === 'participants' ||
+        (props.tab === 'attendance' && props.checksCamera),
+);
 const allSelected = computed(
     () =>
         props.participants.data.length > 0 &&
@@ -374,12 +380,37 @@ const setMark = (row: ParticipantRow, status: string) =>
         { preserveScroll: true, preserveState: true },
     );
 
-const setCamera = (row: ParticipantRow, on: boolean) =>
-    router.post(
-        cameraStore([props.training.id, row.id]).url,
-        { day: activeDay.value, on },
-        { preserveScroll: true, preserveState: true },
-    );
+/** Shown at once and saved behind it; put back if saving fails. */
+function setCamera(ids: number[], on: boolean, onSuccess?: () => void) {
+    const day = activeDay.value;
+
+    router
+        .optimistic<{ participants: Paginated<ParticipantRow> }>(
+            ({ participants }) => ({
+                participants: {
+                    ...participants,
+                    data: participants.data.map((row) =>
+                        ids.includes(row.id)
+                            ? {
+                                  ...row,
+                                  cameraDays: [
+                                      ...row.cameraDays.filter(
+                                          (d) => d !== day,
+                                      ),
+                                      ...(on ? [day] : []),
+                                  ],
+                              }
+                            : row,
+                    ),
+                },
+            }),
+        )
+        .post(
+            cameraStore(props.training.id).url,
+            { ids, day, on },
+            { preserveScroll: true, preserveState: true, onSuccess },
+        );
+}
 
 const daysPresent = (row: ParticipantRow) =>
     row.attendance.filter((m) => m.status === 'Present' || m.status === 'Late')
@@ -656,9 +687,7 @@ const exportUrl = computed(
 
                 <div class="flex items-center justify-between gap-4 lg:hidden">
                     <label
-                        v-if="
-                            tab === 'participants' && participants.data.length
-                        "
+                        v-if="selectable && participants.data.length"
                         class="flex items-center gap-2 text-sm"
                     >
                         <Checkbox
@@ -692,14 +721,11 @@ const exportUrl = computed(
             <!-- On a phone each row is a card: the same cells, stacked. -->
             <Table
                 v-else
-                class="max-lg:block [&_td]:align-top max-lg:[&_td]:block max-lg:[&_td]:px-0 max-lg:[&_td]:py-1 max-lg:[&_thead]:hidden"
+                class="[--text-sm:calc(0.875rem_-_1px)] max-lg:block [&_td]:align-top max-lg:[&_td]:block max-lg:[&_td]:px-0 max-lg:[&_td]:py-1 max-lg:[&_thead]:hidden"
             >
                 <TableHeader>
                     <TableRow>
-                        <TableHead
-                            v-if="tab === 'participants'"
-                            class="w-12 pl-6"
-                        >
+                        <TableHead v-if="selectable" class="w-12 pl-6">
                             <Checkbox
                                 :model-value="allSelected"
                                 aria-label="Select everyone on this page"
@@ -712,9 +738,7 @@ const exportUrl = computed(
                                 : [['name'], ['agency', 'office']]"
                             :key="group[0]"
                             :class="
-                                tab === 'attendance' && group[0] === 'name'
-                                    ? 'pl-6'
-                                    : ''
+                                !selectable && group[0] === 'name' ? 'pl-6' : ''
                             "
                         >
                             <template v-for="(key, i) in group" :key="key">
@@ -747,10 +771,14 @@ const exportUrl = computed(
                             </template>
                         </TableHead>
                         <TableHead v-if="tab === 'attendance' && checksCamera"
-                            >Camera on, {{ active?.label }}</TableHead
+                            >Camera on<span class="block">{{
+                                active?.label
+                            }}</span></TableHead
                         >
                         <TableHead v-if="tab === 'attendance'" class="pr-6"
-                            >Attendance, {{ active?.label }}</TableHead
+                            >Attendance<span class="block">{{
+                                active?.label
+                            }}</span></TableHead
                         >
                         <TableHead
                             v-else-if="canTransfer"
@@ -800,7 +828,7 @@ const exportUrl = computed(
                         "
                     >
                         <TableCell
-                            v-if="tab === 'participants'"
+                            v-if="selectable"
                             class="pl-6 max-lg:absolute max-lg:top-4 max-lg:right-4"
                         >
                             <Checkbox
@@ -813,7 +841,7 @@ const exportUrl = computed(
                         </TableCell>
                         <TableCell
                             class="min-w-52 max-lg:pr-10!"
-                            :class="tab === 'attendance' ? 'lg:pl-6' : ''"
+                            :class="selectable ? '' : 'lg:pl-6'"
                         >
                             <Link
                                 :href="participantShow(row.id)"
@@ -867,7 +895,7 @@ const exportUrl = computed(
                                     :disabled="(active?.state ?? 1) > 0"
                                     :aria-label="`Camera on: ${row.name}, ${active?.label}`"
                                     @update:model-value="
-                                        (on) => setCamera(row, on)
+                                        (on) => setCamera([row.id], on)
                                     "
                                 />
                                 <span
@@ -1068,7 +1096,7 @@ const exportUrl = computed(
             </Table>
 
             <div
-                v-if="tab === 'participants' && selected.length"
+                v-if="selectable && selected.length"
                 class="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t bg-card px-4 py-3 shadow-[0_-4px_12px_rgb(0_0_0/0.08)] sm:px-6"
             >
                 <p class="text-sm font-medium" role="status">
@@ -1078,6 +1106,28 @@ const exportUrl = computed(
                     >Clear</Button
                 >
                 <div
+                    v-if="tab === 'attendance'"
+                    class="flex flex-wrap items-center gap-2 sm:ml-auto"
+                >
+                    <Button
+                        v-for="on in [true, false]"
+                        :key="String(on)"
+                        size="sm"
+                        :variant="on ? 'default' : 'outline'"
+                        :disabled="(active?.state ?? 1) > 0"
+                        @click="
+                            setCamera(
+                                selected.map((p) => p.id),
+                                on,
+                                () => (selectedIds = []),
+                            )
+                        "
+                        >Camera {{ on ? 'on' : 'off' }},
+                        {{ active?.label }}</Button
+                    >
+                </div>
+                <div
+                    v-else
                     class="flex gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:p-1 sm:ml-auto sm:flex-wrap"
                 >
                     <GroupPayment
