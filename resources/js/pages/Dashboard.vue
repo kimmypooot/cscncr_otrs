@@ -484,7 +484,7 @@ defineOptions({
                         training</Link
                     >
                 </li>
-                <li>
+                <li v-if="hrd">
                     <button
                         type="button"
                         :class="shortcut"
@@ -941,6 +941,7 @@ defineOptions({
         </section>
 
         <ChooseTraining
+            v-if="hrd"
             v-model:open="askParticipant"
             title="Add a participant"
             :choices="choices"

@@ -171,15 +171,6 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('training')
         ->name('participants.index');
 
-    // A field office can only add to itself; AddParticipantRequest enforces it.
-    Route::get('trainings/{training}/participants/create', [AddParticipantController::class, 'create'])
-        ->whereNumber('training')
-        ->name('participants.create');
-    Route::post('trainings/{training}/participants', [AddParticipantController::class, 'store'])
-        ->whereNumber('training')
-        ->middleware('throttle:20,1')
-        ->name('participants.store');
-
     // Scoped per participant like the routes below. Throttled: each one sends real mail.
     Route::post('trainings/{training}/participants/notify', ParticipantNoticeController::class)
         ->whereNumber('training')
@@ -208,6 +199,11 @@ Route::middleware(['auth'])->group(function () {
         ->name('participants.verify-document');
 
     Route::middleware('hrd')->whereNumber('training')->group(function () {
+        Route::get('trainings/{training}/participants/create', [AddParticipantController::class, 'create'])
+            ->name('participants.create');
+        Route::post('trainings/{training}/participants', [AddParticipantController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('participants.store');
         Route::post('trainings/{training}/participants/training-status', [ParticipantBulkController::class, 'trainingStatus'])
             ->name('participants.training-status');
         Route::post('trainings/{training}/participants/reschedule', [ParticipantBulkController::class, 'reschedule'])

@@ -243,9 +243,11 @@ export const topics: Topic[] = [
             },
             {
                 title: 'Add someone yourself',
+                hrdOnly: true,
                 steps: [
-                    'Select Add participant and fill in the form.',
-                    'Tell the person yourself, because no email is sent.',
+                    'Use this only for people who cannot register by themselves, such as after the deadline.',
+                    'Select Add participant and fill in the form. Check the email address, because whoever owns it can open the registration.',
+                    'The person is emailed. If they have no password yet, the email shows how to set one.',
                 ],
             },
             {
@@ -295,7 +297,7 @@ export const topics: Topic[] = [
                 title: 'Add a participant',
                 steps: [
                     'Select "Add a participant" and choose the training.',
-                    'Fill in the form and save.',
+                    'Fill in the form and save. The person is emailed how to see the registration.',
                 ],
             },
         ],

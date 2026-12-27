@@ -18,7 +18,6 @@ const props = defineProps<{
         locations: string[];
     };
     /** A field office registers for itself only, so its office is fixed. */
-    lockedOffice?: { code: string | null; label: string } | null;
     staff?: boolean;
     /** Starting values, from the participant's account. */
     initial?: Record<string, string | number | null>;
@@ -93,7 +92,7 @@ const form = useForm({
     agency_name: '',
     agency_unit: '',
     sector: '',
-    location: props.lockedOffice?.code ?? '',
+    location: '',
     civil_servant: 'CS',
     food_restrictions: '',
     agency_address: '',
@@ -493,14 +492,7 @@ const fieldClass =
                             <span class="mb-1 block font-medium">
                                 CSC Field Office Where Your Agency is Clustered
                             </span>
-                            <input
-                                v-if="lockedOffice"
-                                :value="lockedOffice.label"
-                                :class="fieldClass"
-                                readonly
-                            />
                             <select
-                                v-else
                                 v-model="form.location"
                                 :class="fieldClass"
                                 required

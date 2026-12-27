@@ -456,7 +456,11 @@ const exportUrl = computed(
 
     <div class="grow space-y-6 p-4 sm:p-6 print:hidden">
         <TrainingHeader :heading="heading" :tab="tab">
-            <Button class="bg-sun text-deep hover:bg-[#ffd04a]" as-child>
+            <Button
+                v-if="canTransfer"
+                class="bg-sun text-deep hover:bg-[#ffd04a]"
+                as-child
+            >
                 <Link :href="participantCreate(training.id)"
                     ><UserPlus aria-hidden="true" />Add participant</Link
                 >
