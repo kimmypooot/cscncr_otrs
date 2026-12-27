@@ -44,7 +44,9 @@ const print = () => window.print();
         >
             <p class="text-xl">Day {{ code.day }}, {{ code.label }}</p>
             <h1 class="text-3xl font-bold text-balance">{{ heading.name }}</h1>
-            <p class="text-2xl font-semibold">Please evaluate our Subject Matter Experts</p>
+            <p class="text-2xl font-semibold">
+                Please evaluate our Subject Matter Experts
+            </p>
             <p>{{ code.speakers.join(', ') }}</p>
             <div
                 class="w-80 max-w-full [&_svg]:h-auto [&_svg]:w-full"

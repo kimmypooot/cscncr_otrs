@@ -1049,8 +1049,8 @@ defineOptions({
                         <li>Log in to this site on your phone.</li>
                         <li>Open the phone's camera.</li>
                         <li>
-                            Point it at the participant's QR code. They will find
-                            it under My Account.
+                            Point it at the participant's QR code. They will
+                            find it under My Account.
                         </li>
                         <li>Open the link, then mark the day they attended.</li>
                     </ol>

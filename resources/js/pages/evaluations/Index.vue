@@ -90,7 +90,9 @@ defineOptions({
             @submit.prevent="save"
         >
             <div>
-                <h2 class="text-lg font-semibold">Subject Matter Experts of this training</h2>
+                <h2 class="text-lg font-semibold">
+                    Subject Matter Experts of this training
+                </h2>
                 <p class="max-w-[70ch] text-muted-foreground">
                     Tick the days each one speaks. Someone who speaks on days in
                     a row is evaluated once, on the last of them.
@@ -118,7 +120,9 @@ defineOptions({
                         v-model="row.speaker_id"
                         class="w-full"
                     >
-                        <option value="" disabled>Choose a Subject Matter Expert</option>
+                        <option value="" disabled>
+                            Choose a Subject Matter Expert
+                        </option>
                         <option
                             v-for="s in speakers"
                             :key="s.id"
@@ -181,7 +185,8 @@ defineOptions({
                     variant="outline"
                     :disabled="!speakers.length"
                     @click="add"
-                    ><Plus aria-hidden="true" />Add a Subject Matter Expert</Button
+                    ><Plus aria-hidden="true" />Add a Subject Matter
+                    Expert</Button
                 >
                 <Button :loading="form.processing" :disabled="!form.isDirty"
                     >Save Subject Matter Experts</Button

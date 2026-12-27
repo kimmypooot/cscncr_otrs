@@ -20,7 +20,10 @@ defineProps<{
     <Head title="Evaluate the Subject Matter Experts" />
 
     <div class="flex max-w-xl flex-col gap-4">
-        <PageHeader title="Evaluate the Subject Matter Experts" :text="training" />
+        <PageHeader
+            title="Evaluate the Subject Matter Experts"
+            :text="training"
+        />
 
         <div class="grid gap-4 rounded-2xl border bg-card p-5 sm:p-6">
             <template v-if="people.length">

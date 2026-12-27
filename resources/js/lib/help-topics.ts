@@ -433,7 +433,9 @@ export const topics: Topic[] = [
                 ],
             },
         ],
-        notes: ["Select a Subject Matter Expert's name to see the ratings per training."],
+        notes: [
+            "Select a Subject Matter Expert's name to see the ratings per training.",
+        ],
     },
     {
         title: 'Supervisory courses',

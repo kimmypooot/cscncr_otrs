@@ -127,7 +127,8 @@ defineOptions({
                                 @click="search = ''"
                                 >Clear search</Button
                             ><Button v-else @click="edit()"
-                                ><Plus aria-hidden="true" />Add Subject Matter Expert</Button
+                                ><Plus aria-hidden="true" />Add Subject Matter
+                                Expert</Button
                             ></EmptyState
                         ></TableEmpty
                     >
@@ -175,7 +176,9 @@ defineOptions({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{{
-                        editing === null ? 'Add Subject Matter Expert' : 'Edit Subject Matter Expert'
+                        editing === null
+                            ? 'Add Subject Matter Expert'
+                            : 'Edit Subject Matter Expert'
                     }}</DialogTitle>
                     <DialogDescription
                         >The name and position appear on the evaluation
@@ -226,8 +229,9 @@ defineOptions({
                             >Active
                             <span
                                 class="block font-normal text-muted-foreground"
-                                >Untick to stop offering this Subject Matter Expert for new
-                                trainings. Past ratings are kept.</span
+                                >Untick to stop offering this Subject Matter
+                                Expert for new trainings. Past ratings are
+                                kept.</span
                             ></Label
                         >
                     </div>
