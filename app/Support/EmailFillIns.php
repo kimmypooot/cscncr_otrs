@@ -72,7 +72,7 @@ final class EmailFillIns
             '{training_dates}'   => $participant->date_training,
             '{venue}'            => (string) $training->location,
             '{fee}'              => 'Php ' . number_format(Training::feeAmount($training->fee), 2),
-            '{payment_status}'   => $participant->status,
+            '{payment_status}'   => $training->statusLabel($participant->status),
             '{payment_deadline}' => $deadline === null ? 'as soon as possible' : 'on or before ' . $deadline,
             '{deadline_note}'    => $deadline === null ? '' : "The deadline for registration is until {$deadline} or until all available slots are filled.",
             '{zoom_link}'        => (string) $zoomLink,

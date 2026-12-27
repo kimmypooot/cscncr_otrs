@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterParticipantRequest;
 use App\Models\Participant;
 use App\Models\Training;
+use App\Services\ParticipantService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,7 +50,7 @@ class SearchController extends Controller
                     'email'    => $p->email,
                     'training' => $p->training,
                     'dates'    => $p->date_training,
-                    'status'   => $p->status,
+                    'status'   => app(ParticipantService::class)->trainingOf($p)?->statusLabel($p->status) ?? $p->status,
                 ]),
             'limits' => ['trainings' => self::MAX_TRAININGS, 'participants' => self::MAX_PARTICIPANTS],
         ]);

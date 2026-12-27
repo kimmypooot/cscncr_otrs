@@ -242,6 +242,7 @@ export const topics: Topic[] = [
         ],
         notes: [
             'The Zoom link goes only to people who are Paid or on a Promissory Note. The advisory, which asks for payment, goes only to those still Pending.',
+            'On a free training everyone holding a slot is marked Free. There is no payment to record, and the Zoom link goes to all of them.',
             'A promissory note keeps the slot, but the certificate waits for the payment.',
             'After a payment or status change, a message offers Undo for about half a minute.',
             "History shows every change to a person's payment.",

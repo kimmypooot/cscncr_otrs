@@ -75,13 +75,26 @@ class DashboardTest extends TestCase
                 ->where('programmes.0.registered', 3)
                 ->where('programmes.1.registered', 1)
                 ->where('totals', [
-                    'registered' => 4, 'paid' => 1, 'pending' => 2, 'promissory' => 0, 'closed' => 1,
+                    'registered' => 4, 'paid' => 1, 'free' => 0, 'pending' => 2, 'promissory' => 0, 'closed' => 1,
                     'toReview' => 1, 'paidAmount' => 3200, 'pendingAmount' => 800,
                 ])
                 ->has('trend', 12)
                 ->where('trend.11.count', 4)
                 ->has('hrd.offices', 2)
         );
+    }
+
+    public function test_a_free_training_is_not_counted_as_pending(): void
+    {
+        $this->seedTwoRunsOfOneProgramme();
+        DB::table('trainings')->where('start_date', '2026-06-01')->update(['fee' => '0']);
+
+        $this->actingAs($this->hrdAdmin())->get(route('dashboard'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('totals', [
+                'registered' => 4, 'paid' => 1, 'free' => 2, 'pending' => 0, 'promissory' => 0, 'closed' => 1,
+                'toReview' => 0, 'paidAmount' => 3200, 'pendingAmount' => 0,
+            ])
+            ->has('hrd.offices', 1)->where('hrd.offices.0.office', 'DOH'));
     }
 
     /** The same 20% as in Collections, or the two pages would disagree. */

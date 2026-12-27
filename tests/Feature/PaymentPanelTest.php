@@ -64,7 +64,7 @@ class PaymentPanelTest extends TestCase
             ->where('heading.fee', '₱3,200')
             ->where('person', [
                 'id' => $person->id, 'name' => $person->fullName(), 'position' => 'Records Officer',
-                'office' => 'DOH', 'status' => 'Paid', 'orno' => '4821', 'ordate' => '2026-03-01',
+                'office' => 'DOH', 'status' => 'Paid', 'free' => false, 'orno' => '4821', 'ordate' => '2026-03-01',
                 'collecting_officer' => 'SAMPLE OFFICER',
                 // Recorded, but the file is no longer on disk.
                 'proof'    => ['url' => null, 'image' => true],

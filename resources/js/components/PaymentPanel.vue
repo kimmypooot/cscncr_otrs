@@ -14,8 +14,23 @@ import type { PersonPayment } from '@/types/otrs';
 /** The receipt, and what was paid. Give it a `key` of the person's id: the form belongs to one person. */
 const props = defineProps<{ person: PersonPayment; statuses: string[] }>();
 
+/** "Free" is how a held slot reads on a training with no fee; it is stored as Pending. */
+const stored = () =>
+    props.person.status === 'Free' ? 'Pending' : props.person.status;
+const choices = computed(() =>
+    props.person.free
+        ? [
+              { value: 'Pending', label: 'Free' },
+              ...['Not Qualified', 'Cancelled'].map((s) => ({
+                  value: s,
+                  label: s,
+              })),
+          ]
+        : props.statuses.map((s) => ({ value: s, label: s })),
+);
+
 const form = useForm({
-    status: props.person.status,
+    status: stored(),
     orno: props.person.orno ?? '',
     ordate: props.person.ordate ?? '',
     collecting_officer: props.person.collecting_officer ?? '',
@@ -32,6 +47,7 @@ const officers = computed(() => {
 
 const DOTS: Record<string, string> = {
     Paid: 'bg-ok',
+    Free: 'bg-ok',
     Pending: 'bg-sun',
     'Promissory Note': 'bg-promise',
     'Not Qualified': 'bg-late',
@@ -50,7 +66,7 @@ const save = () =>
         <WithdrawalAnswer
             :person="person"
             class="border-t"
-            @done="form.status = person.status"
+            @done="form.status = stored()"
         />
 
         <a
@@ -77,7 +93,7 @@ const save = () =>
             /></span>
         </a>
         <p
-            v-else
+            v-else-if="person.proof || !person.free"
             class="flex items-center justify-center gap-2 border-y bg-muted px-4 py-6 text-center text-muted-foreground"
         >
             <FileX class="size-5 shrink-0" aria-hidden="true" />{{
@@ -94,28 +110,28 @@ const save = () =>
                 </legend>
                 <div class="grid grid-cols-2 gap-1.5">
                     <label
-                        v-for="status in statuses"
-                        :key="status"
+                        v-for="{ value, label } in choices"
+                        :key="value"
                         class="flex cursor-pointer items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium has-checked:border-primary has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring"
                     >
                         <input
                             v-model="form.status"
                             type="radio"
                             name="payment-status"
-                            :value="status"
+                            :value="value"
                             class="sr-only"
                         />
                         <span
                             class="size-2.5 shrink-0 rounded-full"
-                            :class="DOTS[status] ?? 'bg-muted-foreground'"
+                            :class="DOTS[label] ?? 'bg-muted-foreground'"
                             aria-hidden="true"
                         ></span
-                        >{{ status }}
+                        >{{ label }}
                     </label>
                 </div>
                 <InputError :message="form.errors.status" />
             </fieldset>
-            <div class="grid grid-cols-2 items-start gap-3">
+            <div v-if="!person.free" class="grid grid-cols-2 items-start gap-3">
                 <div class="grid gap-1.5">
                     <Label for="orno">OR No.</Label>
                     <Input id="orno" v-model="form.orno" maxlength="12" />
@@ -127,7 +143,7 @@ const save = () =>
                     <InputError :message="form.errors.ordate" />
                 </div>
             </div>
-            <div class="grid gap-1.5">
+            <div v-if="!person.free" class="grid gap-1.5">
                 <Label for="collecting_officer">Collecting officer</Label>
                 <NativeSelect
                     id="collecting_officer"
@@ -141,9 +157,9 @@ const save = () =>
                 </NativeSelect>
                 <InputError :message="form.errors.collecting_officer" />
             </div>
-            <Button type="submit" class="w-full" :disabled="form.processing"
-                >Save payment</Button
-            >
+            <Button type="submit" class="w-full" :disabled="form.processing">{{
+                person.free ? 'Save status' : 'Save payment'
+            }}</Button>
         </form>
     </div>
 </template>

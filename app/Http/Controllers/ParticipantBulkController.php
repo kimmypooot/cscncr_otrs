@@ -146,7 +146,7 @@ class ParticipantBulkController extends Controller
             'Email Address'         => fn (Participant $p) => $p->email,
             'Contact No.'           => fn (Participant $p) => $p->mobileno,
             'FO'                    => fn (Participant $p) => $p->officeCode(),
-            'Status'                => fn (Participant $p) => $p->status,
+            'Status'                => fn (Participant $p) => $training->statusLabel($p->status),
             'PRIME-HRM 20%'         => fn (Participant $p) => $p->hasPrimeHrmDiscount() ? 'Yes' : 'No',
             'OR No.'                => fn (Participant $p) => $p->orno,
             'Date of OR'            => fn (Participant $p) => $p->ordate,

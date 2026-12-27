@@ -48,15 +48,17 @@ class AttendanceController extends Controller
     /** @return array<string,mixed> */
     private function present(Participant $participant): array
     {
+        $training = $this->participants->trainingOf($participant);
+
         return [
             'id'          => $participant->id,
             'code'        => $this->attendance->code($participant),
             'name'        => $participant->fullName(),
             'agency'      => $participant->agency_name,
             'officeLabel' => Office::label($participant->location),
-            'status'      => $participant->status,
+            'status'      => $training?->statusLabel($participant->status) ?? $participant->status,
             'training'    => $participant->training,
-            'days'        => $this->attendance->days($participant, $this->participants->trainingOf($participant)),
+            'days'        => $this->attendance->days($participant, $training),
         ];
     }
 

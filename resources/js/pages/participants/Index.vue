@@ -320,7 +320,7 @@ function openPerson(id: number | null) {
 }
 
 const holds = (row: ParticipantRow) =>
-    ['Paid', 'Pending', 'Promissory Note'].includes(row.status);
+    ['Paid', 'Free', 'Pending', 'Promissory Note'].includes(row.status);
 
 const historyOf = ref<ParticipantRow | null>(null);
 const loadingHistory = ref(false);
@@ -569,8 +569,10 @@ const exportUrl = computed(
             <div class="px-6 py-5">
                 <h2 class="text-base font-semibold">By field office</h2>
                 <p class="text-sm text-muted-foreground">
-                    Which office to follow up for a payment. Participants counts
-                    everyone still holding a slot.
+                    <template v-if="heading.fee !== 'Free'"
+                        >Which office to follow up for a payment.</template
+                    >
+                    Participants counts everyone still holding a slot.
                 </p>
             </div>
             <Table class="[&_td:not(:first-child)]:text-right">
@@ -578,14 +580,16 @@ const exportUrl = computed(
                     <TableRow>
                         <TableHead class="pl-6">Field office</TableHead>
                         <TableHead class="text-right">Participants</TableHead>
-                        <TableHead class="text-right">Paid</TableHead>
-                        <TableHead class="text-right"
-                            >Promissory Note</TableHead
-                        >
-                        <TableHead class="text-right"
-                            >For Verification</TableHead
-                        >
-                        <TableHead class="text-right">Pending</TableHead>
+                        <template v-if="heading.fee !== 'Free'">
+                            <TableHead class="text-right">Paid</TableHead>
+                            <TableHead class="text-right"
+                                >Promissory Note</TableHead
+                            >
+                            <TableHead class="text-right"
+                                >For Verification</TableHead
+                            >
+                            <TableHead class="text-right">Pending</TableHead>
+                        </template>
                         <TableHead class="pr-6 text-right"
                             >Cancelled or Not Qualified</TableHead
                         >
@@ -603,15 +607,19 @@ const exportUrl = computed(
                         <TableCell class="font-semibold">{{
                             office.holding
                         }}</TableCell>
-                        <TableCell>{{ office.paid }}</TableCell>
-                        <TableCell>{{ office.promissory }}</TableCell>
-                        <TableCell>{{ office.checking }}</TableCell>
-                        <TableCell
-                            :class="
-                                office.pending ? 'font-semibold text-late' : ''
-                            "
-                            >{{ office.pending }}</TableCell
-                        >
+                        <template v-if="heading.fee !== 'Free'">
+                            <TableCell>{{ office.paid }}</TableCell>
+                            <TableCell>{{ office.promissory }}</TableCell>
+                            <TableCell>{{ office.checking }}</TableCell>
+                            <TableCell
+                                :class="
+                                    office.pending
+                                        ? 'font-semibold text-late'
+                                        : ''
+                                "
+                                >{{ office.pending }}</TableCell
+                            >
+                        </template>
                         <TableCell class="pr-6">{{ office.closed }}</TableCell>
                     </TableRow>
                 </TableBody>
@@ -1135,6 +1143,7 @@ const exportUrl = computed(
                     class="flex gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:p-1 sm:ml-auto sm:flex-wrap"
                 >
                     <GroupPayment
+                        v-if="heading.fee !== 'Free'"
                         :training-id="training.id"
                         :selected="selected"
                         :officers="officers"

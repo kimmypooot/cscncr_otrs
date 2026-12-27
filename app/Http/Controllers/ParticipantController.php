@@ -94,7 +94,7 @@ class ParticipantController extends Controller
             ->withExists(['withdrawals as withdrawing' => fn (Builder $query) => $query->where('status', WithdrawalRequest::PENDING)])
             ->paginate(50)
             ->withQueryString()
-            ->through(fn (Participant $p): array => $this->present($p) + [
+            ->through(fn (Participant $p): array => $this->present($p, $training) + [
                 'position'     => $p->positiontitle,
                 'ordate'       => $p->ordate,
                 'proof'        => (string) $p->proof_file === '' ? null : route('participants.file', [$p, 'proof']),
@@ -112,13 +112,13 @@ class ParticipantController extends Controller
             ? (clone $base)->find($request->integer('person'))
             : null;
 
-        $counts = $roster->counts(clone $base);
+        $counts = $roster->counts(clone $base, $training);
 
         return Inertia::render('participants/Index', [
             'heading'  => $training->heading(),
             'tab'      => $tab,
             'summary'  => [
-                'holding'      => $counts[Participant::STATUS_PENDING] + $counts[RosterService::FOR_VERIFICATION] + $counts[Participant::STATUS_PAID] + $counts[Participant::STATUS_PROMISSORY_NOTE],
+                'holding'      => (clone $holding)->count(),
                 // Null on a day the training is not held.
                 'checkedIn'    => $today === null ? null : (clone $holding)->where(function (Builder $query) use ($today): void {
                     foreach (AttendanceService::ATTENDED as $status) {
@@ -148,12 +148,12 @@ class ParticipantController extends Controller
             'officers'     => CollectingOfficer::query()
                 ->when(! $user->isHrdAdmin(), fn (Builder $query) => $query->whereRaw('UPPER(TRIM(location)) = ?', [Office::normalize($user->type)]))
                 ->orderBy('name')->distinct()->pluck('name'),
-            'history'      => Inertia::optional(fn (): array => $roster->history((clone $base)->findOrFail($request->integer('history')))),
+            'history'      => Inertia::optional(fn (): array => $roster->history((clone $base)->findOrFail($request->integer('history')), $training)),
             // The attendance sheet to print: everyone still on the training, not one page of them.
             'sheet'        => Inertia::optional(fn (): array => (clone $holding)->inRosterOrder()->get()->map(fn (Participant $p): array => [
                 'id' => $p->id, 'name' => $p->fullName(), 'agency' => $p->agency_name, 'office' => $p->officeCode(), 'attendance' => $this->marks($p, $training),
             ])->all()),
-            'person'   => $person ? $this->payment($person) : null,
+            'person'   => $person ? $this->payment($person, $training) : null,
             'training' => [
                 'id'        => $training->id,
                 'name'      => $training->name,
@@ -166,7 +166,8 @@ class ParticipantController extends Controller
             'emails'         => EmailTemplate::available()->map(fn (EmailTemplate $t): array => [
                 'key'        => $t->key(),
                 'name'       => $t->name,
-                'recipients' => $t->recipients(),
+                // As the page reads them: "Free" stands for whoever holds a slot.
+                'recipients' => array_values(array_unique(array_map($training->statusLabel(...), $t->recipients($training)))),
             ]),
             'canTransfer'    => (bool) $user?->isHrdAdmin(),
             'canScan'        => AttendanceService::inPerson($training),
@@ -187,8 +188,10 @@ class ParticipantController extends Controller
     {
         $this->participants->assertCanManage($request->user(), $participant);
 
+        $training = $this->participants->trainingOf($participant);
+
         return Inertia::render('participants/Show', [
-            'participant' => array_merge($this->present($participant), [
+            'participant' => array_merge($this->present($participant, $training), [
                 'mobileno'          => $participant->mobileno,
                 'civilstatus'       => $participant->civilstatus,
                 'gender'            => $participant->gender,
@@ -212,8 +215,8 @@ class ParticipantController extends Controller
             'record'   => $participant->only(self::EDITABLE),
             'choices'  => RegisterParticipantRequest::options() + ['training_statuses' => Participant::TRAINING_STATUSES],
             'offices'  => $request->user()->isHrdAdmin() ? Office::options() : [],
-            'payment'  => $this->payment($participant),
-            'trainingId' => $this->participants->trainingOf($participant)?->id,
+            'payment'  => $this->payment($participant, $training),
+            'trainingId' => $training?->id,
         ]);
     }
 
@@ -436,7 +439,7 @@ class ParticipantController extends Controller
      *
      * @return array<string,mixed>
      */
-    private function payment(Participant $participant): array
+    private function payment(Participant $participant, ?Training $training): array
     {
         $file = SecureStorage::resolveOutputPath($participant->proof_file);
         $withdrawal = $participant->withdrawals()->pending()->first();
@@ -446,7 +449,8 @@ class ParticipantController extends Controller
             'name'               => $participant->fullName(),
             'position'           => $participant->positiontitle,
             'office'             => $participant->officeCode(),
-            'status'             => $participant->status,
+            'status'             => $training?->statusLabel($participant->status) ?? $participant->status,
+            'free'               => $training?->feeLabel() === 'Free',
             'orno'               => $participant->orno,
             'ordate'             => $participant->ordate,
             'collecting_officer' => $participant->collecting_officer,
@@ -494,7 +498,7 @@ class ParticipantController extends Controller
      *
      * @return array<string,mixed>
      */
-    private function present(Participant $participant): array
+    private function present(Participant $participant, ?Training $training): array
     {
         return [
             'id'              => $participant->id,
@@ -503,7 +507,7 @@ class ParticipantController extends Controller
             'agency'          => $participant->agency_name,
             'office'          => $participant->officeCode(),
             'officeLabel'     => Office::label($participant->location),
-            'status'          => $participant->status,
+            'status'          => $training?->statusLabel($participant->status) ?? $participant->status,
             'hasPaid'         => $participant->hasPaid(),
             'orno'            => $participant->orno,
             'statusTraining'  => $participant->status_training,
