@@ -5,6 +5,7 @@ import DateTile from '@/components/DateTile.vue';
 import SunRays from '@/components/SunRays.vue';
 import { index as certificatesIndex } from '@/routes/certificates';
 import { index as evaluationsIndex } from '@/routes/evaluations';
+import { edit as eventPageEdit } from '@/routes/event-page';
 import { index as outputsIndex } from '@/routes/outputs';
 import { index as participantsIndex } from '@/routes/participants';
 import { edit as programmeEdit } from '@/routes/programmes';
@@ -24,6 +25,11 @@ const tabs = computed(() =>
             title: 'Details',
             href: programmeEdit(props.heading.id).url,
             page: 'programmes/Form',
+        },
+        {
+            title: 'Event Page',
+            href: eventPageEdit(props.heading.id).url,
+            page: 'event-page/Edit',
         },
         {
             title: 'Participants',
@@ -64,12 +70,16 @@ const tabs = computed(() =>
         },
     ].filter(
         (tab) =>
-            page.props.auth?.isHrdAdmin ||
-            (tab.title === 'Outputs'
-                ? props.heading.outputs
-                : !['Details', 'By Field Office', 'Evaluations'].includes(
-                      tab.title,
-                  )),
+            (tab.title !== 'Event Page' || props.heading.special) &&
+            (page.props.auth?.isHrdAdmin ||
+                (tab.title === 'Outputs'
+                    ? props.heading.outputs
+                    : ![
+                          'Details',
+                          'Event Page',
+                          'By Field Office',
+                          'Evaluations',
+                      ].includes(tab.title))),
     ),
 );
 

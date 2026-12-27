@@ -376,7 +376,14 @@ class Training extends Model
             'location' => $this->location,
             'fee'      => $this->feeLabel(),
             'outputs'  => $this->collectsOutputs(),
+            'special'  => $this->isSpecialEvent(),
         ];
+    }
+
+    /** 'Yes' or blank in the legacy column. */
+    public function isSpecialEvent(): bool
+    {
+        return trim((string) $this->special_event) !== '';
     }
 
     /** Whether HRD asks for a file for each training day. */

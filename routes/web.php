@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLifecycleController;
 use App\Http\Controllers\DocumentSubmissionController;
+use App\Http\Controllers\EventPageController;
 use App\Http\Controllers\ManageParticipantsController;
 use App\Http\Controllers\MyTrainingsController;
 use App\Http\Controllers\ParticipantBulkController;
@@ -211,6 +212,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('participants.verify-document');
 
     Route::middleware('hrd')->whereNumber('training')->group(function () {
+        Route::get('trainings/{training}/event-page', [EventPageController::class, 'edit'])->name('event-page.edit');
+        Route::post('trainings/{training}/event-page', [EventPageController::class, 'update'])->name('event-page.update');
         Route::get('trainings/{training}/participants/create', [AddParticipantController::class, 'create'])
             ->name('participants.create');
         Route::post('trainings/{training}/participants', [AddParticipantController::class, 'store'])

@@ -4,7 +4,7 @@ import { Share2 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { show } from '@/routes/trainings';
 
-const props = defineProps<{ id: number; name: string }>();
+const props = defineProps<{ id: number; name: string; label?: string }>();
 
 const url = new URL(show(props.id).url, window.location.origin).href;
 const result = ref<'copied' | 'failed' | null>(null);
@@ -33,7 +33,9 @@ async function share() {
 <template>
     <div class="grid gap-2">
         <Button size="lg" variant="outline" @click="share"
-            ><Share2 aria-hidden="true" />Share this training</Button
+            ><Share2 aria-hidden="true" />{{
+                label ?? 'Share this training'
+            }}</Button
         >
         <p role="status" class="text-center text-sm empty:hidden">
             <template v-if="result === 'copied'"

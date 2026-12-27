@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\EventPage;
 use App\Models\Participant;
 use App\Models\ParticipantNotification;
 use App\Models\StaffUser;
 use App\Models\Training;
+use App\Support\LandingContent;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -330,11 +332,18 @@ class TrainingService
         $id = $training->id;
         $name = $training->name;
 
-        DB::transaction(function () use ($training, $id): void {
+        $page = EventPage::of($training);
+
+        DB::transaction(function () use ($training, $id, $page): void {
             $this->cancelPendingExclusiveInvitations($id);
 
+            $page?->delete();
             $training->delete();
         });
+
+        if ($page?->poster !== null) {
+            LandingContent::deletePhoto($page->poster);
+        }
 
         AuditLog::record(
             'TRAINING_DELETED',

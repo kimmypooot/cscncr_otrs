@@ -34,6 +34,7 @@ import {
 } from '@/routes/my-trainings';
 import { lines, paragraphs } from '@/lib/text';
 import type { LandingContent } from '@/types/landing';
+import { show } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
 
 const props = defineProps<{
@@ -181,14 +182,20 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                             }}
                         </p>
                         <Button
+                            v-if="next.special_event"
+                            class="mt-5"
+                            :class="sun"
+                            as-child
+                            ><Link :href="show(next.id)"
+                                >See this event</Link
+                            ></Button
+                        >
+                        <Button
+                            v-else
                             class="mt-5"
                             :class="sun"
                             @click="chosen = next"
-                            >{{
-                                next.special_event
-                                    ? 'See this event'
-                                    : 'See this training'
-                            }}</Button
+                            >See this training</Button
                         >
                     </div>
                     <div

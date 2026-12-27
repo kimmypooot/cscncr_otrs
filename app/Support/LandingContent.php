@@ -91,6 +91,14 @@ class LandingContent
         return self::address() . $name;
     }
 
+    /** The originals are not ours to delete: only what was uploaded here. */
+    public static function deletePhoto(string $photo): void
+    {
+        if (str_starts_with($photo, self::address())) {
+            File::delete(self::directory() . '/' . basename($photo));
+        }
+    }
+
     /** @return list<string> Every photo a section shows. */
     public static function photosIn(string $section): array
     {
@@ -108,10 +116,7 @@ class LandingContent
         $shown = array_merge(...array_map(self::photosOf(...), array_values($after)));
 
         foreach (array_diff(self::photosOf($before[$section]), $shown) as $photo) {
-            // The originals are not ours to delete: only what was uploaded here.
-            if (str_starts_with($photo, self::address())) {
-                File::delete(self::directory() . '/' . basename($photo));
-            }
+            self::deletePhoto($photo);
         }
 
         AuditLog::record($action, 'landing_page', $section, $before[$section], $after[$section]);

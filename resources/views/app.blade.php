@@ -43,10 +43,12 @@
         @isset($preview['url'])
             <meta property="og:url" content="{{ $preview['url'] }}">
         @endisset
-        <meta property="og:image" content="{{ asset('assets/share-preview.png') }}">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
-        <meta property="og:image:alt" content="CSC National Capital Region, Online Training Registration System">
+        <meta property="og:image" content="{{ $preview['image'] ?? asset('assets/share-preview.png') }}">
+        <meta property="og:image:alt" content="{{ $preview['image_alt'] ?? 'CSC National Capital Region, Online Training Registration System' }}">
+        @empty($preview['image'])
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+        @endempty
         <meta name="twitter:card" content="summary_large_image">
 
         <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48">

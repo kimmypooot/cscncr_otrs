@@ -69,3 +69,19 @@ export function featured<
 
     return open.find((e) => e.special_event) ?? open[0];
 }
+
+/** Red only inside the last week: if every date shouted, none would. */
+export const isNear = (entry: RegisterEntry) =>
+    entry.days_until_deadline !== null && entry.days_until_deadline <= 7;
+
+export function deadlineText(entry: RegisterEntry): string {
+    const days = entry.days_until_deadline;
+
+    if (entry.registration_closed) return 'Registration closed';
+    if (entry.late_registration) return 'Late registration accepted';
+    if (days === null) return '';
+    if (days === 0) return 'Closes today';
+    if (days === 1) return 'Closes tomorrow';
+
+    return `Closes in ${days} days`;
+}

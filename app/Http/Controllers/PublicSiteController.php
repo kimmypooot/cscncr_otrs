@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EventPage;
 use App\Models\Participant;
 use App\Models\Training;
+use App\Models\TrainingSpeaker;
 use App\Services\ParticipantService;
 use App\Services\RegistrationService;
 use App\Support\LandingContent;
@@ -67,8 +69,8 @@ class PublicSiteController extends Controller
     }
 
     /**
-     * One training's own address, for sharing: the register with its details
-     * open. The preview goes to the root view, because the sites that show it
+     * One training's own address, for sharing: a special event's page, or the
+     * register with the training's details open. The preview goes to the root view, because the sites that show it
      * do not run JavaScript.
      */
     public function show(int $training): Response
@@ -80,10 +82,33 @@ class PublicSiteController extends Controller
             $training->feeLabel(),
         ]));
 
-        return $this->trainings($training->id)->withViewData('preview', [
+        $page = $training->isSpecialEvent() ? EventPage::of($training) : null;
+        $response = $training->isSpecialEvent() ? $this->event($training, $page) : $this->trainings($training->id);
+
+        return $response->withViewData('preview', [
             'title'       => $training->name,
             'description' => Str::limit(Str::squish($facts . '. ' . $training->description), 300),
             'url'         => route('trainings.show', $training->id),
+            ...($page?->poster === null ? [] : ['image' => url($page->poster), 'image_alt' => $page->poster_alt]),
+        ]);
+    }
+
+    /** Names are shown only once HRD has saved the page and chosen to show them. */
+    private function event(Training $training, ?EventPage $page): Response
+    {
+        $experts = $page?->show_experts
+            ? TrainingSpeaker::query()->with('speaker')->where('training_id', $training->id)->orderBy('id')->get()
+            : collect();
+
+        return Inertia::render('public/Event', [
+            'event'     => $this->presentTraining($training),
+            'poster'    => $page?->poster === null ? null : ['src' => $page->poster, 'alt' => $page->poster_alt],
+            'programme' => $page?->days($training) ?? [],
+            'experts'   => $experts->map(fn (TrainingSpeaker $row): array => [
+                'name'  => $row->speaker->name,
+                'title' => $row->speaker->title(),
+                'topic' => $row->topic,
+            ])->all(),
         ]);
     }
 

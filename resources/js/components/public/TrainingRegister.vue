@@ -16,7 +16,9 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { deadlineText, isNear } from '@/lib/schedule';
 import { create as registrationCreate } from '@/routes/registration';
+import { show } from '@/routes/trainings';
 import type { RegisterEntry } from '@/types/otrs';
 
 /**
@@ -44,22 +46,6 @@ const isFull = (entry: RegisterEntry) => (entry.slots ?? 0) <= 0;
 
 const modeIcon = (mode: string) =>
     ({ Online: Laptop, 'Face to Face': MapPin })[mode] ?? Shuffle;
-
-/** Red only inside the last week: if every date shouted, none would. */
-const isNear = (entry: RegisterEntry) =>
-    entry.days_until_deadline !== null && entry.days_until_deadline <= 7;
-
-function deadlineText(entry: RegisterEntry): string {
-    const days = entry.days_until_deadline;
-
-    if (entry.registration_closed) return 'Registration closed';
-    if (entry.late_registration) return 'Late registration accepted';
-    if (days === null) return '';
-    if (days === 0) return 'Closes today';
-    if (days === 1) return 'Closes tomorrow';
-
-    return `Closes in ${days} days`;
-}
 
 const details = (entry: RegisterEntry): [string, string | number | null][] => [
     ['Date', entry.date_range],
@@ -275,6 +261,16 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         >
                             <Link :href="registrationCreate(chosen.id)"
                                 >Register for this training</Link
+                            >
+                        </Button>
+                        <Button
+                            v-if="chosen.special_event"
+                            size="lg"
+                            variant="outline"
+                            as-child
+                        >
+                            <Link :href="show(chosen.id)"
+                                >See the event page</Link
                             >
                         </Button>
                         <p
