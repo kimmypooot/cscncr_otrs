@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, type VNode } from 'vue';
 import {
     Dialog,
     DialogContent,
@@ -35,6 +35,14 @@ function agree() {
         // Storage blocked: it will be shown again on the next page load.
     }
 }
+
+/** Enter answers the notice; without this it opens the certificate PDF. */
+const focusButton = (button: VNode) => (button.el as HTMLElement).focus();
+
+/** One long press of Enter must not also agree to the second notice. */
+const ignoreHeldKey = (event: KeyboardEvent) => {
+    if (event.repeat) event.preventDefault();
+};
 
 onMounted(() => {
     if (props.auto && !wasSeen()) step.value = 'certificate';
@@ -73,7 +81,13 @@ defineExpose({ open: () => (step.value = 'certificate') });
                         class="mx-auto h-auto max-w-full"
                     />
                 </a>
-                <Button size="lg" class="mx-auto" @click="step = 'notice'">
+                <Button
+                    size="lg"
+                    class="mx-auto"
+                    @vue:mounted="focusButton"
+                    @keydown.enter="ignoreHeldKey"
+                    @click="step = 'notice'"
+                >
                     Proceed
                 </Button>
             </template>
@@ -199,7 +213,13 @@ defineExpose({ open: () => (step.value = 'certificate') });
                         </p>
                     </section>
                 </div>
-                <Button size="lg" class="mx-auto" @click="agree">
+                <Button
+                    size="lg"
+                    class="mx-auto"
+                    @vue:mounted="focusButton"
+                    @keydown.enter="ignoreHeldKey"
+                    @click="agree"
+                >
                     Agree and Proceed
                 </Button>
             </template>
