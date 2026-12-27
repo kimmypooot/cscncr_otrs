@@ -24,6 +24,7 @@ declare module '@inertiajs/core' {
             refundsWaiting: number;
             mailedReceiptsWaiting: number;
             courierShown: boolean;
+            visits: { today: number; total: number } | null;
             agencyRequestsWaiting: number;
             [key: string]: unknown;
         };

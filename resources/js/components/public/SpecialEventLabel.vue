@@ -8,6 +8,6 @@ import { Star } from '@lucide/vue';
         ><Star
             class="size-3.5 fill-current text-sun"
             aria-hidden="true"
-        />Special event</span
+        />Special Event</span
     >
 </template>

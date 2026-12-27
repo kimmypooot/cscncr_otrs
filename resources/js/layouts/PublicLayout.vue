@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import CountUp from '@/components/CountUp.vue';
 import GovernmentStrip from '@/components/public/GovernmentStrip.vue';
 import PrivacyNotice from '@/components/public/PrivacyNotice.vue';
 import { Button } from '@/components/ui/button';
@@ -13,8 +14,8 @@ import {
 } from '@/components/ui/sheet';
 import { GOVERNMENT_LINKS, OFFICE } from '@/lib/office';
 import { sealUrl } from '@/lib/seal';
-import { ArrowUp, Menu } from '@lucide/vue';
-import { home, login } from '@/routes';
+import { ArrowUp, CalendarDays, Menu, Users } from '@lucide/vue';
+import { home } from '@/routes';
 import { index as myTrainings } from '@/routes/my-trainings';
 import { help as publicHelp } from '@/routes/public';
 import { index as trainingsIndex } from '@/routes/trainings';
@@ -34,18 +35,7 @@ const onScroll = () => (scrolled.value = window.scrollY > 100);
 
 const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
 
-/** The legacy counter, which counts each browser session once. Hidden when it cannot be read. */
-const visitors = ref<number | null>(null);
-
 onMounted(() => {
-    fetch('/visitor_counter.php', {
-        method: 'POST',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    })
-        .then((response) => response.json())
-        .then((data) => (visitors.value = data.success ? data.total : null))
-        .catch(() => {});
-
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 });
@@ -66,6 +56,18 @@ const menu = [
 const loginLabel = computed(() =>
     page.props.auth.participant ? 'My Trainings' : 'Participant login',
 );
+const visitorStats = computed(() => [
+    {
+        label: 'Visitors today',
+        value: page.props.visits?.today ?? 0,
+        icon: CalendarDays,
+    },
+    {
+        label: 'Total visitors',
+        value: page.props.visits?.total ?? 0,
+        icon: Users,
+    },
+]);
 const FACEBOOK = 'https://www.facebook.com/cscnationalcapitalregion';
 const footLink = 'inline-block py-1 hover:text-white hover:underline';
 const footHead = 'mb-2 font-semibold text-white';
@@ -187,7 +189,14 @@ const footHead = 'mb-2 font-semibold text-white';
                                 width="44"
                                 height="44"
                             />
-                            Civil Service Commission National Capital Region
+                            <span
+                                ><span class="block"
+                                    >Civil Service Commission</span
+                                >
+                                <span class="block"
+                                    >National Capital Region</span
+                                ></span
+                            >
                         </p>
                         <p class="mt-4">Human Resource Division</p>
                         <p>
@@ -214,11 +223,6 @@ const footHead = 'mb-2 font-semibold text-white';
                             <li>
                                 <Link :href="myTrainings()" :class="footLink"
                                     >Upload proof of payment</Link
-                                >
-                            </li>
-                            <li>
-                                <Link :href="login()" :class="footLink"
-                                    >Staff login</Link
                                 >
                             </li>
                         </ul>
@@ -286,14 +290,36 @@ const footHead = 'mb-2 font-semibold text-white';
                         </ul>
                     </div>
                 </div>
-                <div class="mt-9 border-t border-white/15 pt-5 text-sm">
+                <div
+                    class="mt-9 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-sm"
+                >
                     <p>
                         Copyright &copy; {{ new Date().getFullYear() }} Civil
-                        Service Commission National Capital Region. Developed by
-                        CSC NCR - Information Technology Group.
+                        Service Commission National Capital Region.
                     </p>
-                    <p v-if="visitors !== null" class="mt-1">
-                        Visitors: {{ visitors.toLocaleString('en-PH') }}
+                    <ul
+                        v-if="page.props.visits"
+                        aria-label="Visitors"
+                        class="flex flex-wrap gap-2"
+                    >
+                        <li
+                            v-for="stat in visitorStats"
+                            :key="stat.label"
+                            class="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pr-1 pl-3 text-xs"
+                        >
+                            <component
+                                :is="stat.icon"
+                                class="size-3.5 text-white"
+                                aria-hidden="true"
+                            />{{ stat.label }}
+                            <b
+                                class="rounded-full bg-white px-2 py-0.5 font-semibold text-deep"
+                                ><CountUp :value="stat.value"
+                            /></b>
+                        </li>
+                    </ul>
+                    <p class="text-xs text-white/70">
+                        CSC RO VIII - Information Technology Group
                     </p>
                 </div>
             </div>

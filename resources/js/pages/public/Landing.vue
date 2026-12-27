@@ -144,10 +144,16 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
             class="page-width grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr]"
         >
             <div>
-                <h1
-                    class="wide text-[1.625rem] font-bold sm:text-[2rem] lg:text-[2.375rem]"
-                >
-                    Learn more. Serve better.
+                <h1 class="text-balance">
+                    <span
+                        class="mb-3 block text-lg font-medium tracking-wide text-white/85 sm:text-xl"
+                        >Welcome to CSC NCR</span
+                    >
+                    <span
+                        class="block text-[1.5rem] leading-[1.15] font-bold tracking-[0.01em] uppercase sm:text-[2.25rem] lg:text-[2.5rem]"
+                        ><span class="block">Online Training</span>
+                        <span class="block">Registration System</span></span
+                    >
                 </h1>
                 <p class="mt-5 max-w-[46ch] text-base text-white/90">
                     Register for CSC NCR trainings, follow your payment, and
@@ -440,9 +446,9 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                 <p class="mt-4">
                     Through this Online Training Registration System (OTRS)
                     developed by Information Technology Group (ITG) of the Civil
-                    Service Commission National Capital Region (CSC NCR), we aim
-                    to streamline the registration process for our Learning and
-                    Development interventions, ensuring that public servants
+                    Service Commission Regional Office VIII (CSC RO VIII), we
+                    aim to streamline the registration process for our Learning
+                    and Development interventions, ensuring that public servants
                     have easier access to professional growth opportunities.
                 </p>
                 <ul class="mt-5 grid gap-2.5">

@@ -9,6 +9,7 @@ use App\Models\MailedReceipt;
 use App\Models\ParticipantProfile;
 use App\Models\RefundRequest;
 use App\Support\CourierSettings;
+use App\Support\SiteVisits;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -91,6 +92,9 @@ class HandleInertiaRequests extends Middleware
             // Switched off, the link stays only while requests already paid for are unfinished.
             'courierShown' => fn (): bool => (bool) $request->user()?->isHrdAdmin()
                 && (CourierSettings::enabled() || MailedReceipt::query()->whereIn('status', MailedReceiptStatus::open())->exists()),
+
+            // For the public footer. Signed-in staff are not counted.
+            'visits' => fn (): ?array => SiteVisits::record(count: $request->user() === null),
 
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

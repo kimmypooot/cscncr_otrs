@@ -15,6 +15,7 @@ use App\Http\Controllers\HrdCalendarController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SiteMaintenanceController;
 use App\Http\Controllers\SupervisoryController;
+use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'hrd'])->group(function (): void {
@@ -28,6 +29,8 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
     Route::put('supervisory-courses', [SupervisoryController::class, 'update'])->name('supervisory.update');
 
     Route::get('activity-log', ActivityLogController::class)->name('activity-log');
+
+    Route::get('visitors', VisitorController::class)->name('visitors.index');
 
     Route::get('site-maintenance', [SiteMaintenanceController::class, 'edit'])->name('site-maintenance.edit');
     Route::put('site-maintenance', [SiteMaintenanceController::class, 'update'])

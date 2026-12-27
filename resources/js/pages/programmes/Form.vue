@@ -332,7 +332,7 @@ function submit() {
                                 "
                             />
                             <Label for="special_event" class="font-normal">
-                                Mark as a special event on the website
+                                Mark as a Special Event on the website
                             </Label>
                         </div>
                     </CardContent></Card

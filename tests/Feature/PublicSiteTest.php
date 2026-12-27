@@ -6,6 +6,7 @@ use App\Models\Training;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\CreatesStaffUsers;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class PublicSiteTest extends TestCase
 {
+    use CreatesStaffUsers;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -248,5 +250,26 @@ class PublicSiteTest extends TestCase
         $this->get(route('registration.create', $training))->assertInertia(fn ($page) => $page
             ->component('public/RegistrationClosed')
             ->where('reason', 'This training is full. Please choose another schedule.'));
+    }
+
+    public function test_the_home_page_counts_each_browser_once_a_day(): void
+    {
+        $this->travelTo('2026-06-30 09:00:00');
+        $counts = fn (int $today, int $total) => $this->get(route('home'))->assertInertia(
+            fn ($page) => $page->where('visits.today', $today)->where('visits.total', $total)
+        );
+
+        $counts(1, 1);
+        $counts(1, 1);
+        $this->flushSession();
+        $counts(2, 2);
+        $this->travelTo('2026-07-01 09:00:00');
+        $counts(1, 3);
+
+        // Signed-in staff see the figures without adding to them.
+        $this->flushSession();
+        $this->actingAs($this->hrdAdmin())->get(route('visitors.index'))->assertInertia(
+            fn ($page) => $page->component('visitors/Index')->where('visits.total', 3)->where('month', 1)->where('days.0.count', 1)
+        );
     }
 }

@@ -18,7 +18,7 @@ will remain unchanged.
 
 Thank you.
 
-CSC NCR - Information Technology Group
+CSC RO VIII - Information Technology Group
 
 <small>This message may contain confidential information. If it reached you in error,
 please let us know and delete it.</small>

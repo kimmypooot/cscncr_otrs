@@ -177,7 +177,7 @@ const toggle = (value: string) =>
                                 :aria-current="
                                     day.date === today ? 'date' : undefined
                                 "
-                                :aria-label="`${label(day.date, { month: 'long', day: 'numeric', year: 'numeric' })}: ${day.on.map((e) => (e.special_event ? `${e.name} (special event)` : e.name)).join(', ')}`"
+                                :aria-label="`${label(day.date, { month: 'long', day: 'numeric', year: 'numeric' })}: ${day.on.map((e) => (e.special_event ? `${e.name} (Special Event)` : e.name)).join(', ')}`"
                                 @click="toggle(day.date)"
                             >
                                 {{ day.number }}
@@ -235,7 +235,7 @@ const toggle = (value: string) =>
                 <Star
                     class="size-4 fill-sun text-deep"
                     aria-hidden="true"
-                />Special event
+                />Special Event
             </li>
         </ul>
 

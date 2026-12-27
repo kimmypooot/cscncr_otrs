@@ -7,6 +7,7 @@ import { attendance, evaluations, outputs } from '@/routes/choose';
 import { index as collectingOfficers } from '@/routes/collecting-officers';
 import { index as collections } from '@/routes/collections';
 import { index as documents } from '@/routes/documents';
+import { index as visitors } from '@/routes/visitors';
 import { index as emailLog } from '@/routes/email-log';
 import { index as emailTemplates } from '@/routes/email-templates';
 import { index as calendar } from '@/routes/hrd-calendar';
@@ -740,6 +741,25 @@ export const topics: Topic[] = [
             'The participant is emailed at every step, with your remark.',
             'A step cannot be undone, and the amount is fixed after the first one.',
             'Keep the receipt number when you cancel a paid person. Without it they cannot ask for a refund.',
+        ],
+    },
+    {
+        title: 'Visitors',
+        group: 'Records and reports',
+        text: 'How many people visited the public site, by day and by month.',
+        hrdOnly: true,
+        href: visitors().url,
+        guides: [
+            {
+                title: 'See the visitor count',
+                steps: [
+                    'Open Visitors to see today, this month and the total.',
+                    'The table lists the last 30 days.',
+                ],
+            },
+        ],
+        notes: [
+            'Each browser is counted once a day. Signed-in staff are not counted.',
         ],
     },
     {
