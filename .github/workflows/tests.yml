@@ -52,6 +52,9 @@ jobs:
 
       - name: Front-end tests
         if: ${{ !cancelled() }}
+        env:
+          # The Laravel plugin takes the test runner for a dev server and stops it on CI.
+          LARAVEL_BYPASS_ENV_CHECK: 1
         run: npx vp test --run
 
       - name: PHP style
