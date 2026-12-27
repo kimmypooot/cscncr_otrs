@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     Award,
     BadgeCheck,
+    Building2,
     CalendarDays,
     ChartColumn,
     CircleQuestionMark,
@@ -61,6 +62,7 @@ import { edit as signatoryEdit } from '@/routes/certificate-signatory';
 import { index as emailLogIndex } from '@/routes/email-log';
 import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as calendarIndex } from '@/routes/hrd-calendar';
+import { index as agencyRequestsIndex } from '@/routes/agency-requests';
 import { index as mailedReceiptsIndex } from '@/routes/mailed-receipts';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
@@ -153,6 +155,13 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: supervisoryIndex(),
         icon: UserStar,
+    },
+    {
+        title: 'Training requests',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: agencyRequestsIndex(),
+        icon: Building2,
     },
     {
         title: 'Issue certificates',
@@ -286,6 +295,7 @@ const current = computed(() => {
 const waiting = computed<Record<string, number>>(() => ({
     Refunds: page.props.refundsWaiting,
     'Mailed receipts': page.props.mailedReceiptsWaiting,
+    'Training requests': page.props.agencyRequestsWaiting,
 }));
 
 const navGroups = computed(() =>

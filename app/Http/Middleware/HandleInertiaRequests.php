@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\MailedReceiptStatus;
 use App\Enums\RefundStatus;
+use App\Models\AgencyRequest;
 use App\Models\MailedReceipt;
 use App\Models\ParticipantProfile;
 use App\Models\RefundRequest;
@@ -78,6 +79,9 @@ class HandleInertiaRequests extends Middleware
             // How many of each HRD has not looked at, beside the link.
             'refundsWaiting' => fn (): int => $request->user()?->isHrdAdmin()
                 ? RefundRequest::query()->where('status', RefundStatus::Review)->count()
+                : 0,
+            'agencyRequestsWaiting' => fn (): int => $request->user()?->isHrdAdmin()
+                ? AgencyRequest::query()->waitingForHrd()->count()
                 : 0,
             'mailedReceiptsWaiting' => fn (): int => $request->user()?->isHrdAdmin()
                 ? MailedReceipt::query()->where('status', MailedReceiptStatus::Checking)->count()
