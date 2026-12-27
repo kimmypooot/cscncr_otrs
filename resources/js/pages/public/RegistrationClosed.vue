@@ -5,7 +5,11 @@ import { Head, Link } from '@inertiajs/vue3';
 import { index as myTrainings } from '@/routes/my-trainings';
 import { index as trainingsIndex } from '@/routes/trainings';
 
-defineProps<{ reason: string }>();
+defineProps<{
+    reason: string;
+    /** Full, but still open: logging in comes back to the waitlist. */
+    waitlist?: boolean;
+}>();
 </script>
 
 <template>
@@ -19,10 +23,19 @@ defineProps<{ reason: string }>();
                 Already registered? Your slot is not affected. Log in to see it.
             </p>
             <div class="mt-6 flex flex-wrap gap-3">
-                <Button size="lg" as-child>
+                <Button v-if="waitlist" size="lg" as-child>
+                    <Link :href="myTrainings()"
+                        >Log in to join the waitlist</Link
+                    >
+                </Button>
+                <Button
+                    size="lg"
+                    :variant="waitlist ? 'outline' : 'default'"
+                    as-child
+                >
                     <Link :href="trainingsIndex()">See other trainings</Link>
                 </Button>
-                <Button size="lg" variant="outline" as-child>
+                <Button v-if="!waitlist" size="lg" variant="outline" as-child>
                     <Link :href="myTrainings()">{{
                         $page.props.auth.participant ? 'My Trainings' : 'Log in'
                     }}</Link>

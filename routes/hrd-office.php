@@ -17,6 +17,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SiteMaintenanceController;
 use App\Http\Controllers\SupervisoryController;
 use App\Http\Controllers\VisitorController;
+use App\Http\Controllers\WaitlistController;
 use App\Support\LandingContent;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,9 @@ Route::middleware(['auth', 'hrd'])->group(function (): void {
 
     Route::get('supervisory-courses', [SupervisoryController::class, 'index'])->name('supervisory.index');
     Route::put('supervisory-courses', [SupervisoryController::class, 'update'])->name('supervisory.update');
+
+    Route::get('waitlist', [WaitlistController::class, 'index'])->name('waitlist.index');
+    Route::delete('waitlist/{slotRequest}', [WaitlistController::class, 'destroy'])->whereNumber('slotRequest')->name('waitlist.destroy');
 
     Route::get('activity-log', ActivityLogController::class)->name('activity-log');
 

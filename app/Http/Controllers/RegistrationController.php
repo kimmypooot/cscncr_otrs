@@ -6,8 +6,10 @@ use App\Http\Requests\RegisterParticipantRequest;
 use App\Mail\RegistrationReceived;
 use App\Models\EmailLog;
 use App\Models\ParticipantProfile;
+use App\Models\SlotRequest;
 use App\Models\Training;
 use App\Services\RegistrationService;
+use App\Services\SlotService;
 use App\Services\SupervisoryService;
 use App\Support\CalendarEntry;
 use App\Support\SupervisoryRule;
@@ -33,6 +35,7 @@ class RegistrationController extends Controller
     public function __construct(
         private readonly RegistrationService $registrations,
         private readonly SupervisoryService $supervisory,
+        private readonly SlotService $slots,
     ) {}
 
     /** The form, for one published programme. */
@@ -46,20 +49,42 @@ class RegistrationController extends Controller
             ])->toResponse(request())->setStatusCode(404);
         }
 
-        if ($training->registrationClosed()) {
+        $email = session('participant_email');
+        $mine = $email === null ? null : SlotRequest::query()->where('training_id', $training->id)->where('email', $email)->first();
+        // From the email about a held slot, not logged in yet: whose it is shows after that.
+        $held = $mine?->isHeld() || ($email === null && request()->boolean('held'));
+
+        if (! $held && $training->registrationClosed()) {
             return Inertia::render('public/RegistrationClosed', [
                 'reason' => 'Registration has closed. The closing date for this training has passed. The Human Resource Division can tell you when the next run is scheduled.',
             ])->toResponse(request());
         }
 
-        if ($training->slots <= 0) {
-            return Inertia::render('public/RegistrationClosed', [
-                'reason' => 'This training is full. Please choose another schedule.',
+        $values = $email === null ? [] : ParticipantProfile::valuesFor($email);
+
+        if (! $held && ($training->slots <= 0 || SlotRequest::query()->queue($training->id)->exists())) {
+            if ($values === []) {
+                // Logging in comes back here, to join the waitlist.
+                session(['registering_for' => $training->id]);
+
+                return Inertia::render('public/RegistrationClosed', [
+                    'reason'   => 'This training is full. You can join the waitlist, or choose another schedule.',
+                    'waitlist' => true,
+                ])->toResponse(request());
+            }
+
+            return Inertia::render('participant/Waitlist', [
+                'training' => [
+                    'id'    => $training->id,
+                    'name'  => $training->name,
+                    'start' => $training->start_date?->toDateString(),
+                    'end'   => $training->end_date?->toDateString(),
+                    'dates' => RegistrationService::formatTrainingDate($training->start_date?->toDateString(), $training->end_date?->toDateString()),
+                ],
+                'mine'  => $mine?->status === SlotRequest::WAITING ? $mine->id : null,
+                'hours' => SlotService::OFFER_HOURS,
             ])->toResponse(request());
         }
-
-        $email = session('participant_email');
-        $values = $email === null ? [] : ParticipantProfile::valuesFor($email);
 
         // An account is required. Logging in, or creating one, comes back here.
         if ($values === []) {
@@ -86,6 +111,7 @@ class RegistrationController extends Controller
             ],
             'options' => RegisterParticipantRequest::options(),
             'account' => ['email' => $email, 'values' => $values],
+            'heldUntil' => $mine?->isHeld() ? $mine->until() : null,
             'supervisory' => SupervisoryRule::isOn() && $this->supervisory->covers($training)
                 ? ['minimum' => SupervisoryRule::minimum(), 'assumed' => SupervisoryRule::assumed()]
                 : null,
@@ -124,7 +150,12 @@ class RegistrationController extends Controller
         try {
             // Together, so a document that could not be saved leaves no registration without it.
             $result = DB::transaction(function () use ($data, $request): array {
-                $result = $this->registrations->register($data);
+                $slot = $this->slots->claim((int) $data['training_id'], $data['email']);
+                $result = $this->registrations->register($data, bypassCapacity: $slot !== null);
+
+                if ($result['success']) {
+                    $slot?->update(['status' => SlotRequest::REGISTERED]);
+                }
 
                 // Only when it was asked for.
                 if ($result['success'] && $request->hasFile('supervisory_document')

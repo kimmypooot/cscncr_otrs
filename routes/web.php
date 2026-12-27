@@ -24,6 +24,7 @@ use App\Http\Controllers\TrainingPublicationController;
 use App\Http\Controllers\TrainingReminderController;
 use App\Http\Controllers\UndoController;
 use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\WaitlistController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +86,8 @@ Route::middleware('maintenance')->group(function () {
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
         Route::post('notifications/read', [MyTrainingsController::class, 'readNotifications'])->name('notifications.read');
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
+        Route::post('waitlist/{training}', [WaitlistController::class, 'join'])->whereNumber('training')->middleware('throttle:30,5')->name('waitlist.join');
+        Route::delete('waitlist/{slotRequest}', [WaitlistController::class, 'leave'])->whereNumber('slotRequest')->name('waitlist.leave');
         Route::get('profile', [MyTrainingsController::class, 'profile'])->name('profile');
         Route::post('profile', [MyTrainingsController::class, 'updateProfile'])->middleware('throttle:100,5')->name('profile.update');
         // Reached from the code of an online session, below.

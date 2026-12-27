@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\EventPage;
 use App\Models\Participant;
 use App\Models\ParticipantNotification;
+use App\Models\SlotRequest;
 use App\Models\StaffUser;
 use App\Models\Training;
 use App\Support\LandingContent;
@@ -338,6 +339,7 @@ class TrainingService
             $this->cancelPendingExclusiveInvitations($id);
 
             $page?->delete();
+            SlotRequest::query()->where('training_id', $id)->delete();
             $training->delete();
         });
 

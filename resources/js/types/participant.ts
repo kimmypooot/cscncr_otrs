@@ -86,3 +86,14 @@ export interface CourierSettings {
 export const needsProof = (r: Registration) => r.canUpload && !r.hasProof;
 
 export const hasQr = (r: Registration) => r.attendance !== null && r.upcoming;
+
+/** A slot held for this account, or its place on a waitlist. */
+export interface SlotRequest {
+    id: number;
+    /** The training's id. */
+    training: number;
+    name: string;
+    dates: string;
+    /** Until when the slot is held; null while waiting. */
+    until: string | null;
+}

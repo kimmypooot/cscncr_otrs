@@ -11,6 +11,7 @@ use App\Models\IssuedCertificate;
 use App\Models\Participant;
 use App\Models\ParticipantNotification;
 use App\Models\ParticipantProfile;
+use App\Models\SlotRequest;
 use App\Models\Training;
 use App\Rules\OutputFile;
 use App\Rules\ParticipantPasswordPolicy;
@@ -103,6 +104,15 @@ class MyTrainingsController extends Controller
             'upload'        => $request->integer('upload') ?: null,
             // Null hides asking for a mailed receipt.
             'courier'       => CourierSettings::open(),
+            'slots'         => SlotRequest::query()->open()->where('email', $email)->with('training')->orderBy('queued_at')->get()
+                ->filter(fn (SlotRequest $r): bool => $r->training !== null && ($r->status === SlotRequest::WAITING || $r->isHeld()))
+                ->map(fn (SlotRequest $r): array => [
+                    'id'       => $r->id,
+                    'training' => $r->training_id,
+                    'name'     => $r->training->name,
+                    'dates'    => $r->training->dateRange(),
+                    'until'    => $r->isHeld() ? $r->until() : null,
+                ])->values(),
         ]);
     }
 

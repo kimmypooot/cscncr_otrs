@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\EventPage;
 use App\Models\Participant;
+use App\Models\SlotRequest;
 use App\Models\Training;
 use App\Models\TrainingSpeaker;
 use App\Services\ParticipantService;
 use App\Services\RegistrationService;
 use App\Support\LandingContent;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,6 +26,9 @@ use Inertia\Response;
  */
 class PublicSiteController extends Controller
 {
+    /** @var Collection<int, int>|null */
+    private ?Collection $queued = null;
+
     public function landing(): Response
     {
         $open = Training::query()
@@ -129,6 +134,12 @@ class PublicSiteController extends Controller
         ]);
     }
 
+    /** @return Collection<int, int> Trainings with people waiting. */
+    private function queued(): Collection
+    {
+        return $this->queued ??= SlotRequest::query()->where('status', SlotRequest::WAITING)->distinct()->pluck('training_id');
+    }
+
     /**
      * The public projection.
      *
@@ -158,7 +169,8 @@ class PublicSiteController extends Controller
             'registration_closed' => $training->registrationClosed(),
             'late_registration'   => $training->acceptsLateRegistration(),
             'fee_label'           => $training->feeLabel(),
-            'slots'               => $training->slots,
+            // None for a visitor while others wait their turn.
+            'slots'               => $this->queued()->contains($training->id) ? 0 : $training->slots,
             'cycle'               => $training->status_trng,
             'special_event'       => trim((string) $training->special_event) !== ''
                 ? $training->special_event

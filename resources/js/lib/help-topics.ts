@@ -21,6 +21,7 @@ import { edit as maintenance } from '@/routes/site-maintenance';
 import { index as speakers } from '@/routes/speakers';
 import { index as staffPasswords } from '@/routes/staff-passwords';
 import { index as supervisory } from '@/routes/supervisory';
+import { index as waitlist } from '@/routes/waitlist';
 
 /** The written guides on the Help page. When a screen changes its wording, change it here too. */
 
@@ -121,6 +122,14 @@ export const topics: Topic[] = [
                     'Type the 6-digit code sent to that email. It works for 10 minutes.',
                     'Fill in the form and submit it. The training then appears in My Trainings.',
                     'Select Add to calendar to save the dates in Google, Outlook or a phone calendar. The entry does not change if the training is moved.',
+                ],
+            },
+            {
+                title: 'Join the waitlist of a full training',
+                steps: [
+                    'Open the full training, select Join waitlist and log in.',
+                    'When a slot opens, it is held for the first person on the list for 24 hours. They are emailed, and My Trainings shows it too.',
+                    'Register before the time is up, or give up the slot so the next person gets it.',
                 ],
             },
             {
@@ -682,6 +691,34 @@ export const topics: Topic[] = [
             'Replacing a QR code stops every printed copy of the old one from working.',
             'Divisions submit through the public document submission page, using the access code from HRD.',
             'The type and date cannot be changed after saving.',
+        ],
+    },
+    {
+        title: 'Waitlist',
+        group: 'Trainings',
+        text: 'People waiting for a slot in a full training.',
+        hrdOnly: true,
+        href: waitlist().url,
+        guides: [
+            {
+                title: 'Give waiting people a slot',
+                steps: [
+                    'Open the training in Manage Trainings and raise its slots, or wait for somebody to withdraw.',
+                    'Free slots are offered in the order people joined. Each is held for 24 hours and the person is emailed.',
+                    'If they do not register in time, the slot goes to the next person.',
+                ],
+            },
+            {
+                title: 'Remove somebody',
+                steps: [
+                    'Select Remove beside the name and confirm. A slot held for them goes to the next person.',
+                ],
+            },
+        ],
+        notes: [
+            'While people are waiting, visitors see the training as full, even when a slot is free.',
+            'No slot is offered after registration closes.',
+            'There is no timer on the server. The list moves when somebody opens the site, at most once a minute.',
         ],
     },
     {

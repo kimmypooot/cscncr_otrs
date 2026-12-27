@@ -16,6 +16,7 @@ import {
     History,
     Images,
     KeyRound,
+    ListOrdered,
     House,
     Mail,
     MailCheck,
@@ -72,6 +73,7 @@ import { index as mailedReceiptsIndex } from '@/routes/mailed-receipts';
 import { edit as maintenanceEdit } from '@/routes/site-maintenance';
 import { index as staffPasswordsIndex } from '@/routes/staff-passwords';
 import { index as visitorsIndex } from '@/routes/visitors';
+import { index as waitlistIndex } from '@/routes/waitlist';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as refundsIndex } from '@/routes/refunds';
 import { index as speakersIndex } from '@/routes/speakers';
@@ -128,6 +130,13 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: manageParticipants(),
         icon: Users,
+    },
+    {
+        title: 'Waitlist',
+        group: 'Trainings',
+        hrdOnly: true,
+        href: waitlistIndex(),
+        icon: ListOrdered,
     },
     {
         title: 'Attendance Scanner',

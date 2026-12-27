@@ -182,11 +182,25 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         Trainings
                     </p>
                     <p
-                        v-else-if="isFull(entry) || entry.registration_closed"
+                        v-else-if="entry.registration_closed"
                         class="font-semibold text-muted-foreground"
                     >
-                        {{ isFull(entry) ? 'Full' : 'Closed' }}
+                        Closed
                     </p>
+                    <template v-else-if="isFull(entry)">
+                        <p class="mb-2 font-semibold text-muted-foreground">
+                            Full
+                        </p>
+                        <Button
+                            size="lg"
+                            variant="outline"
+                            class="w-full sm:max-w-44"
+                            @click="chosen = entry"
+                            >Join waitlist<span class="sr-only">
+                                for {{ entry.name }}</span
+                            ></Button
+                        >
+                    </template>
                     <Button
                         v-else
                         size="lg"
@@ -253,15 +267,16 @@ const details = (entry: RegisterEntry): [string, string | number | null][] => [
                         <Button
                             v-if="
                                 !isRegistered(chosen) &&
-                                !isFull(chosen) &&
                                 !chosen.registration_closed
                             "
                             size="lg"
                             as-child
                         >
-                            <Link :href="registrationCreate(chosen.id)"
-                                >Register for this training</Link
-                            >
+                            <Link :href="registrationCreate(chosen.id)">{{
+                                isFull(chosen)
+                                    ? 'Join the waitlist'
+                                    : 'Register for this training'
+                            }}</Link>
                         </Button>
                         <Button
                             v-if="chosen.special_event"

@@ -249,7 +249,7 @@ class PublicSiteTest extends TestCase
         $this->get(route('trainings.index'))->assertInertia(fn ($page) => $page->where('register.0.slots', 0));
         $this->get(route('registration.create', $training))->assertInertia(fn ($page) => $page
             ->component('public/RegistrationClosed')
-            ->where('reason', 'This training is full. Please choose another schedule.'));
+            ->where('reason', 'This training is full. You can join the waitlist, or choose another schedule.'));
     }
 
     public function test_the_home_page_counts_each_browser_once_a_day(): void

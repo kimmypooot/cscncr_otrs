@@ -9,6 +9,7 @@ use App\Models\MailedReceipt;
 use App\Models\ParticipantNotification;
 use App\Models\ParticipantProfile;
 use App\Models\RefundRequest;
+use App\Services\SlotService;
 use App\Support\CourierSettings;
 use App\Support\SiteVisits;
 use Illuminate\Http\Request;
@@ -58,6 +59,11 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        // Not staff: Sent Emails would name whoever happened to open a page.
+        if ($request->user() === null) {
+            SlotService::moveLater();
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),

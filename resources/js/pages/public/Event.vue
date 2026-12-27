@@ -84,13 +84,16 @@ const h2 = 'wide text-xl font-semibold sm:text-2xl';
                             : 'This event is full'
                     }}
                 </p>
-                <Button v-if="open" size="lg" as-child>
-                    <Link :href="registrationCreate(event.id)"
-                        >Register for this event</Link
-                    >
+                <Button v-if="!event.registration_closed" size="lg" as-child>
+                    <Link :href="registrationCreate(event.id)">{{
+                        open ? 'Register for this event' : 'Join the waitlist'
+                    }}</Link>
                 </Button>
                 <p
-                    v-if="open && !$page.props.auth.participant"
+                    v-if="
+                        !event.registration_closed &&
+                        !$page.props.auth.participant
+                    "
                     class="text-center text-sm text-muted-foreground"
                 >
                     You will log in or create an account first.

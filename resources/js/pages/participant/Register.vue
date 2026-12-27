@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import DateTile from '@/components/DateTile.vue';
+import Notice from '@/components/Notice.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import RegistrationForm from '@/components/RegistrationForm.vue';
 import { offered } from '@/routes/my-trainings';
@@ -34,6 +35,8 @@ const props = defineProps<{
     account: { email: string; values: Record<string, string | number | null> };
     /** The salary grade rule, for a supervisory course only. */
     supervisory: { minimum: number; assumed: number } | null;
+    /** Set when a slot is held for this person. */
+    heldUntil: string | null;
 }>();
 
 const facts = computed(() =>
@@ -57,6 +60,9 @@ const facts = computed(() =>
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div class="min-w-0">
+            <Notice v-if="heldUntil" class="mb-6"
+                >This slot is held for you until {{ heldUntil }}.</Notice
+            >
             <RegistrationForm
                 :action="registrationStore(training.id).url"
                 :options="options"

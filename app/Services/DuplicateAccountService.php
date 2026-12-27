@@ -6,6 +6,7 @@ use App\Models\AccountMerge;
 use App\Models\AgencyRequest;
 use App\Models\Participant;
 use App\Models\ParticipantProfile;
+use App\Models\SlotRequest;
 use App\Models\StaffUser;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -117,7 +118,7 @@ class DuplicateAccountService
                 $this->changed();
             }
 
-            $undo = ['emails' => $rows->mapWithKeys(fn (Participant $p): array => [$p->id => $p->email])->all(), 'requests' => [], 'profiles' => []];
+            $undo = ['emails' => $rows->mapWithKeys(fn (Participant $p): array => [$p->id => $p->email])->all(), 'requests' => [], 'slots' => [], 'profiles' => []];
             Participant::query()->whereKey($ids)->update(['email' => $keep]);
 
             foreach ($from as $email) {
@@ -129,6 +130,13 @@ class DuplicateAccountService
                 foreach (AgencyRequest::query()->where('email', $email)->lockForUpdate()->get() as $request) {
                     $undo['requests'][$request->id] = $email;
                     $request->forceFill(['email' => $keep])->save();
+                }
+
+                // One for each training: where both addresses have one, each stays.
+                foreach (SlotRequest::query()->where('email', $email)
+                    ->whereNotIn('training_id', SlotRequest::query()->where('email', $keep)->pluck('training_id'))->lockForUpdate()->get() as $slot) {
+                    $undo['slots'][$slot->id] = $email;
+                    $slot->update(['email' => $keep]);
                 }
 
                 if (($moved = $this->moveProfile($email, $keep, $group['keys'], $accounts[$keep]['sharedWith'] > 0)) !== null) {
@@ -218,6 +226,10 @@ class DuplicateAccountService
 
         foreach ($undo['requests'] as $id => $email) {
             AgencyRequest::query()->whereKey($id)->where('email', $kept)->update(['email' => $email]);
+        }
+
+        foreach ($undo['slots'] ?? [] as $id => $email) {
+            SlotRequest::query()->whereKey($id)->where('email', $kept)->update(['email' => $email]);
         }
 
         foreach (array_reverse($undo['profiles']) as $moved) {

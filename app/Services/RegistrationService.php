@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Participant;
+use App\Models\SlotRequest;
 use App\Models\StaffUser;
 use App\Models\Training;
 use Illuminate\Support\Facades\DB;
@@ -49,9 +50,9 @@ class RegistrationService
      *
      * @param  array<string,mixed>  $data  Validated and formatted input.
      * @param  bool  $bypassCapacity  MUST NEVER be derived from client input.
-     *                                Reserved for an authorised invitation flow that has independently
-     *                                validated a secure token. Ordinary registration always passes
-     *                                false.
+     *                                True only for a slot already held for this person, as
+     *                                SlotService::claim() says. Ordinary registration always
+     *                                passes false.
      * @param  StaffUser|null  $staff  Set when staff add someone by hand. The
      *                                 training need not be published or before its deadline, as in the
      *                                 legacy app, but slots still count.
@@ -102,7 +103,8 @@ class RegistrationService
                     ];
                 }
 
-                if ((int) $training->slots <= 0) {
+                // While others wait for a slot, one that comes free is theirs first.
+                if ((int) $training->slots <= 0 || ($staff === null && SlotRequest::query()->queue($training->id)->exists())) {
                     return [
                         'success' => false,
                         'message' => 'This training has no remaining slots.',
@@ -135,6 +137,17 @@ class RegistrationService
                 'participant' => $participant,
             ];
         });
+    }
+
+    /**
+     * Whether somebody of this name is on this run already, whatever became of it.
+     *
+     * @param  array<string, mixed>  $person
+     */
+    public function has(Training $training, array $person): bool
+    {
+        return isset($person['fname'], $person['lname'])
+            && $this->alreadyRegistered($person, $training->name, $training->start_date?->toDateString(), $training->end_date?->toDateString());
     }
 
     /**

@@ -34,7 +34,7 @@ const TABS = [
         title: 'Find a Training',
         href: offered(),
         icon: Search,
-        pages: ['Offered', 'Register', 'AgencyRequests'],
+        pages: ['Offered', 'Register', 'Waitlist', 'AgencyRequests'],
     },
     {
         title: 'Certificates',

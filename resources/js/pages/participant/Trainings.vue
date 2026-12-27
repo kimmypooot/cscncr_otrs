@@ -24,6 +24,7 @@ import MyMailedReceipt from '@/components/MyMailedReceipt.vue';
 import MyOutputs from '@/components/MyOutputs.vue';
 import MyQrCode from '@/components/MyQrCode.vue';
 import MyRefund from '@/components/MyRefund.vue';
+import MySlots from '@/components/MySlots.vue';
 import SunRays from '@/components/SunRays.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ import {
     type CourierSettings,
     hasQr,
     type Registration,
+    type SlotRequest,
 } from '@/types/participant';
 
 const props = defineProps<{
@@ -61,6 +63,7 @@ const props = defineProps<{
     upload: number | null;
     /** Null while HRD has not said where to pay the courier fee. */
     courier: CourierSettings | null;
+    slots: SlotRequest[];
 }>();
 
 const firstName = computed(
@@ -278,6 +281,8 @@ const badge =
             Submitted successfully! We received your proof of payment for
             {{ receivedRow.training }}. Our team will process it shortly.
         </p>
+
+        <MySlots v-if="slots.length" :slots="slots" />
 
         <section
             class="relative isolate overflow-hidden rounded-2xl bg-seal text-white"
