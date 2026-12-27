@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Tells a participant what the office did: added them, or decided about their payment, withdrawal or refund. */
+/** Tells a participant what the office did: added them, or decided about their payment, withdrawal, refund or mailed receipt. */
 class ParticipantUpdate extends Mailable
 {
     public const ADDED = 'You are registered';
@@ -25,6 +25,8 @@ class ParticipantUpdate extends Mailable
     public const NOT_WITHDRAWN = 'Withdrawal not approved';
 
     public const REFUND = 'Refund update';
+
+    public const MAILED_RECEIPT = 'Mailed receipt update';
 
     public function __construct(
         public Participant $participant,

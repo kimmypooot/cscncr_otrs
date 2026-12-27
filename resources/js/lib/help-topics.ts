@@ -2,6 +2,7 @@ import { activityLog, dashboard } from '@/routes';
 import { index as backups } from '@/routes/backups';
 import { index as certificateLists } from '@/routes/certificate-lists';
 import { edit as signatory } from '@/routes/certificate-signatory';
+import { index as agencyRequests } from '@/routes/agency-requests';
 import { attendance, evaluations, outputs } from '@/routes/choose';
 import { index as collectingOfficers } from '@/routes/collecting-officers';
 import { index as collections } from '@/routes/collections';
@@ -10,8 +11,10 @@ import { index as emailLog } from '@/routes/email-log';
 import { index as emailTemplates } from '@/routes/email-templates';
 import { index as calendar } from '@/routes/hrd-calendar';
 import { manage as allParticipants } from '@/routes/participants';
+import { index as mailedReceipts } from '@/routes/mailed-receipts';
 import { edit as password } from '@/routes/password';
 import { index as programmes } from '@/routes/programmes';
+import { index as refunds } from '@/routes/refunds';
 import { index as reports } from '@/routes/reports';
 import { edit as maintenance } from '@/routes/site-maintenance';
 import { index as speakers } from '@/routes/speakers';
@@ -126,6 +129,24 @@ export const topics: Topic[] = [
                     'Show the QR code from the account at a face to face training. At an online one, scan the code the host shows, log in and select Check in.',
                     'Upload outputs and evaluate the speakers, if the training asks for them.',
                     'Download the certificate from the account.',
+                ],
+            },
+            {
+                title: 'Request a training for an agency',
+                steps: [
+                    'Log in, open Find a Training and select Request a training.',
+                    'Enter the training, dates and venue, and attach the letter of request.',
+                    'When HRD sends the requirements, return the signed form with the agreed dates.',
+                    'After the training, send the certificate of actual duties rendered, the signed attendance sheet and the proof of payment.',
+                ],
+            },
+            {
+                title: 'Ask for a refund or a mailed receipt',
+                steps: [
+                    'In My Trainings, find the training. Both need an official receipt number on record.',
+                    'For a cancelled registration, select Ask for a refund and enter the amount, the reason and the bank account.',
+                    'For a paid registration, select Have your official receipt mailed. Pay the courier fee by GCash, then enter the delivery address and mobile number and attach the proof.',
+                    'Follow each step there. An email also arrives each time it moves.',
                 ],
             },
         ],
@@ -443,6 +464,38 @@ export const topics: Topic[] = [
         ],
     },
     {
+        title: 'Training requests',
+        group: 'Trainings',
+        text: 'Agencies asking CSC NCR to hold a training for their own people. The number beside the link is how many wait for you.',
+        hrdOnly: true,
+        href: agencyRequests().url,
+        guides: [
+            {
+                title: 'Answer a request',
+                steps: [
+                    'Open the letter of request, then select Take this request and enter who will handle it.',
+                    "When you tell the Regional Director's office, select Regional Director's office told. OTRS does not email them.",
+                    'Select Send the requirements. Attach the response letter and, if needed, the form to sign.',
+                    'The request moves to Waiting for the agency until they return the signed form.',
+                ],
+            },
+            {
+                title: 'After the agency confirms',
+                steps: [
+                    'Add the training in Manage Trainings with the agreed dates and venue.',
+                    'Come back and select Mark training as added.',
+                    'After the training, the agency sends the documents. The request returns to Waiting for HRD when all are in.',
+                    'Check the payment and documents, then select Check and complete.',
+                ],
+            },
+        ],
+        notes: [
+            'You can decline at any step before Completed. The agency is emailed the reason.',
+            'The agency can cancel until it returns the signed form.',
+            'If a document is wrong, contact the agency. They can send it again until you complete the request.',
+        ],
+    },
+    {
         title: 'Calendar',
         group: 'Trainings',
         text: 'Trainings and HRD activities by month. Only HRD sees it.',
@@ -662,6 +715,60 @@ export const topics: Topic[] = [
         notes: [
             'Amounts are the fee times the number of people, not the amounts written on receipts.',
             'The PRIME-HRM discount counts as 80% of the fee. Promissory notes are in neither total.',
+        ],
+    },
+    {
+        title: 'Refunds',
+        group: 'Records and reports',
+        text: 'Fees to return to people whose paid registration was cancelled. The number beside the link is how many you have not reviewed.',
+        hrdOnly: true,
+        href: refunds().url,
+        guides: [
+            {
+                title: 'Process a refund',
+                steps: [
+                    'Check the amount against the official receipt, then select Move to Processing and correct the amount if needed.',
+                    'Move it to Forwarded to MSD, For Release and Refunded as each is done.',
+                    'If it cannot be refunded, select Decline and give the reason.',
+                ],
+            },
+        ],
+        notes: [
+            'The participant is emailed at every step, with your remark.',
+            'A step cannot be undone, and the amount is fixed after the first one.',
+            'Keep the receipt number when you cancel a paid person. Without it they cannot ask for a refund.',
+        ],
+    },
+    {
+        title: 'Mailed receipts',
+        group: 'Records and reports',
+        text: 'Official receipts to send by courier. The number beside the link is how many payments you have not checked.',
+        hrdOnly: true,
+        href: mailedReceipts().url,
+        guides: [
+            {
+                title: 'Start taking requests',
+                steps: [
+                    'Select Courier fee settings.',
+                    'Enter the GCash number, account name and courier fee, then save. Participants can ask from then on.',
+                    'To stop taking new requests, empty the three boxes and save.',
+                ],
+            },
+            {
+                title: 'Send a receipt',
+                steps: [
+                    'Select View proof and check that the courier fee arrived in the GCash account, then select Move to Payment Verified.',
+                    'Move it to Preparing and Ready for Shipment as each is done.',
+                    'When you hand it to the courier, select Move to Shipped and enter the courier and tracking number.',
+                    'Move it to Delivered once it arrives.',
+                    'If it cannot be mailed, select Decline and give the reason.',
+                ],
+            },
+        ],
+        notes: [
+            'The participant is emailed at every step and sees the tracking number in My Trainings.',
+            'Participants can cancel only until you confirm the courier fee.',
+            'A step cannot be undone, and the tracking number cannot be changed later.',
         ],
     },
     {

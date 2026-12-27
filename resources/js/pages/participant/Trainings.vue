@@ -18,6 +18,7 @@ import BankDetails from '@/components/BankDetails.vue';
 import DateMark from '@/components/DateMark.vue';
 import FileDrop from '@/components/FileDrop.vue';
 import MyEvaluations from '@/components/MyEvaluations.vue';
+import MyMailedReceipt from '@/components/MyMailedReceipt.vue';
 import MyOutputs from '@/components/MyOutputs.vue';
 import MyQrCode from '@/components/MyQrCode.vue';
 import MyRefund from '@/components/MyRefund.vue';
@@ -44,7 +45,11 @@ import {
     qr as qrImage,
     withdraw,
 } from '@/routes/my-trainings';
-import { hasQr, type Registration } from '@/types/participant';
+import {
+    type CourierSettings,
+    hasQr,
+    type Registration,
+} from '@/types/participant';
 
 const props = defineProps<{
     registrations: Registration[];
@@ -52,6 +57,8 @@ const props = defineProps<{
     next: number | null;
     received: number | null;
     upload: number | null;
+    /** Null while HRD has not said where to pay the courier fee. */
+    courier: CourierSettings | null;
 }>();
 
 const firstName = computed(
@@ -635,6 +642,12 @@ const badge =
                         class="basis-full"
                         :registration="r"
                     />
+                    <MyMailedReceipt
+                        v-if="r.mailedReceipt || (courier && r.canMailReceipt)"
+                        class="basis-full"
+                        :registration="r"
+                        :courier="courier"
+                    />
 
                     <details class="mt-4 border-t pt-3">
                         <summary
@@ -752,6 +765,12 @@ const badge =
                         v-if="r.refund || r.canRefund"
                         class="basis-full"
                         :registration="r"
+                    />
+                    <MyMailedReceipt
+                        v-if="r.mailedReceipt || (courier && r.canMailReceipt)"
+                        class="basis-full"
+                        :registration="r"
+                        :courier="courier"
                     />
                 </li>
             </ul>

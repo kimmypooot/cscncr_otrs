@@ -51,6 +51,7 @@ class ParticipantManagementTest extends TestCase
         $this->createParticipantsTable();
         $this->createExclusiveRegistrationsTable();
         $this->createCollectingOfficerTable();
+        $this->createSystemSettingsTable();
 
         Schema::create('audit_log', function (Blueprint $table) {
             $table->bigIncrements('id');
