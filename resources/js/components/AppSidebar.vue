@@ -27,6 +27,7 @@ import {
     PhilippinePeso,
     ScanLine,
     Star,
+    Trash2,
     TrendingUp,
     Undo2,
     Users,
@@ -65,6 +66,7 @@ import { index as collectionsIndex } from '@/routes/collections';
 import { index as certificateListsIndex } from '@/routes/certificate-lists';
 import { edit as signatoryEdit } from '@/routes/certificate-signatory';
 import { index as duplicateAccountsIndex } from '@/routes/duplicate-accounts';
+import { index as testRecordsIndex } from '@/routes/test-records';
 import { index as emailLogIndex } from '@/routes/email-log';
 import { index as emailTemplatesIndex } from '@/routes/email-templates';
 import { index as demandIndex } from '@/routes/demand';
@@ -286,6 +288,14 @@ const allNavItems: GatedNavItem[] = [
         hrdOnly: true,
         href: duplicateAccountsIndex(),
         icon: Merge,
+    },
+    {
+        // Temporary: see TestRecordService.
+        title: 'Test Records',
+        group: 'System',
+        hrdOnly: true,
+        href: testRecordsIndex(),
+        icon: Trash2,
     },
     {
         title: 'Activity Log',

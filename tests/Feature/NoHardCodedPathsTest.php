@@ -52,6 +52,7 @@ class NoHardCodedPathsTest extends TestCase
         'landing-page',
         'staff-passwords',
         'duplicate-accounts',
+        'test-records',
     ];
 
     public function test_no_vue_file_hard_codes_an_internal_path(): void
