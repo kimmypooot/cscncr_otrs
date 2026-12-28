@@ -36,11 +36,13 @@ class EnforceMaintenanceMode
             return $next($request);
         }
 
-        if (! MaintenanceMode::isEnabled()) {
+        $status = $request->routeIs('home', 'trainings.index', 'public.help')
+            ? MaintenanceMode::recent()
+            : MaintenanceMode::settings();
+
+        if (! $status['enabled']) {
             return $next($request);
         }
-
-        $status = MaintenanceMode::settings();
 
         // 503 with Retry-After, so crawlers treat this as a temporary outage
         // and do not drop the pages from their index.

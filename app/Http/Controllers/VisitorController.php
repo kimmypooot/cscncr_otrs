@@ -14,6 +14,8 @@ class VisitorController extends Controller
 {
     public function __invoke(): Response
     {
+        SiteVisits::save();
+
         $today = CarbonImmutable::now('Asia/Manila')->startOfDay();
         $first = $today->startOfMonth()->subMonths(11);
         $counts = Schema::hasTable('site_visits')

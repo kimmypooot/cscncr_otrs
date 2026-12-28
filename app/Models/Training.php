@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PublicCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -151,6 +152,16 @@ class Training extends Model
      * first Hybrid programme is published.
      */
     public const ENTRY_MODES = ['Online', 'Face to Face', 'Hybrid'];
+
+    /** What the public pages keep in PublicCache. */
+    public const CACHED = 'trainings';
+
+    /** So what HRD changes here shows at once. Slots taken in bulk show within about a minute. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => PublicCache::forget(self::CACHED));
+        static::deleted(fn () => PublicCache::forget(self::CACHED));
+    }
 
     protected function casts(): array
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\PublicCache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -122,6 +123,16 @@ final class MaintenanceMode
         ];
     }
 
+    /**
+     * The same, up to about a minute old: for pages that need the database for nothing else.
+     *
+     * @return array{enabled: bool, title: string, message: string, eta: string, updated_by: ?string, updated_at: ?string}
+     */
+    public static function recent(): array
+    {
+        return PublicCache::remember('maintenance', self::settings(...));
+    }
+
     public static function isEnabled(): bool
     {
         return self::settings()['enabled'];
@@ -158,9 +169,10 @@ final class MaintenanceMode
         self::flush();
     }
 
-    /** Clears the per-request cache. Used by tests, and after any write. */
+    /** Clears both copies. Used by tests, and after any write. */
     public static function flush(): void
     {
         self::$cache = null;
+        PublicCache::forget('maintenance');
     }
 }

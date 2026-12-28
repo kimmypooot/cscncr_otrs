@@ -10,6 +10,7 @@ use App\Models\TrainingSpeaker;
 use App\Services\ParticipantService;
 use App\Services\RegistrationService;
 use App\Support\LandingContent;
+use App\Support\PublicCache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -31,15 +32,9 @@ class PublicSiteController extends Controller
 
     public function landing(): Response
     {
-        $open = Training::query()
-            ->published()
-            ->soonestFirst()
-            ->get()
-            ->map(fn (Training $t) => $this->presentTraining($t));
-
         return Inertia::render('public/Landing', [
-            'register' => $open,
-            'content'  => LandingContent::current(),
+            'register' => $this->register(),
+            'content'  => PublicCache::remember(LandingContent::CACHED, LandingContent::current(...)),
         ]);
     }
 
@@ -52,14 +47,8 @@ class PublicSiteController extends Controller
      */
     public function trainings(?int $opened = null): Response
     {
-        $trainings = Training::query()
-            ->published()
-            ->soonestFirst()
-            ->get()
-            ->map(fn (Training $t) => $this->presentTraining($t));
-
         return Inertia::render('public/Trainings', [
-            'register' => $trainings,
+            'register' => $this->register(),
             'opened'   => $opened,
             'filters'  => [
                 'levels' => Training::LEVELS,
@@ -132,6 +121,17 @@ class PublicSiteController extends Controller
                 ->get()
                 ->map(fn (Training $t) => $this->presentTraining($t)),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> The published trainings, as every visitor sees them. */
+    private function register(): array
+    {
+        return PublicCache::remember(Training::CACHED, fn (): array => array_values(Training::query()
+            ->published()
+            ->soonestFirst()
+            ->get()
+            ->map(fn (Training $t) => $this->presentTraining($t))
+            ->all()));
     }
 
     /** @return Collection<int, int> Trainings with people waiting. */

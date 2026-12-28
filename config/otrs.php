@@ -90,6 +90,9 @@ return [
     // Photos HRD uploads for the landing page. Public, so served as plain files.
     'landing_photos' => public_path('site-photos'),
 
+    // Visits not yet added to the table. See SiteVisits.
+    'visits_dir' => storage_path('app/private/visits'),
+
     'qr' => [
         // Output directory, and the path prefix stored in hrd_documents.qr_path.
         'output_dir'  => dirname(base_path()) . '/document_qr',

@@ -4,10 +4,29 @@ namespace Tests;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\File;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Not the live site's count, and not shared with tests running beside this one.
+        config(['otrs.visits_dir' => storage_path('framework/testing/visits-' . getmypid())]);
+        File::deleteDirectory(config('otrs.visits_dir'));
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->app !== null) {
+            File::deleteDirectory(config('otrs.visits_dir'));
+        }
+
+        parent::tearDown();
+    }
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

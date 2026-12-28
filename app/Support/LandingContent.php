@@ -25,6 +25,9 @@ class LandingContent
 
     public const ICONS = ['receipt', 'calendar', 'file', 'form'];
 
+    /** What the public page keeps in PublicCache. */
+    public const CACHED = 'landing';
+
     private const PREFIX = 'landing_';
 
     /** @return array<string, array<string, mixed>> */
@@ -112,6 +115,7 @@ class LandingContent
      */
     private static function changedFrom(array $before, string $section, string $action): void
     {
+        PublicCache::forget(self::CACHED);
         $after = self::current();
         $shown = array_merge(...array_map(self::photosOf(...), array_values($after)));
 
