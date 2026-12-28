@@ -1,9 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { ArrowRightLeft, CalendarClock, CircleCheck } from '@lucide/vue';
+import {
+    ArrowRightLeft,
+    CalendarClock,
+    Check,
+    ChevronsUpDown,
+    CircleCheck,
+} from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from '@/components/ui/command';
 import {
     Dialog,
     DialogContent,
@@ -15,6 +29,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { reschedule, trainingStatus, transfer } from '@/routes/participants';
 import { formatCount } from '@/lib/utils';
 
@@ -40,6 +59,7 @@ const TITLES: Record<Action, string> = {
 
 const action = ref<Action>('status');
 const open = ref(false);
+const pickerOpen = ref(false);
 const scope = ref<'selected' | 'all'>('selected');
 const form = useForm({
     status_training: '',
@@ -50,6 +70,22 @@ const form = useForm({
 
 const count = computed(() =>
     scope.value === 'all' ? props.total : props.selectedIds.length,
+);
+const targetOptions = computed(() =>
+    props.targets.map((t) => ({
+        id: String(t.id),
+        full: t.slots !== null && t.slots <= 0,
+        text: `${t.label} (${
+            t.slots === null
+                ? 'no limit'
+                : t.slots > 0
+                  ? formatCount(t.slots) + ' slots'
+                  : 'Full'
+        })`,
+    })),
+);
+const chosenTarget = computed(() =>
+    targetOptions.value.find((t) => t.id === form.training_id),
 );
 const error = (key: string) => (form.errors as Record<string, string>)[key];
 
@@ -150,7 +186,7 @@ function submit() {
                 </DialogDescription>
             </DialogHeader>
 
-            <form class="flex flex-col gap-4" @submit.prevent="submit">
+            <form class="flex min-w-0 flex-col gap-4" @submit.prevent="submit">
                 <div v-if="action !== 'transfer'" class="grid gap-2">
                     <Label for="scope">Apply to</Label>
                     <NativeSelect id="scope" v-model="scope">
@@ -195,28 +231,51 @@ function submit() {
                     <Label for="training_id"
                         >Select New Training to Transfer</Label
                     >
-                    <NativeSelect
-                        id="training_id"
-                        v-model="form.training_id"
-                        class="max-w-full"
-                        required
-                    >
-                        <option value="" disabled>Select training...</option>
-                        <option
-                            v-for="t in targets"
-                            :key="t.id"
-                            :value="String(t.id)"
-                            :disabled="t.slots !== null && t.slots <= 0"
+                    <Popover v-model:open="pickerOpen" modal>
+                        <PopoverTrigger as-child>
+                            <Button
+                                id="training_id"
+                                type="button"
+                                variant="outline"
+                                role="combobox"
+                                :aria-expanded="pickerOpen"
+                                class="h-auto min-h-9 w-full min-w-0 justify-between bg-card px-3 text-left font-normal whitespace-normal"
+                                :class="{
+                                    'text-muted-foreground': !chosenTarget,
+                                }"
+                            >
+                                {{ chosenTarget?.text ?? 'Select training...' }}
+                                <ChevronsUpDown class="size-4 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                            class="w-(--reka-popover-trigger-width) p-0"
                         >
-                            {{ t.label }} ({{
-                                t.slots === null
-                                    ? 'no limit'
-                                    : t.slots > 0
-                                      ? formatCount(t.slots) + ' slots'
-                                      : 'Full'
-                            }})
-                        </option>
-                    </NativeSelect>
+                            <Command v-model="form.training_id">
+                                <CommandInput
+                                    placeholder="Search trainings..."
+                                    aria-label="Search trainings"
+                                />
+                                <CommandList class="max-h-60">
+                                    <CommandEmpty>No match.</CommandEmpty>
+                                    <CommandGroup
+                                        ><CommandItem
+                                            v-for="t in targetOptions"
+                                            :key="t.id"
+                                            :value="t.id"
+                                            :disabled="t.full"
+                                            class="justify-between"
+                                            @select="pickerOpen = false"
+                                        >
+                                            {{ t.text }}
+                                            <Check
+                                                v-if="t.id === form.training_id"
+                                            /> </CommandItem
+                                    ></CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                     <InputError
                         :message="
                             error('training_id') ??
@@ -260,7 +319,10 @@ function submit() {
                     <Button
                         type="submit"
                         :loading="form.processing"
-                        :disabled="count === 0"
+                        :disabled="
+                            count === 0 ||
+                            (action === 'transfer' && !form.training_id)
+                        "
                     >
                         {{
                             {
