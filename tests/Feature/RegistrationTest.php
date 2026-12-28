@@ -9,7 +9,6 @@ use App\Models\Training;
 use App\Services\RegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\TestCase;
 
@@ -33,7 +32,6 @@ class RegistrationTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        RateLimiter::clear('register:127.0.0.1');
 
         $this->createTrainingsTable();
         $this->createParticipantsTable();
@@ -80,6 +78,24 @@ class RegistrationTest extends TestCase
         $this->get('/registration/confirmed')->assertInertia(fn ($page) => $page
             ->where('registration.id', $p->id)
             ->where('registration.googleCalendar', fn (string $link): bool => str_contains($link, $training->start_date->format('Ymd') . '%2F')));
+    }
+
+    public function test_the_limit_is_for_each_account_not_for_everyone_in_the_office(): void
+    {
+        $training = $this->makeTraining(['slots' => 50]);
+        $url = "/trainings/{$training->id}/register";
+
+        foreach (range(1, 12) as $i) {
+            $this->post($url, $this->validPayload(['email' => "person{$i}@example.ph", 'lname' => 'Santos' . chr(96 + $i)]))->assertRedirect('/registration/confirmed');
+        }
+        $this->assertSame(12, Participant::query()->count());
+
+        foreach (range(1, 9) as $i) {
+            $this->post($url, $this->validPayload(['email' => 'person1@example.ph']));
+        }
+        $this->post($url, $this->validPayload(['email' => 'person1@example.ph']))
+            ->assertSessionHasErrors(['training_id' => 'Too many registration attempts. Try again in a few minutes.']);
+        $this->post($url, $this->validPayload(['email' => 'person13@example.ph', 'lname' => 'Reyes']))->assertRedirect('/registration/confirmed');
     }
 
     private function makeTraining(array $overrides = []): Training

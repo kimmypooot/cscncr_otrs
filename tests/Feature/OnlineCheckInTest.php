@@ -8,6 +8,7 @@ use App\Models\Training;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\CreatesLegacyTables;
 use Tests\Concerns\CreatesStaffUsers;
@@ -76,6 +77,21 @@ class OnlineCheckInTest extends TestCase
         $this->assertSame(['', 'Present 02:11 PM', ''], [$p->refresh()->day1_status, $p->day2_status, $p->day3_status]);
         $this->get($page)->assertInertia(fn (AssertableInertia $i) => $i->where('people.0.here', true)->where('people.0.time', '02:11 PM'));
         $this->assertSame(['participant'], DB::table('audit_log')->where('action', 'ATTENDANCE_RECORDED')->pluck('actor')->all());
+    }
+
+    public function test_checking_in_is_limited_for_each_account(): void
+    {
+        [$one, $two] = [$this->register($this->run, ['email' => 'one@example.ph']), $this->register($this->run, ['email' => 'two@example.ph'])];
+        $url = $this->code();
+
+        RateLimiter::increment('check-in:one@example.ph', 300, 30);
+        foreach ([$one, $two] as $p) {
+            $this->logIn($p)->get($url);
+            $this->post(route('my-trainings.check-in.store', $p))->assertRedirect(route('my-trainings.check-in'));
+        }
+
+        $this->assertSame('', $one->refresh()->day2_status);
+        $this->assertStringStartsWith('Present', $two->refresh()->day2_status);
     }
 
     public function test_an_old_or_made_up_code_is_refused(): void

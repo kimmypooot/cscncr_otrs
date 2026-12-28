@@ -462,17 +462,19 @@ Route::prefix('document-submission')->name('document-submission.')
          */
         Route::get('received', [$controller, 'received'])->name('received');
 
+        // One count for the three forms below: each of them tests the passphrase.
+
         // "Encode Document": creates a DRAFT entry, its token and its QR.
         Route::post('/', [$controller, 'store'])
-            ->middleware('throttle:10,5')
+            ->middleware('throttle:10,5,document-intake')
             ->name('store');
 
         // "Upload Document": find an entry encoded earlier, then attach its file.
         Route::post('lookup', [$controller, 'lookup'])
-            ->middleware('throttle:30,5')
+            ->middleware('throttle:30,5,document-intake')
             ->name('lookup');
 
         Route::post('upload', [$controller, 'upload'])
-            ->middleware('throttle:20,5')
+            ->middleware('throttle:20,5,document-intake')
             ->name('upload');
     });

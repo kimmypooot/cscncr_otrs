@@ -938,8 +938,13 @@ class ParticipantManagementTest extends TestCase
 
         Mail::fake();
         $this->post(route('my-trainings.code'), ['email' => 'nobody@example.ph'])->assertSessionHasNoErrors();
+        // Someone making an account is told, instead of waiting for an email that never comes.
+        $this->post(route('my-trainings.code'), ['email' => 'nobody@example.ph', 'mode' => 'register'])->assertSessionHasErrors('email');
         Mail::assertNothingSent();
         $this->assertNotNull($this->codeFor('mine@example.ph'));
+
+        config(['otrs.new_codes_per_day' => 201]);
+        $this->assertNotNull($this->codeFor('nobody@example.ph'));
     }
 
     public function test_a_code_expires_and_guesses_run_out_even_with_new_sessions(): void

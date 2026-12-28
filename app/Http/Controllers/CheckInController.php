@@ -8,6 +8,7 @@ use App\Services\AttendanceService;
 use App\Services\QrCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -86,6 +87,13 @@ class CheckInController extends Controller
             Inertia::flash('toast', ['type' => 'error', 'message' => 'That code has expired. Please scan the one on screen now.']);
 
             return to_route('my-trainings.index');
+        }
+
+        // Per account: thousands check in at once, many from one address.
+        if (! RateLimiter::attempt('check-in:' . $email, 30, fn () => true, 300)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Too many attempts. Please try again in a few minutes.']);
+
+            return to_route('my-trainings.check-in');
         }
 
         $this->attendance->checkIn(Participant::query()->registeredWith($email)->forTraining($training)->findOrFail($participant), $training);

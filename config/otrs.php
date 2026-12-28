@@ -90,6 +90,10 @@ return [
     // Photos HRD uploads for the landing page. Public, so served as plain files.
     'landing_photos' => public_path('site-photos'),
 
+    // Sign-in codes a day for email addresses that have not registered. Keep it well under
+    // the mailbox's own daily sending limit, which every other email shares.
+    'new_codes_per_day' => env('OTRS_NEW_CODES_PER_DAY', 200),
+
     // Visits not yet added to the table. See SiteVisits.
     'visits_dir' => storage_path('app/private/visits'),
 

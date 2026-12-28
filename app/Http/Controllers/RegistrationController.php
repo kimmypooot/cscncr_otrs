@@ -127,18 +127,19 @@ class RegistrationController extends Controller
             return to_route('registration.create', $request->validated('training_id'));
         }
 
-        // Keyed on IP: everyone here is anonymous, so there is no session
-        // identity to key on. Generous enough for a shared office NAT, which is
-        // how most agencies reach this site.
-        $key = 'register:' . $request->ip();
+        // Per account, because an office, or everyone on one mobile network, can share an
+        // internet address. The looser limit per address is for one person with many accounts.
+        $key = 'register:' . $account;
+        $address = 'register-ip:' . $request->ip();
 
-        if (RateLimiter::tooManyAttempts($key, 10)) {
+        if (RateLimiter::tooManyAttempts($key, 10) || RateLimiter::tooManyAttempts($address, 300)) {
             return back()->withErrors([
                 'training_id' => 'Too many registration attempts. Try again in a few minutes.',
             ]);
         }
 
         RateLimiter::hit($key, 600);
+        RateLimiter::hit($address, 600);
 
         // People register themselves only, so the email and name are the account's.
         $data = array_merge(

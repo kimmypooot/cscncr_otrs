@@ -217,6 +217,20 @@ class MyTrainingsController extends Controller
             }
         }
 
+        // Anyone can type in any address, and the mailbox has a daily sending limit
+        // that registration emails share, so unknown addresses get a capped part of it.
+        $send = ParticipantProfile::valuesFor($email) !== []
+            || RateLimiter::attempt('participant-code-new', (int) config('otrs.new_codes_per_day'), fn () => true, 86400);
+
+        if (! $send) {
+            Log::warning('[my-trainings] daily limit of codes for new addresses reached');
+
+            // Only here: on the password page it would tell that the address has not registered.
+            if ($request->input('mode') === 'register') {
+                throw ValidationException::withMessages(['email' => 'We cannot send any more codes to new accounts today. Please try again tomorrow.']);
+            }
+        }
+
         $code = (string) random_int(100000, 999999);
         $request->session()->put('participant_code', [
             'email'   => $email,
@@ -225,18 +239,12 @@ class MyTrainingsController extends Controller
         ]);
 
         // After the response, so a slow mail server does not hold up the page.
-        defer(function () use ($email, $code): void {
+        defer(function () use ($email, $code, $send): void {
+            if (! $send) {
+                return;
+            }
+
             try {
-                // Anyone can type in any address, and the mailbox has a daily sending limit
-                // that registration emails share, so unknown addresses get a capped part of it.
-                // shortcut: 200 a day for the whole site, raise it if the log line below appears on a normal day.
-                if (ParticipantProfile::valuesFor($email) === []
-                    && ! RateLimiter::attempt('participant-code-new', 200, fn () => true, 86400)) {
-                    Log::warning('[my-trainings] daily limit of codes for new addresses reached');
-
-                    return;
-                }
-
                 EmailLog::send($email, new SignInCode($code, self::CODE_MINUTES));
             } catch (Throwable $e) {
                 Log::error('[my-trainings] sign-in code not sent', ['error' => $e->getMessage()]);
