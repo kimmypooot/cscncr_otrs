@@ -5,10 +5,7 @@ export interface LandingContent {
     hero: { welcome: string; title: string; text: string; photo: string };
     steps: {
         heading: string;
-        text: string;
         items: { title: string; text: string }[];
-        video_heading: string;
-        video_text: string;
     };
     links: {
         heading: string;

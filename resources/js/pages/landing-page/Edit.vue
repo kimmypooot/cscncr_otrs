@@ -166,8 +166,8 @@ const addPhoto = () =>
             </SectionCard>
 
             <SectionCard
-                title="Steps and video"
-                text="The four steps from registering to the certificate, and the words beside the video."
+                title="Steps"
+                text="The four steps from registering to the certificate."
                 v-bind="card('steps')"
             >
                 <TextField
@@ -176,13 +176,6 @@ const addPhoto = () =>
                     label="Heading"
                     :max="120"
                     :error="steps.errors.heading"
-                />
-                <TextField
-                    id="steps-text"
-                    v-model="steps.text"
-                    label="Text"
-                    :max="400"
-                    :error="steps.errors.text"
                 />
                 <fieldset
                     v-for="(step, i) in steps.items"
@@ -206,22 +199,6 @@ const addPhoto = () =>
                         :error="error('steps', `items.${i}.text`)"
                     />
                 </fieldset>
-                <TextField
-                    id="video-heading"
-                    v-model="steps.video_heading"
-                    label="Heading beside the video"
-                    :max="120"
-                    :error="steps.errors.video_heading"
-                />
-                <TextField
-                    id="video-text"
-                    v-model="steps.video_text"
-                    label="Text beside the video"
-                    hint="Leave an empty line between paragraphs."
-                    :max="3000"
-                    :rows="5"
-                    :error="steps.errors.video_text"
-                />
             </SectionCard>
 
             <SectionCard

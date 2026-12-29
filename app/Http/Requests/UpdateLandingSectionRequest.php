@@ -31,12 +31,9 @@ class UpdateLandingSectionRequest extends FormRequest
             ],
             'steps' => [
                 'heading'       => $short,
-                'text'          => $text,
                 'items'         => ['required', 'list', 'size:' . LandingContent::STEPS],
                 'items.*.title' => $short,
                 'items.*.text'  => $text,
-                'video_heading' => $short,
-                'video_text'    => $long,
             ],
             'links' => [
                 'heading'       => $short,
@@ -92,7 +89,7 @@ class UpdateLandingSectionRequest extends FormRequest
     {
         $data = $this->validated();
 
-        foreach (['text', 'video_text', 'points'] as $field) {
+        foreach (['text', 'points'] as $field) {
             if (array_key_exists($field, $data)) {
                 $data[$field] = str_replace("\r\n", "\n", (string) $data[$field]);
             }

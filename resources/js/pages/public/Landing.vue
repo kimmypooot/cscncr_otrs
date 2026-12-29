@@ -23,7 +23,6 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { legacyAsset } from '@/lib/legacy';
 import { OFFICE } from '@/lib/office';
 import { featured } from '@/lib/schedule';
 import { heroBackground } from '@/lib/seal';
@@ -199,9 +198,6 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
 
     <section id="user-guide" class="page-width py-20">
         <h2 :class="h2">{{ content.steps.heading }}</h2>
-        <p class="mt-3 text-muted-foreground">
-            {{ content.steps.text }}
-        </p>
         <ol class="mt-10 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
             <li v-for="(step, i) in content.steps.items" :key="i">
                 <div
@@ -223,36 +219,6 @@ const sun = 'bg-sun text-deep hover:bg-[#ffd04a]';
                 <p class="mt-1.5 text-muted-foreground">{{ step.text }}</p>
             </li>
         </ol>
-        <div class="mt-14 grid items-center gap-10 lg:grid-cols-2">
-            <video
-                controls
-                playsinline
-                preload="metadata"
-                class="aspect-video w-full rounded-2xl bg-black"
-                aria-label="Video tutorial: how to register in the OTRS"
-            >
-                <source
-                    :src="legacyAsset('assets/videos/CSCNCR_OTRS_01212026.mp4')"
-                    type="video/mp4"
-                />
-                Your browser does not support the video tag.
-            </video>
-            <div>
-                <h3 class="wide text-xl font-semibold">
-                    {{ content.steps.video_heading }}
-                </h3>
-                <p
-                    v-for="(paragraph, i) in paragraphs(
-                        content.steps.video_text,
-                    )"
-                    :key="i"
-                    class="mt-3 max-w-[60ch]"
-                    :class="i > 0 ? 'text-muted-foreground' : ''"
-                >
-                    {{ paragraph }}
-                </p>
-            </div>
-        </div>
     </section>
 
     <section class="page-width grid gap-12 pb-20 lg:grid-cols-[1fr_440px]">

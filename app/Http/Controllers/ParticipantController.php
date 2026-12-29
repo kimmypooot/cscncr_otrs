@@ -22,6 +22,7 @@ use App\Services\SupervisoryService;
 use App\Services\UndoService;
 use App\Services\WithdrawalService;
 use App\Support\Office;
+use App\Support\ProofOfPaymentPdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -408,10 +409,10 @@ class ParticipantController extends Controller
         $this->participants->assertCanManage($request->user(), $participant);
 
         // The slot names a COLUMN, from a closed list — not a path.
-        abort_unless(in_array($slot, ['proof', 'day1', 'day2', 'day3', 'day4', 'day5', 'supervisory'], true), 404);
+        abort_unless(in_array($slot, ['proof', 'receipt', 'day1', 'day2', 'day3', 'day4', 'day5', 'supervisory'], true), 404);
 
         $stored = match ($slot) {
-            'proof'       => $participant->proof_file,
+            'proof', 'receipt' => $participant->proof_file,
             'supervisory' => app(SupervisoryService::class)->documentOf($participant),
             default       => $participant->{$slot . '_file'},
         };
@@ -420,16 +421,20 @@ class ParticipantController extends Controller
 
         abort_if($realPath === null, 404, 'That file is no longer available.');
 
+        $proof = $slot === 'proof'
+            ? ProofOfPaymentPdf::of($participant, $this->participants->trainingOf($participant), $realPath)
+            : null;
+
         // The disposition is streamDownload()'s FOURTH argument, not a header:
         // it overwrites any Content-Disposition passed in $headers. Setting it
         // there meant every proof-of-payment scan downloaded instead of
         // previewing, which is the opposite of what staff need when checking one.
         return response()->streamDownload(
-            function () use ($realPath): void {
-                readfile($realPath);
+            function () use ($realPath, $proof): void {
+                $proof === null ? readfile($realPath) : print $proof;
             },
-            basename($realPath),
-            ['Content-Type' => SecureStorage::mimeTypeFor($realPath), 'X-Content-Type-Options' => 'nosniff'],
+            $proof === null ? basename($realPath) : pathinfo($realPath, PATHINFO_FILENAME) . '.pdf',
+            ['Content-Type' => $proof === null ? SecureStorage::mimeTypeFor($realPath) : 'application/pdf', 'X-Content-Type-Options' => 'nosniff'],
             'inline',
         );
     }
@@ -458,7 +463,9 @@ class ParticipantController extends Controller
             'collecting_officer' => $participant->collecting_officer,
             'proof'              => empty($participant->proof_file) ? null : [
                 'url'   => $file === null ? null : route('participants.file', [$participant, 'proof']),
-                'image' => str_starts_with(SecureStorage::mimeTypeFor((string) $participant->proof_file), 'image/'),
+                // The picture alone, for the preview: the link above opens it with its details, as a PDF.
+                'image' => $file !== null && str_starts_with(SecureStorage::mimeTypeFor((string) $participant->proof_file), 'image/')
+                    ? route('participants.file', [$participant, 'receipt']) : null,
             ],
             'withdrawal'         => $withdrawal === null ? null : [
                 'reason' => $withdrawal->reason,

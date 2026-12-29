@@ -180,7 +180,7 @@ const error = (key: string) => (form.errors as Record<string, string>)[key];
             >
                 <img
                     v-if="person.proof.image"
-                    :src="person.proof.url"
+                    :src="person.proof.image"
                     :alt="'Proof of payment of ' + person.name"
                     class="h-40 w-full object-contain"
                 />

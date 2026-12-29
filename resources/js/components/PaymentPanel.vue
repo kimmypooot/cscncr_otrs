@@ -78,7 +78,7 @@ const save = () =>
         >
             <img
                 v-if="person.proof.image"
-                :src="person.proof.url"
+                :src="person.proof.image"
                 :alt="'Proof of payment of ' + person.name"
                 class="h-48 w-full object-contain"
             />

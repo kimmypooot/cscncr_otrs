@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Participant;
 use App\Models\StaffUser;
 use App\Models\Training;
+use App\Services\SecureStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -50,6 +51,31 @@ class PaymentPanelTest extends TestCase
             ->assertOk();
     }
 
+    public function test_the_proof_opens_with_its_details_and_the_preview_stays_a_picture(): void
+    {
+        $stored = 'admin/hrd/outputs/T/pop.png';
+        $chunk = fn (string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $png = "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', 1, 1, 8, 2, 0, 0, 0))
+            . $chunk('IDAT', (string) gzcompress("\0abc")) . $chunk('IEND', '');
+        file_put_contents(SecureStorage::writeTargetForOutput($stored), $png);
+        $person = $this->participant(['proof_file' => $stored]);
+
+        $proof = route('participants.file', [$person, 'proof']);
+        $picture = route('participants.file', [$person, 'receipt']);
+        $this->open($person)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('person.proof', ['url' => $proof, 'image' => $picture]));
+
+        $this->assertStringStartsWith('%PDF-', $this->get($proof)->assertOk()->assertHeader('Content-Type', 'application/pdf')->streamedContent());
+        $this->assertSame($png, $this->get($picture)->assertOk()->assertHeader('Content-Type', 'image/png')->streamedContent());
+
+        $mine = $this->withSession(['participant_email' => $person->email])->get(route('my-trainings.file', [$person->id, 'proof']));
+        $this->assertStringStartsWith('%PDF-', (string) $mine->assertOk()->getContent());
+
+        // One that cannot be made into a PDF still opens.
+        file_put_contents(SecureStorage::writeTargetForOutput($stored), 'broken');
+        $this->assertSame('broken', $this->get($proof)->assertOk()->streamedContent());
+    }
+
     public function test_the_panel_loads_one_persons_payment(): void
     {
         DB::table('collecting_officer')->insert(['name' => 'SAMPLE OFFICER', 'position' => 'Cashier', 'location' => 'DOH']);
@@ -67,7 +93,7 @@ class PaymentPanelTest extends TestCase
                 'office' => 'DOH', 'status' => 'Paid', 'free' => false, 'orno' => '4821', 'ordate' => '2026-03-01',
                 'collecting_officer' => 'SAMPLE OFFICER',
                 // Recorded, but the file is no longer on disk.
-                'proof'    => ['url' => null, 'image' => true],
+                'proof'    => ['url' => null, 'image' => null],
                 'withdrawal' => null,
                 'officers' => ['SAMPLE OFFICER'],
             ]));

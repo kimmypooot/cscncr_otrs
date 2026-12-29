@@ -20,13 +20,10 @@ const content = (): LandingContent => ({
     },
     steps: {
         heading: 'Four steps',
-        text: 'All online',
         items: ['One', 'Two', 'Three', 'Four'].map((title) => ({
             title,
             text: title + ' text',
         })),
-        video_heading: 'The video',
-        video_text: 'First part.\n\nSecond part.',
     },
     links: {
         heading: 'Links',
@@ -68,13 +65,13 @@ const landing = (changes: Partial<LandingContent> = {}) => {
 it('shows what HRD wrote, as plain text', async () => {
     const html = await landing();
 
-    for (const words of ['Hello', 'Our title', 'Four steps', 'The video']) {
+    for (const words of ['Hello', 'Our title', 'Four steps']) {
         expect(html).toContain(words);
     }
     expect(html).toContain('/site-photos/hero.jpg');
     expect(html).toContain('/site-photos/about.jpg');
     expect(html).toContain('&lt;b&gt;now');
-    expect(html).toMatch(/First part\.\s*<\/p>/);
+    expect(html).not.toContain('<video');
     expect(html.match(/(First|Second) point/g)).toHaveLength(2);
 });
 

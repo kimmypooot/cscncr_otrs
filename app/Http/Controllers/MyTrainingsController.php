@@ -29,6 +29,7 @@ use App\Services\WithdrawalService;
 use App\Support\CalendarEntry;
 use App\Support\CourierSettings;
 use App\Support\Office;
+use App\Support\ProofOfPaymentPdf;
 use App\Support\RegistrationState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -617,7 +618,16 @@ class MyTrainingsController extends Controller
             default               => SecureStorage::resolveCertificatePath($registration->cert_file),
         };
 
-        return $this->privateFile($path);
+        $proof = $file === 'proof' && $path !== null
+            ? ProofOfPaymentPdf::of($registration, $this->participants->trainingOf($registration), $path)
+            : null;
+
+        return $proof === null ? $this->privateFile($path) : response($proof, 200, [
+            'Content-Type'           => 'application/pdf',
+            'Content-Disposition'    => 'inline; filename="proof-of-payment.pdf"',
+            'Cache-Control'          => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function calendar(Request $request, int $participant): SymfonyResponse

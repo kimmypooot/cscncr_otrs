@@ -157,15 +157,12 @@ class LandingContent
             ],
             'steps' => [
                 'heading' => 'From registration to certificate',
-                'text'    => 'Four steps, all online except face to face trainings.',
                 'items'   => [
                     ['title' => 'Register', 'text' => 'Choose a schedule and fill in your details once.'],
                     ['title' => 'Pay', 'text' => 'Upload your receipt. Your account shows when it is confirmed.'],
                     ['title' => 'Attend', 'text' => 'Face to face: show your QR code at the venue. Online: scan the code shown in the session and check in.'],
                     ['title' => 'Get your certificate', 'text' => 'View or download it from your account.'],
                 ],
-                'video_heading' => 'Watch the video tutorial',
-                'video_text'    => "A step-by-step walkthrough of the entire process, from selecting a training course to generating your registration slip.\n\nEnsure you have a stable internet connection before starting the registration to avoid data loss.",
             ],
             'links' => [
                 'heading' => 'Forms and guides',

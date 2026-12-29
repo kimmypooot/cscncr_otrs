@@ -69,7 +69,7 @@ export interface PersonPayment {
     ordate: string | null;
     collecting_officer: string | null;
     /** `url` is null when the file is recorded but gone. */
-    proof: { url: string | null; image: boolean } | null;
+    proof: { url: string | null; image: string | null } | null;
     /** Waiting for the office to answer. */
     withdrawal: { reason: string; at: string } | null;
     officers: string[];
