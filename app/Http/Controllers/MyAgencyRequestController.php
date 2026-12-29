@@ -18,6 +18,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 /** The agency's side: someone with a participant account asks on its behalf. Only the account that asked can open a request. */
 class MyAgencyRequestController extends Controller
 {
+    /** What an agency may ask for. The actual place is given when it returns the signed form. */
+    private const VENUES = ['Online', 'Face-to-Face'];
+
     public function __construct(private readonly AgencyRequestService $requests) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -29,6 +32,7 @@ class MyAgencyRequestController extends Controller
             'requests' => $this->mine($request)->with('files')->latest('id')->get()
                 ->map(fn (AgencyRequest $agencyRequest): array => $this->requests->present($agencyRequest, false)),
             'agency' => $profile['agency_name'] ?? '',
+            'venues' => self::VENUES,
             'kinds'  => array_map(fn (AgencyFileKind $kind): array => ['value' => $kind->value, 'label' => $kind->label()], AgencyFileKind::afterTraining()),
         ]);
     }
@@ -46,8 +50,8 @@ class MyAgencyRequestController extends Controller
             'title'      => ['required', 'string', 'max:255'],
             'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:' . now('Asia/Manila')->toDateString()],
             'end_date'   => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'venue'      => ['required', 'string', 'max:255'],
-            'people'     => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'venue'      => ['required', Rule::in(self::VENUES)],
+            'people'     => ['required', 'integer', 'min:1', 'max:10000'],
             'letter'     => AgencyRequestController::file(),
         ], [
             'agency.required'           => 'Please enter the name of your agency.',
@@ -56,7 +60,7 @@ class MyAgencyRequestController extends Controller
             'start_date.after_or_equal' => 'The first day cannot be in the past.',
             'end_date.required'         => 'Please choose the last day.',
             'end_date.after_or_equal'   => 'The last day cannot be before the first day.',
-            'venue.required'            => 'Please enter the venue.',
+            'venue.*'                   => 'Please choose the venue.',
             'people.*'                  => 'Please enter a number from 1 to 10,000.',
             'letter.required'           => 'Please attach the letter of request.',
             ...AgencyRequestController::fileMessages('letter'),

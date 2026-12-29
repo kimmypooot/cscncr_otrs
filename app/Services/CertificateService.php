@@ -368,8 +368,8 @@ class CertificateService
                         ...$details,
                         'certificate_batch_id' => $batch->id,
                         'recipient_name'       => mb_strtoupper($person[0]),
-                        'recipient_position'   => ($person[1] ?? '') ?: null,
-                        'recipient_agency'     => ($person[2] ?? '') ?: null,
+                        'recipient_position'   => self::printable($person[1] ?? null),
+                        'recipient_agency'     => self::printable($person[2] ?? null),
                         'date_text'            => self::dateRange($batch->starts_on, $batch->ends_on),
                     ], $actor)->file_path;
                 }
@@ -504,8 +504,8 @@ class CertificateService
 
         return [
             'recipient_name'     => $this->printedName($participant),
-            'recipient_position' => trim((string) $participant->positiontitle) ?: null,
-            'recipient_agency'   => trim((string) $participant->agency_name) ?: null,
+            'recipient_position' => self::printable($participant->positiontitle),
+            'recipient_agency'   => self::printable($participant->agency_name),
             'training_name'      => (string) $participant->training,
             'starts_on'          => $starts?->toDateString(),
             'ends_on'            => $ends?->toDateString(),
@@ -513,6 +513,15 @@ class CertificateService
                 ? self::dateRange($starts, $ends)
                 : (trim((string) $participant->date_training) ?: now('Asia/Manila')->format('j F Y')),
         ];
+    }
+
+    /** Null for a blank, and for "N/A", "None" or "-" typed only to get past a required field. */
+    private static function printable(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        $bare = preg_replace('/[^\pL\pN]+/u', '', mb_strtoupper($value));
+
+        return in_array($bare, ['', 'NA', 'NONE', 'NOTAPPLICABLE'], true) ? null : $value;
     }
 
     /** "JUAN D. SANTOS". A middle name of "N/A" or "-" is no middle name. */

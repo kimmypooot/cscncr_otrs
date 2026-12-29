@@ -36,6 +36,7 @@ class RegistrationTest extends TestCase
         $this->createTrainingsTable();
         $this->createParticipantsTable();
         $this->createExclusiveRegistrationsTable();
+        $this->createAuditLogTable();
     }
 
     /** Registering needs an account, so each payload is posted from the account of its email address. */
@@ -142,6 +143,7 @@ class RegistrationTest extends TestCase
             'radioPersonal'     => 'Yes',
             'radioCharge'       => 'Yes',
             'radioCert'         => 'Yes',
+            'signature'         => ($overrides['fname'] ?? 'Juan') . ' ' . ($overrides['lname'] ?? 'Santos'),
         ], $overrides);
     }
 
@@ -422,6 +424,29 @@ class RegistrationTest extends TestCase
         }
 
         $this->assertSame(0, Participant::query()->count());
+    }
+
+    public function test_the_participant_signs_with_their_own_full_name(): void
+    {
+        $url = "/trainings/{$this->makeTraining()->id}/register";
+
+        foreach (['', 'x', 'Juan', 'Maria Santos', ['Juan Santos']] as $bad) {
+            $this->post($url, $this->validPayload(['signature' => $bad]))->assertSessionHasErrors('signature');
+        }
+        $this->assertSame(0, Participant::query()->count());
+
+        $this->post($url, $this->validPayload(['signature' => ' juan  dela cruz SANTOS ']))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('audit_log', ['action' => 'REGISTRATION_SIGNED', 'detail' => 'Read and agreed, signed as: JUAN  DELA CRUZ SANTOS']);
+        $this->assertSame(1, Participant::query()->count());
+    }
+
+    public function test_position_and_agency_may_be_left_blank(): void
+    {
+        $training = $this->makeTraining();
+
+        $this->post("/trainings/{$training->id}/register", $this->validPayload(['positiontitle' => '', 'agency_name' => '', 'employment_status' => 'Others']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['', ''], array_values(Participant::query()->sole()->only(['positiontitle', 'agency_name'])));
     }
 
     public function test_the_mobile_number_must_be_eleven_digits_from_09(): void

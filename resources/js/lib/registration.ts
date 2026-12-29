@@ -23,7 +23,7 @@ export function sentence(r: Registration): string {
             }
 
             return r.mode === 'Online'
-                ? "You're registered. HRD will email your online link before the training."
+                ? 'You’re registered. Please regularly check your dashboard for updates.'
                 : "You're registered. HRD will email you how to join.";
         case 'ended':
             return 'This training has ended. HRD has not recorded your completion yet.';

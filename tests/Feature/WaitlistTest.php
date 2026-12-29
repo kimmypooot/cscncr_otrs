@@ -67,7 +67,7 @@ class WaitlistTest extends TestCase
             'birthdate' => '1990-01-01', 'civilstatus' => 'Single', 'mobileno' => '09171234567', 'salary_grade' => '18',
             'positiontitle' => 'Officer', 'position_level' => 'Second Level (Rank-and-File)', 'employment_status' => 'Permanent',
             'agency_name' => 'DOH', 'sector' => 'NGA', 'location' => 'DOH', 'civil_servant' => 'CS',
-            'radioPersonal' => 'Yes', 'radioCharge' => 'Yes', 'radioCert' => 'Yes',
+            'radioPersonal' => 'Yes', 'radioCharge' => 'Yes', 'radioCert' => 'Yes', 'signature' => "{$first} Reyes",
         ]);
     }
 

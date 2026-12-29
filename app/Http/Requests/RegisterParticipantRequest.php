@@ -5,7 +5,9 @@ namespace App\Http\Requests;
 use App\Models\Training;
 use App\Services\SupervisoryService;
 use App\Support\SupervisoryRule;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -72,7 +74,7 @@ class RegisterParticipantRequest extends FormRequest
     /** Free-text fields folded to latin1 and uppercased before validation. */
     private const UPPERCASED = [
         'fname', 'lname', 'mname', 'positiontitle', 'agency_name', 'agency_unit',
-        'agency_address', 'home_address', 'food_restrictions',
+        'agency_address', 'home_address', 'food_restrictions', 'signature',
     ];
 
     public function authorize(): bool
@@ -107,7 +109,7 @@ class RegisterParticipantRequest extends FormRequest
             $clean['mname'] = $letters === '' ? '' : substr($letters, 0, 1) . '.';
         }
 
-        foreach (['mname', 'agency_unit', 'agency_address', 'home_address', 'food_restrictions'] as $optional) {
+        foreach (['mname', 'positiontitle', 'agency_name', 'agency_unit', 'agency_address', 'home_address', 'food_restrictions'] as $optional) {
             $clean[$optional] = $clean[$optional] ?? '';
         }
 
@@ -153,10 +155,10 @@ class RegisterParticipantRequest extends FormRequest
             // registrants. Validated in withValidator below.
             'salary_grade' => ['required', 'string', 'max:12'],
 
-            'positiontitle'     => ['required', 'string', 'max:254'],
+            'positiontitle'     => ['nullable', 'string', 'max:254'],
             'position_level'    => ['required', Rule::in(self::POSITION_LEVELS)],
             'employment_status' => ['required', Rule::in(self::EMPLOYMENT_STATUSES)],
-            'agency_name'       => ['required', 'string', 'max:254'],
+            'agency_name'       => ['nullable', 'string', 'max:254'],
             'agency_unit'       => ['nullable', 'string', 'max:254'],
             'sector'            => ['required', Rule::in(self::SECTORS)],
             'location'          => ['required', Rule::in(self::LOCATIONS)],
@@ -171,6 +173,9 @@ class RegisterParticipantRequest extends FormRequest
             'radioPersonal' => ['required', Rule::in(['Yes'])],
             'radioCharge'   => ['required', Rule::in(['Yes'])],
             'radioCert'     => ['required', Rule::in(['Yes'])],
+
+            // Typed under the three consents. Kept in the audit log, as `participants` has no column for it.
+            'signature' => ['bail', 'required', 'string', 'max:254', $this->isOwnName(...)],
 
             // Whether it is needed depends on the course and the salary grade: see withValidator.
             'supervisory_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:3072'],
@@ -209,6 +214,20 @@ class RegisterParticipantRequest extends FormRequest
                 }
             }
         });
+    }
+
+    /** The first and last name must be in it; case, accents, spaces and a middle name do not matter. */
+    private function isOwnName(string $attribute, string $value, Closure $fail): void
+    {
+        $letters = fn (string $name): string => (string) preg_replace('/[^a-z]/', '', Str::lower(Str::ascii($name)));
+
+        foreach (['fname', 'lname'] as $field) {
+            if (! str_contains($letters($value), $letters((string) $this->input($field)))) {
+                $fail('Please type your full name as it appears in your details: ' . $this->input('fname') . ' ' . $this->input('lname') . '.');
+
+                return;
+            }
+        }
     }
 
     /** Staff adding someone by hand decide for themselves. */
@@ -251,6 +270,7 @@ class RegisterParticipantRequest extends FormRequest
             'radioPersonal.*'     => 'Consent to the use of your personal data is required to register.',
             'radioCharge.*'       => 'Agreement to the payment terms is required to register.',
             'radioCert.*'         => 'Agreement to the certificate terms is required to register.',
+            'signature.required'  => 'Please type your full name to sign.',
             'training_id.exists'   => 'That training is not open for registration.',
             'training_id.required' => 'Choose a training to register for.',
         ];

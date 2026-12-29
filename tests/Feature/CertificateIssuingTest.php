@@ -101,6 +101,22 @@ class CertificateIssuingTest extends TestCase
         $this->assertStringNotContainsString($certificate->token, json_encode($entry));
     }
 
+    public function test_a_position_or_agency_of_not_applicable_is_left_out(): void
+    {
+        $this->training();
+        $participant = $this->participant(['positiontitle' => 'N/A', 'agency_name' => 'n.a.']);
+
+        $certificate = $this->issue($participant)->fresh();
+        $this->assertNull($certificate->recipient_position);
+        $this->assertNull($certificate->recipient_agency);
+
+        // An agency that only starts with those letters stays.
+        $participant->forceFill(['positiontitle' => '-', 'agency_name' => 'NAPOLCOM'])->save();
+        app(CertificateService::class)->regenerate($certificate->fresh(), $this->hrdAdmin());
+        $this->assertNull($certificate->fresh()->recipient_position);
+        $this->assertSame('NAPOLCOM', $certificate->fresh()->recipient_agency);
+    }
+
     public function test_the_audit_log_is_written_after_the_certificate_is_saved(): void
     {
         $this->training();

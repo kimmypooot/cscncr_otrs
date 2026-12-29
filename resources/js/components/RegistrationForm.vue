@@ -101,6 +101,7 @@ const form = useForm({
     radioPersonal: '',
     radioCharge: '',
     radioCert: '',
+    signature: '',
     supervisory_document: null as File | null,
     ...(props.initial as object),
     ...(props.lockedEmail ? { email: props.lockedEmail } : {}),
@@ -195,7 +196,7 @@ function submit() {
                 Object.keys(errors).some(
                     (key) =>
                         !key.startsWith('radio') &&
-                        key !== 'supervisory_document',
+                        !['supervisory_document', 'signature'].includes(key),
                 )
             ) {
                 editing.value = true;
@@ -419,15 +420,17 @@ const fieldClass =
                             />
                         </label>
                         <label class="block sm:col-span-6">
-                            <span class="mb-1 block font-medium"
-                                >Position Title (Do not abbreviate)</span
-                            >
+                            <span class="mb-1 block font-medium">
+                                Position Title (Do not abbreviate)
+                                <span class="font-normal text-muted-foreground"
+                                    >(optional)</span
+                                >
+                            </span>
                             <input
                                 v-model="form.positiontitle"
                                 placeholder="ADMINISTRATIVE OFFICER II"
                                 :class="fieldClass"
                                 maxlength="254"
-                                required
                             />
                         </label>
                         <label class="block sm:col-span-3">
@@ -447,15 +450,17 @@ const fieldClass =
                     </div>
                     <div class="mt-5 grid items-start gap-5 sm:grid-cols-12">
                         <label class="block sm:col-span-6">
-                            <span class="mb-1 block font-medium"
-                                >Name of Agency/Organization</span
-                            >
+                            <span class="mb-1 block font-medium">
+                                Name of Agency/Organization
+                                <span class="font-normal text-muted-foreground"
+                                    >(optional)</span
+                                >
+                            </span>
                             <input
                                 v-model="form.agency_name"
                                 placeholder="AGENCY NAME"
                                 :class="fieldClass"
                                 maxlength="254"
-                                required
                             />
                         </label>
                         <label class="block sm:col-span-6">
@@ -692,6 +697,24 @@ const fieldClass =
                             Journals, Level 1 Evaluation tools, and other
                             activity outputs.
                         </span>
+                    </label>
+                </div>
+
+                <div v-if="!profile && !staff" class="mt-5 border-t pt-5">
+                    <p id="signature-statement" class="leading-relaxed">
+                        By signing below, I affirm that I have read, understood,
+                        and agreed to all the documents I have selected above.
+                    </p>
+                    <label class="mt-3 block sm:max-w-md">
+                        <span class="mb-1 block font-medium">Full Name</span>
+                        <input
+                            v-model="form.signature"
+                            placeholder="ENTER YOUR FULL NAME"
+                            aria-describedby="signature-statement"
+                            :class="fieldClass"
+                            maxlength="254"
+                            required
+                        />
                     </label>
                 </div>
             </fieldset>

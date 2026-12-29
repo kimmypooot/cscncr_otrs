@@ -35,6 +35,7 @@ const props = defineProps<{
     requests: AgencyRequest[];
     /** From the profile. */
     agency: string;
+    venues: string[];
     /** What to send after the training. */
     kinds: { value: string; label: string }[];
 }>();
@@ -85,7 +86,9 @@ function open(request: AgencyRequest, what: typeof step.value) {
     leave.resetAndClearErrors();
     agreed.confirmed_start = request.starts;
     agreed.confirmed_end = request.ends;
-    agreed.confirmed_venue = request.venue;
+    // The signed form names the actual place, which "Face-to-Face" is not.
+    agreed.confirmed_venue =
+        request.venue === 'Face-to-Face' ? '' : request.venue;
     paper.kind =
         props.kinds.find((kind) => request.missing.includes(kind.label))
             ?.value ?? '';
@@ -210,6 +213,12 @@ const variant = (status: AgencyRequest['status']) =>
                         HRD will reply by email and on this page.
                     </DialogDescription>
                 </DialogHeader>
+                <p
+                    class="rounded-lg bg-warning px-4 py-3 text-sm text-warning-foreground"
+                >
+                    Note: Subject to the availability of the Resource Person and
+                    the training programs offered by CSC NCR.
+                </p>
                 <div class="grid gap-2">
                     <Label for="agency">Agency</Label>
                     <Input id="agency" v-model="ask.agency" maxlength="255" />
@@ -243,11 +252,16 @@ const variant = (status: AgencyRequest['status']) =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="venue">Venue</Label>
-                    <Input id="venue" v-model="ask.venue" maxlength="255" />
+                    <NativeSelect id="venue" v-model="ask.venue">
+                        <option value="">Select</option>
+                        <option v-for="v in venues" :key="v" :value="v">
+                            {{ v }}
+                        </option>
+                    </NativeSelect>
                     <InputError :message="ask.errors.venue" />
                 </div>
                 <div class="grid gap-2">
-                    <Label for="people">Number of people (optional)</Label>
+                    <Label for="people">Estimated Number of Participants</Label>
                     <Input
                         id="people"
                         v-model="ask.people"

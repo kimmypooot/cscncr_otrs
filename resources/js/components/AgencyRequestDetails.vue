@@ -18,7 +18,10 @@ const facts = computed(() =>
             ['Venue asked for', props.request.venue],
             ['Dates agreed', props.request.confirmed?.dates],
             ['Venue agreed', props.request.confirmed?.venue],
-            ['Expected participants', props.request.people?.toString()],
+            [
+                'Estimated Number of Participants',
+                props.request.people?.toString(),
+            ],
             [
                 'Payment',
                 props.request.amount ? pesos(props.request.amount) : null,

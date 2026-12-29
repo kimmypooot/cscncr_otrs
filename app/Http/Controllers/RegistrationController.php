@@ -8,6 +8,7 @@ use App\Models\EmailLog;
 use App\Models\ParticipantProfile;
 use App\Models\SlotRequest;
 use App\Models\Training;
+use App\Services\AuditLog;
 use App\Services\RegistrationService;
 use App\Services\SlotService;
 use App\Services\SupervisoryService;
@@ -182,6 +183,7 @@ class RegistrationController extends Controller
         $participant = $result['participant'];
 
         ParticipantProfile::store($account, $data);
+        AuditLog::record('REGISTRATION_SIGNED', 'participant', $participant->id, detail: "Read and agreed, signed as: {$data['signature']}", actor: 'participant');
 
         // Delivery failure must never undo a successful registration — the slot
         // is already reserved and the row written. Logged, not surfaced.

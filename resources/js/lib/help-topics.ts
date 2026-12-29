@@ -121,7 +121,7 @@ export const topics: Topic[] = [
                 steps: [
                     'Choose a training on the public site and log in, or create an account with an email address.',
                     'Type the 6-digit code sent to that email. It works for 10 minutes.',
-                    'Fill in the form and submit it. The training then appears in My Trainings.',
+                    'Fill in the form, tick the agreements, type your full name to sign, and submit it. The training then appears in My Trainings.',
                     'Select Add to calendar to save the dates in Google, Outlook or a phone calendar. The entry does not change if the training is moved.',
                 ],
             },
@@ -156,7 +156,7 @@ export const topics: Topic[] = [
                 title: 'Request a training for an agency',
                 steps: [
                     'Log in, open Find a Training and select Request a training.',
-                    'Enter the training, dates and venue, and attach the letter of request.',
+                    'Enter the training, dates, venue (Online or Face-to-Face) and estimated number of participants, and attach the letter of request.',
                     'When HRD sends the requirements, return the signed form with the agreed dates.',
                     'After the training, send the certificate of actual duties rendered, the signed attendance sheet and the proof of payment.',
                 ],

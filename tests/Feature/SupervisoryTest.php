@@ -64,7 +64,7 @@ class SupervisoryTest extends TestCase
             'civilstatus' => 'Single', 'mobileno' => '09171234567', 'salary_grade' => $grade, 'positiontitle' => 'Officer',
             'position_level' => 'Second Level (Supervisory)', 'employment_status' => 'Permanent', 'agency_name' => 'DOH', 'agency_unit' => '',
             'sector' => 'NGA', 'location' => 'DOH', 'civil_servant' => 'CS', 'food_restrictions' => '', 'agency_address' => '',
-            'home_address' => '', 'radioPersonal' => 'Yes', 'radioCharge' => 'Yes', 'radioCert' => 'Yes',
+            'home_address' => '', 'radioPersonal' => 'Yes', 'radioCharge' => 'Yes', 'radioCert' => 'Yes', 'signature' => 'Ana Reyes',
         ];
         ParticipantProfile::store('ana@example.ph', $data);
 

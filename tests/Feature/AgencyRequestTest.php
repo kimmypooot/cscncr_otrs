@@ -77,7 +77,7 @@ class AgencyRequestTest extends TestCase
         $day = now('Asia/Manila')->addMonth()->toDateString();
 
         return $this->asAgency()->post(route('my-trainings.agency-requests.store'), $data + [
-            'agency' => 'Sample Agency', 'title' => 'Records Management Course', 'start_date' => $day, 'end_date' => $day, 'venue' => 'Sample Hall', 'people' => '30', 'letter' => $this->pdf(),
+            'agency' => 'Sample Agency', 'title' => 'Records Management Course', 'start_date' => $day, 'end_date' => $day, 'venue' => 'Face-to-Face', 'people' => '30', 'letter' => $this->pdf(),
         ]);
     }
 
@@ -155,17 +155,17 @@ class AgencyRequestTest extends TestCase
         Mail::assertSent(AgencyRequestUpdate::class, fn (AgencyRequestUpdate $mail): bool => $mail->hasTo('juan@example.ph') && str_contains($mail->render(), 'Sign the form.'));
     }
 
-    public function test_the_form_needs_everything_but_the_number_of_people(): void
+    public function test_the_form_needs_everything(): void
     {
         $yesterday = now('Asia/Manila')->subDay()->toDateString();
 
-        foreach (['agency' => [''], 'title' => [''], 'venue' => [''], 'start_date' => ['', 'soon', $yesterday], 'end_date' => ['', $yesterday], 'people' => ['0', 'many'], 'letter' => [null, UploadedFile::fake()->create('a.exe', 5), UploadedFile::fake()->create('a.pdf', 10300, 'application/pdf')]] as $field => $values) {
+        foreach (['agency' => [''], 'title' => [''], 'venue' => ['', 'Sample Hall'], 'start_date' => ['', 'soon', $yesterday], 'end_date' => ['', $yesterday], 'people' => ['', '0', 'many'], 'letter' => [null, UploadedFile::fake()->create('a.exe', 5), UploadedFile::fake()->create('a.pdf', 10300, 'application/pdf')]] as $field => $values) {
             foreach ($values as $value) {
                 $this->ask([$field => $value])->assertSessionHasErrors($field);
             }
         }
         $this->assertSame(0, AgencyRequest::query()->count());
-        $this->ask(['people' => ''])->assertSessionHasNoErrors();
+        $this->ask(['venue' => 'Online'])->assertSessionHasNoErrors();
     }
 
     public function test_each_step_is_only_possible_in_its_turn_and_leaves_no_file_behind(): void
