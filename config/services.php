@@ -32,7 +32,7 @@ return [
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => '/participant/my-trainings/google/callback',
+        'redirect' => '/participant/google/callback',
     ],
 
     'slack' => [

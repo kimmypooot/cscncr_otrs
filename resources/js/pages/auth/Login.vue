@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store } from '@/routes/login';
-import { index as participantLogin } from '@/routes/my-trainings';
+import { login as participantLogin } from '@/routes/my-trainings';
 import { request as forgotPassword } from '@/routes/password';
 
 /**

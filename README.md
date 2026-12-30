@@ -217,8 +217,9 @@ the build then completes in ~5s.
 
 ## Addresses
 
-- Staff pages are under `/admin`, participants' under `/participant/my-trainings`. `/login`, the public
-  pages, `/verify`, `/scan`, `/evaluate` and `/check-in` have no prefix.
+- Staff pages are under `/admin`, participants' under `/participant/my-trainings`. Participants log in at
+  `/participant/login`, staff at `/login`. The public pages, `/verify`, `/scan`, `/evaluate` and
+  `/check-in` have no prefix either.
 - `MovedAddressController` sends the earlier addresses (`/dashboard`, `/my-trainings`) to the new ones.
   Emails already sent use them, so keep it.
 - The root `.htaccess` serves a file of `otrs_v1/admin/` before a page here. That is why the list of

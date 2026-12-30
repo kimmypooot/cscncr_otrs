@@ -31,9 +31,9 @@ Google can prove the address is theirs without an email.
 
 ## How
 
-- `GET participant/my-trainings/google` and `.../google/callback`.
+- `GET participant/my-trainings/google` and `participant/google/callback`.
 - A session flag `participant_google` stands in for the password where a page requires one. No migration.
-- Keys: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Callback path `/participant/my-trainings/google/callback`.
+- Keys: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Callback path `/participant/google/callback`.
 
 ## Known limit
 

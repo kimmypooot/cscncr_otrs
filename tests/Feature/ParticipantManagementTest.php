@@ -1045,7 +1045,7 @@ class ParticipantManagementTest extends TestCase
         $this->setPassword('purple river stone 5', 'green mango tree 88')->assertSessionHasNoErrors();
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('participant/Trainings'));
         $this->withSession(['participant_key' => $other['participant_key']]);
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('mode', 'login'));
+        $this->get(route('my-trainings.login'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('mode', 'login'));
 
         for ($i = 0; $i < 10; $i++) {
             $logIn('wrong mango tree 88');
@@ -1100,7 +1100,7 @@ class ParticipantManagementTest extends TestCase
         ];
 
         $this->post(route('my-trainings.profile.update'), $profile)->assertRedirect(route('my-trainings.index'));
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('auth.participant', null));
+        $this->get(route('my-trainings.login'))->assertInertia(fn ($page) => $page->component('auth/ParticipantLogin')->where('auth.participant', null));
         $this->signedIn('juan@example.ph');
         $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('auth.participant.name', 'JUAN SANTOS'));
         $this->get(route('my-trainings.profile'))->assertInertia(fn ($page) => $page->where('newAccount', false)->where('nameEditable', false)->where('values.fname', 'JUAN'));

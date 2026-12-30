@@ -73,6 +73,9 @@ Route::middleware('maintenance')->group(function () {
      * they registered with. Linked everywhere as /proof_payment, the legacy
      * address, which redirects here.
      */
+    Route::get('participant/login', [MyTrainingsController::class, 'loginPage'])->middleware(NoIndex::class)->name('my-trainings.login');
+    // Must match the address registered in Google Cloud Console and in config/services.php.
+    Route::get('participant/google/callback', [MyTrainingsController::class, 'googleCallback'])->middleware([NoIndex::class, 'throttle:100,5'])->name('my-trainings.google.callback');
     Route::middleware(NoIndex::class)->prefix('participant/my-trainings')->name('my-trainings.')->group(function () {
         // One count per address for this whole group, and a venue full of participants
         // shares one address. The per-email limits are in the controller.
@@ -86,7 +89,6 @@ Route::middleware('maintenance')->group(function () {
         Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:100,5')->name('sign-in');
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
         Route::get('google', [MyTrainingsController::class, 'google'])->middleware('throttle:100,5')->name('google');
-        Route::get('google/callback', [MyTrainingsController::class, 'googleCallback'])->middleware('throttle:100,5')->name('google.callback');
         Route::post('notifications/read', [MyTrainingsController::class, 'readNotifications'])->name('notifications.read');
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::post('waitlist/{training}', [WaitlistController::class, 'join'])->whereNumber('training')->middleware('throttle:30,5')->name('waitlist.join');

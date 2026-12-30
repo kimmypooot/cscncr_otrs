@@ -86,7 +86,10 @@ class MyTrainingsController extends Controller
         $email = $request->session()->get('participant_email');
 
         if ($email === null) {
-            return $this->entry($request, 'login');
+            // Emails and other pages lead here. Keeps a message meant for the login page.
+            $request->session()->reflash();
+
+            return to_route('my-trainings.login');
         }
 
         if (ParticipantProfile::needsPassword($email)) {
@@ -117,6 +120,11 @@ class MyTrainingsController extends Controller
                     'by'       => $r->invited_by === null ? null : $r->inviter_name,
                 ])->values(),
         ]);
+    }
+
+    public function loginPage(Request $request): Response|RedirectResponse
+    {
+        return $this->entry($request, 'login');
     }
 
     public function register(Request $request): Response|RedirectResponse
@@ -301,7 +309,7 @@ class MyTrainingsController extends Controller
             // Also someone pressing Cancel, so not an error.
             Log::info('[my-trainings] Google sign-in not completed', ['error' => $e->getMessage()]);
 
-            return to_route('my-trainings.index')->withErrors(['google' => 'Google sign-in did not finish. Please try again.']);
+            return to_route('my-trainings.login')->withErrors(['google' => 'Google sign-in did not finish. Please try again.']);
         }
 
         $email = mb_strtolower((string) $user->getEmail());
@@ -309,7 +317,7 @@ class MyTrainingsController extends Controller
         // The same limits as a typed address.
         if (($user->user['email_verified'] ?? false) !== true
             || validator(['email' => $email], ['email' => ['required', 'ascii', 'email', 'max:64']])->fails()) {
-            return to_route('my-trainings.index')->withErrors(['google' => 'We cannot use that Google account. Please continue with your email address instead.']);
+            return to_route('my-trainings.login')->withErrors(['google' => 'We cannot use that Google account. Please continue with your email address instead.']);
         }
 
         $this->enter($request, $email);
@@ -444,7 +452,7 @@ class MyTrainingsController extends Controller
         $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_google', 'participant_code', 'registering_for', 'evaluating', 'checking_in']);
         $request->session()->regenerate();
 
-        return to_route('my-trainings.index');
+        return to_route('my-trainings.login');
     }
 
     /** The bell was opened. Up to the newest one it showed, so one that came since stays new. */

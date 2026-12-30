@@ -156,6 +156,21 @@ class ParticipantHomeTest extends TestCase
             ->where('registrations.0.upcoming', true));
     }
 
+    public function test_the_login_page_has_its_own_address(): void
+    {
+        $this->assertSame('/participant/login', route('my-trainings.login', absolute: false));
+        $this->get('/participant/login')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/ParticipantLogin')->where('mode', 'login'));
+
+        // Emails already sent lead to My Trainings. A message for the login page survives the extra step.
+        $this->withSession(['status' => 'kept', '_flash' => ['old' => [], 'new' => ['status']]])
+            ->get(route('my-trainings.index'))->assertRedirect('/participant/login')->assertSessionHas('status', 'kept');
+
+        $this->signIn();
+        $this->participant();
+        $this->get('/participant/login')->assertRedirect(route('my-trainings.index'));
+    }
+
     /** On a shared computer, Back after Log out must not bring the last person's pages back. */
     public function test_login_pages_make_earlier_pages_unreadable(): void
     {
@@ -163,8 +178,8 @@ class ParticipantHomeTest extends TestCase
         $this->participant();
         $this->assertTrue($this->get(route('my-trainings.index'))->inertiaPage()['encryptHistory'] ?? false);
 
-        $this->post(route('my-trainings.sign-out'))->assertRedirect(route('my-trainings.index'));
-        $this->assertTrue($this->get(route('my-trainings.index'))->inertiaPage()['clearHistory'] ?? false);
+        $this->post(route('my-trainings.sign-out'))->assertRedirect(route('my-trainings.login'));
+        $this->assertTrue($this->get(route('my-trainings.login'))->inertiaPage()['clearHistory'] ?? false);
         $this->assertTrue($this->get('/login')->inertiaPage()['clearHistory'] ?? false);
     }
 

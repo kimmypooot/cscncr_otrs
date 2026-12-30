@@ -99,7 +99,7 @@ class ParticipantNotificationTest extends TestCase
 
     public function test_nobody_signed_in_gets_no_bell(): void
     {
-        $this->get(route('my-trainings.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('notifications', null));
+        $this->get(route('my-trainings.login'))->assertInertia(fn (AssertableInertia $page) => $page->where('notifications', null));
         $this->post(route('my-trainings.notifications.read'), ['upto' => 99])->assertRedirect(route('my-trainings.index'));
     }
 

@@ -49,7 +49,7 @@ class GoogleSignInTest extends TestCase
 
         $this->get(route('my-trainings.google'))->assertNotFound();
         $this->get(route('my-trainings.google.callback'))->assertNotFound();
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('google', false));
+        $this->get(route('my-trainings.login'))->assertInertia(fn ($page) => $page->where('google', false));
     }
 
     public function test_the_button_leads_to_google(): void
@@ -100,7 +100,7 @@ class GoogleSignInTest extends TestCase
             $this->google($email, $raw);
 
             $this->get(route('my-trainings.google.callback'))
-                ->assertRedirect(route('my-trainings.index'))
+                ->assertRedirect(route('my-trainings.login'))
                 ->assertSessionHasErrors('google');
             $this->assertNull(session('participant_email'));
         }
@@ -111,7 +111,7 @@ class GoogleSignInTest extends TestCase
         Socialite::shouldReceive('driver->user')->andThrow(new RuntimeException('access_denied'));
 
         $this->get(route('my-trainings.google.callback', ['error' => 'access_denied']))
-            ->assertRedirect(route('my-trainings.index'))
+            ->assertRedirect(route('my-trainings.login'))
             ->assertSessionHasErrors('google');
     }
 

@@ -16,7 +16,10 @@ import { GOVERNMENT_LINKS, OFFICE } from '@/lib/office';
 import { sealUrl } from '@/lib/seal';
 import { ArrowUp, CalendarDays, Menu, Users } from '@lucide/vue';
 import { home } from '@/routes';
-import { index as myTrainings } from '@/routes/my-trainings';
+import {
+    index as myTrainings,
+    login as participantLogin,
+} from '@/routes/my-trainings';
 import {
     help as publicHelp,
     privacy as privacyPolicy,
@@ -59,6 +62,9 @@ const menu = [
 ];
 const loginLabel = computed(() =>
     page.props.auth.participant ? 'My Trainings' : 'Participant login',
+);
+const account = computed(() =>
+    page.props.auth.participant ? myTrainings() : participantLogin(),
 );
 const visitorStats = computed(() => [
     {
@@ -131,7 +137,7 @@ const footHead = 'mb-2 font-semibold text-white';
                         class="bg-white text-seal hover:bg-sun hover:text-deep"
                         as-child
                     >
-                        <Link :href="myTrainings()">{{ loginLabel }}</Link>
+                        <Link :href="account">{{ loginLabel }}</Link>
                     </Button>
                 </nav>
                 <Sheet v-model:open="menuOpen">
@@ -162,9 +168,7 @@ const footHead = 'mb-2 font-semibold text-white';
                             >
                         </nav>
                         <Button size="lg" as-child>
-                            <Link
-                                :href="myTrainings()"
-                                @click="menuOpen = false"
+                            <Link :href="account" @click="menuOpen = false"
                                 >{{ loginLabel }}</Link
                             >
                         </Button>
@@ -225,7 +229,7 @@ const footHead = 'mb-2 font-semibold text-white';
                                 >
                             </li>
                             <li>
-                                <Link :href="myTrainings()" :class="footLink"
+                                <Link :href="account" :class="footLink"
                                     >Upload proof of payment</Link
                                 >
                             </li>

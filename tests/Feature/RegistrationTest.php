@@ -63,7 +63,7 @@ class RegistrationTest extends TestCase
         $url = "/trainings/{$training->id}/register";
 
         $this->get($url)->assertRedirect(route('my-trainings.index'));
-        $this->get(route('my-trainings.index'))->assertInertia(fn ($page) => $page->where('registeringFor', $training->name));
+        $this->get(route('my-trainings.login'))->assertInertia(fn ($page) => $page->where('registeringFor', $training->name));
         parent::post($url, $this->validPayload())->assertRedirect($url);
         $this->assertSame(0, Participant::query()->count());
 

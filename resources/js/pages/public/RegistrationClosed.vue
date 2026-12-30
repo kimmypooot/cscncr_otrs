@@ -2,7 +2,10 @@
 import PageBanner from '@/components/public/PageBanner.vue';
 import { Button } from '@/components/ui/button';
 import { Head, Link } from '@inertiajs/vue3';
-import { index as myTrainings } from '@/routes/my-trainings';
+import {
+    index as myTrainings,
+    login as participantLogin,
+} from '@/routes/my-trainings';
 import { index as trainingsIndex } from '@/routes/trainings';
 
 defineProps<{
@@ -24,7 +27,7 @@ defineProps<{
             </p>
             <div class="mt-6 flex flex-wrap gap-3">
                 <Button v-if="waitlist" size="lg" as-child>
-                    <Link :href="myTrainings()"
+                    <Link :href="participantLogin()"
                         >Log in to join the waitlist</Link
                     >
                 </Button>
@@ -36,9 +39,18 @@ defineProps<{
                     <Link :href="trainingsIndex()">See other trainings</Link>
                 </Button>
                 <Button v-if="!waitlist" size="lg" variant="outline" as-child>
-                    <Link :href="myTrainings()">{{
-                        $page.props.auth.participant ? 'My Trainings' : 'Log in'
-                    }}</Link>
+                    <Link
+                        :href="
+                            $page.props.auth.participant
+                                ? myTrainings()
+                                : participantLogin()
+                        "
+                        >{{
+                            $page.props.auth.participant
+                                ? 'My Trainings'
+                                : 'Log in'
+                        }}</Link
+                    >
                 </Button>
             </div>
         </div>
