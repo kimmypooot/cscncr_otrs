@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Plus, QrCode, Trash2 } from '@lucide/vue';
-import InputError from '@/components/InputError.vue';
-import Notice from '@/components/Notice.vue';
-import RatingSummary from '@/components/RatingSummary.vue';
-import TrainingHeader from '@/components/TrainingHeader.vue';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
-import { rating, type RatingSummary as Summary } from '@/lib/ratings';
-import { dashboard } from '@/routes';
-import { assign, codes } from '@/routes/evaluations';
-import { index as speakersIndex, show as speakerShow } from '@/routes/speakers';
-import type { TrainingHeading } from '@/types/otrs';
-import { formatCount } from '@/lib/utils';
+import { Head, Link, useForm } from "@inertiajs/vue3";
+import { Plus, QrCode, Trash2 } from "@lucide/vue";
+import InputError from "@/components/InputError.vue";
+import Notice from "@/components/Notice.vue";
+import RatingSummary from "@/components/RatingSummary.vue";
+import TrainingHeader from "@/components/TrainingHeader.vue";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { rating, type RatingSummary as Summary } from "@/lib/ratings";
+import { dashboard } from "@/routes";
+import { assign, codes } from "@/routes/evaluations";
+import { index as speakersIndex, show as speakerShow } from "@/routes/speakers";
+import type { TrainingHeading } from "@/types/otrs";
+import { formatCount } from "@/lib/utils";
 
 const props = defineProps<{
     heading: TrainingHeading;
@@ -30,6 +30,11 @@ const props = defineProps<{
             name: string;
             topic: string | null;
         })[];
+        sections: (Summary & {
+            title: string;
+            statements: Record<string, string>;
+        })[];
+        barriers: { barrier: string; count: number }[];
         answers: {
             question: string;
             answers: { day: number; text: string }[];
@@ -42,7 +47,7 @@ const form = useForm<{
 }>({
     speakers: props.assigned.map((row) => ({
         speaker_id: String(row.speaker_id),
-        topic: row.topic ?? '',
+        topic: row.topic ?? "",
         days: row.days,
     })),
 });
@@ -51,8 +56,8 @@ const error = (path: string) =>
 
 const add = () =>
     form.speakers.push({
-        speaker_id: '',
-        topic: '',
+        speaker_id: "",
+        topic: "",
         days: props.days.map((d) => d.day),
     });
 function toggle(row: { days: number[] }, day: number, on: boolean) {
@@ -65,7 +70,7 @@ const save = () =>
     });
 
 defineOptions({
-    layout: { breadcrumbs: [{ title: 'Home', href: dashboard() }] },
+    layout: { breadcrumbs: [{ title: "Home", href: dashboard() }] },
 });
 </script>
 
@@ -225,6 +230,53 @@ defineOptions({
             </section>
 
             <section
+                v-for="section in results.sections.filter((s) => s.count)"
+                :key="section.title"
+                class="grid gap-5 rounded-2xl border bg-card p-5 sm:p-6"
+            >
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <h2 class="text-lg font-semibold">{{ section.title }}</h2>
+                    <p class="text-right">
+                        <b class="text-2xl font-bold tabular-nums">{{
+                            rating(section.average)
+                        }}</b>
+                        out of 5<span
+                            class="block text-sm text-muted-foreground"
+                            >{{ formatCount(section.count) }}
+                            {{
+                                section.count === 1 ? "answer" : "answers"
+                            }}</span
+                        >
+                    </p>
+                </div>
+                <RatingSummary
+                    :statements="section.statements"
+                    :summary="section"
+                />
+            </section>
+
+            <section
+                v-if="results.barriers.some((b) => b.count)"
+                class="grid gap-3 rounded-2xl border bg-card p-5 sm:p-6"
+            >
+                <h2 class="text-lg font-semibold">
+                    Why learnings may not be applied
+                </h2>
+                <dl class="grid gap-2">
+                    <div
+                        v-for="b in results.barriers"
+                        :key="b.barrier"
+                        class="flex items-baseline justify-between gap-4"
+                    >
+                        <dt>{{ b.barrier }}</dt>
+                        <dd class="font-semibold tabular-nums">
+                            {{ formatCount(b.count) }}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section
                 v-for="speaker in results.speakers"
                 :key="speaker.id"
                 class="grid gap-5 rounded-2xl border bg-card p-5 sm:p-6"
@@ -251,7 +303,7 @@ defineOptions({
                             class="block text-sm text-muted-foreground"
                             >{{ formatCount(speaker.count) }}
                             {{
-                                speaker.count === 1 ? 'answer' : 'answers'
+                                speaker.count === 1 ? "answer" : "answers"
                             }}</span
                         >
                     </p>

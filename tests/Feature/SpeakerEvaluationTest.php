@@ -72,6 +72,22 @@ class SpeakerEvaluationTest extends TestCase
         return array_fill_keys(array_keys(EvaluationService::STATEMENTS), $value) + ['comments' => $comments];
     }
 
+    /**
+     * @param  array<string, mixed>  $over
+     * @return array<string, mixed>
+     */
+    private function answers(array $over = []): array
+    {
+        $answers = array_fill_keys(array_keys(EvaluationService::QUESTIONS), 'Fine');
+
+        foreach (EvaluationService::SECTIONS as $key => $section) {
+            $answers += array_fill_keys(array_keys($section['statements']), 4);
+            $answers += $section['comments'] ? ["{$key}_comments" => 'None'] : [];
+        }
+
+        return $over + $answers;
+    }
+
     public function test_a_speaker_is_rated_once_at_the_end_of_days_in_a_row(): void
     {
         $due = app(EvaluationService::class)->due($this->training);
@@ -143,23 +159,45 @@ class SpeakerEvaluationTest extends TestCase
         $url = route('my-trainings.evaluation.store', [$p, 2]);
         $this->logIn($p);
 
-        $this->post($url, ['ratings' => [$this->ana->id => ['pace' => 6] + $this->rating(4)]])->assertSessionHasErrors("ratings.{$this->ana->id}.pace");
-        $this->post($url, [])->assertSessionHasErrors("ratings.{$this->ana->id}.knowledge");
+        $this->post($url, $this->answers(['ratings' => [$this->ana->id => ['pace' => 6] + $this->rating(4)]]))->assertSessionHasErrors("ratings.{$this->ana->id}.pace");
+        $this->post($url, [])->assertSessionHasErrors(["ratings.{$this->ana->id}.knowledge", 'design_needs', 'administration_comments', 'learned']);
         $this->assertSame(0, Evaluation::query()->count());
 
         // Ben does not finish that day, so a rating for him is not taken.
-        $this->post($url, ['learned' => 'A lot', 'ratings' => [$this->ana->id => $this->rating(3), $this->ben->id => $this->rating(1)]])->assertRedirect(route('my-trainings.index'));
-        $this->post($url, ['learned' => 'Even more', 'ratings' => [$this->ana->id => $this->rating(5, 'Clear')]])->assertSessionHasNoErrors();
+        $this->post($url, $this->answers(['learned' => 'A lot', 'ratings' => [$this->ana->id => $this->rating(3, 'Ok'), $this->ben->id => $this->rating(1, 'Ok')]]))->assertRedirect(route('my-trainings.index'));
+        $this->post($url, $this->answers(['learned' => 'Even more', 'ratings' => [$this->ana->id => $this->rating(5, 'Clear')]]))->assertSessionHasNoErrors();
 
         $this->assertSame('Even more', Evaluation::query()->sole()->learned);
         $this->assertSame([$this->ana->id, 5, 'Clear'], array_values(SpeakerRating::query()->sole()->only('speaker_id', 'knowledge', 'comments')));
         $this->get(route('my-trainings.evaluation', [$p, 2]))->assertInertia(fn ($page) => $page->where("saved.ratings.{$this->ana->id}.pace", 5));
     }
 
+    public function test_a_low_rating_on_application_asks_why(): void
+    {
+        $p = $this->register($this->training);
+        $url = route('my-trainings.evaluation.store', [$p, 2]);
+        $barrier = EvaluationService::BARRIERS[2];
+        $low = ['ratings' => [$this->ana->id => $this->rating(4, 'Ok')], 'application_commitment' => 3];
+        $this->logIn($p);
+
+        $this->post($url, $this->answers($low))->assertSessionHasErrors('application_barriers');
+        $this->post($url, $this->answers($low + ['application_barriers' => ['Other']]))->assertSessionHasErrors('application_barriers.0');
+        $this->post($url, $this->answers($low + ['application_barriers' => [$barrier]]))->assertSessionHasNoErrors();
+        $this->assertSame([$barrier], Evaluation::query()->sole()->application_barriers);
+
+        $results = app(EvaluationService::class)->results($this->training);
+        $this->assertSame(3.5, $results['sections'][3]['average']);
+        $this->assertSame(['None'], $results['sections'][0]['comments']);
+        $this->assertSame(1, $results['barriers'][2]['count']);
+
+        $this->post($url, $this->answers(['ratings' => $low['ratings'], 'application_barriers' => [$barrier]]))->assertSessionHasNoErrors();
+        $this->assertNull(Evaluation::query()->sole()->application_barriers);
+    }
+
     public function test_hrd_reads_the_results_and_nobody_else_does(): void
     {
         [$a, $b] = [$this->register($this->training, ['status_training' => Participant::TRAINING_COMPLETED]), $this->register($this->training, ['status_training' => Participant::TRAINING_COMPLETED])];
-        $this->logIn($a)->post(route('my-trainings.evaluation.store', [$a, 2]), ['ratings' => [$this->ana->id => $this->rating(4, 'Too fast')]]);
+        $this->logIn($a)->post(route('my-trainings.evaluation.store', [$a, 2]), $this->answers(['ratings' => [$this->ana->id => $this->rating(4, 'Too fast')]]));
         // Taken off the training afterwards: the rating stays.
         $this->assign([[$this->ben, [2]]]);
 

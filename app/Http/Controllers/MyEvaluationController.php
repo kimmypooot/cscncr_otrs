@@ -8,6 +8,7 @@ use App\Services\EvaluationService;
 use App\Services\ParticipantService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -71,8 +72,10 @@ class MyEvaluationController extends Controller
             'form'        => ['day' => $form['day'], 'date' => $form['date'], 'speakers' => $form['speakers']],
             'statements'  => EvaluationService::STATEMENTS,
             'questions'   => EvaluationService::QUESTIONS,
+            'sections'    => EvaluationService::SECTIONS,
+            'barriers'    => EvaluationService::BARRIERS,
             'saved'       => $saved === null ? null : [
-                'answers' => $saved->only(array_keys(EvaluationService::QUESTIONS)),
+                'answers' => $saved->only(EvaluationService::columns()),
                 'ratings' => $saved->ratings->keyBy('speaker_id')->map->only([...array_keys(EvaluationService::STATEMENTS), 'comments']),
             ],
         ]);
@@ -87,16 +90,44 @@ class MyEvaluationController extends Controller
         }
 
         [$training, $form] = $this->form($registration, $day);
-        $rules = array_fill_keys(array_keys(EvaluationService::QUESTIONS), ['nullable', 'string', 'max:2000']);
+        $text = ['required', 'string', 'max:2000'];
+        $scale = ['required', 'integer', 'between:1,5'];
+        $rules = array_fill_keys(array_keys(EvaluationService::QUESTIONS), $text);
+
+        foreach (EvaluationService::SECTIONS as $key => $section) {
+            $rules += array_fill_keys(array_keys($section['statements']), $scale);
+
+            if ($section['comments']) {
+                $rules["{$key}_comments"] = $text;
+            }
+        }
+
+        $low = collect(array_keys(EvaluationService::SECTIONS['application']['statements']))
+            ->contains(fn (string $column): bool => in_array($request->integer($column), [1, 2, 3], true));
+
+        if ($low) {
+            $rules['application_barriers'] = ['required', 'array', 'list'];
+            $rules['application_barriers.*'] = ['distinct', Rule::in(EvaluationService::BARRIERS)];
+        }
 
         foreach ($form['speakers'] as $speaker) {
             foreach (array_keys(EvaluationService::STATEMENTS) as $statement) {
-                $rules["ratings.{$speaker['id']}.{$statement}"] = ['required', 'integer', 'between:1,5'];
+                $rules["ratings.{$speaker['id']}.{$statement}"] = $scale;
             }
-            $rules["ratings.{$speaker['id']}.comments"] = ['nullable', 'string', 'max:2000'];
+            $rules["ratings.{$speaker['id']}.comments"] = $text;
         }
 
-        $data = $request->validate($rules, ['ratings.*.*.required' => 'Please choose an answer.']);
+        $messages = ['required' => 'Please choose an answer.', 'application_barriers.required' => 'Please choose at least one.', 'ratings.*.comments.required' => 'Please write an answer.'];
+
+        foreach ($rules as $field => $rule) {
+            if ($rule === $text && ! str_starts_with($field, 'ratings.')) {
+                $messages["{$field}.required"] = 'Please write an answer.';
+            }
+        }
+
+        $data = $request->validate($rules, $messages);
+        // Sent again with higher ratings, the earlier reasons no longer apply.
+        $data['application_barriers'] ??= null;
         $ratings = $data['ratings'];
         unset($data['ratings']);
         $this->evaluations->submit($registration, $training, $day, $data, $ratings);

@@ -413,7 +413,7 @@ export const topics: Topic[] = [
     {
         title: 'SME Evaluations',
         group: 'Trainings',
-        text: 'Participants rate the Subject Matter Experts from 1 to 5 using a QR code for each day.',
+        text: 'Participants rate the session and the Subject Matter Experts from 1 to 5 using a QR code for each day.',
         hrdOnly: true,
         href: evaluations().url,
         guides: [
@@ -437,6 +437,7 @@ export const topics: Topic[] = [
         notes: [
             'Someone who speaks on days in a row is evaluated once, on the last of those days.',
             'An evaluation opens on its day and stays open.',
+            'Each one also covers design, materials, administration and application. All ratings and comments are required.',
             'A missing evaluation is only a warning. Certificates can still be issued.',
         ],
     },

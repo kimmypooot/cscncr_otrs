@@ -17,15 +17,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $liked_most
  * @property string|null $needs_improvement
  * @property string|null $suggestions
+ * @property list<string>|null $application_barriers
  * @property-read Collection<int, SpeakerRating> $ratings
  */
 class Evaluation extends Model
 {
-    protected $fillable = ['participant_id', 'training_id', 'day', 'learned', 'liked_most', 'needs_improvement', 'suggestions'];
+    // Only validated answers are written: see MyEvaluationController::store().
+    protected $guarded = ['id'];
 
     protected function casts(): array
     {
-        return ['day' => 'integer'];
+        return ['day' => 'integer', 'application_barriers' => 'array'];
     }
 
     /** @return HasMany<SpeakerRating, $this> */
