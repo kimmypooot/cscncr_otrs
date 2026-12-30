@@ -32,13 +32,63 @@ class EvaluationService
         'pace'        => 'The Subject Matter Expert discussed the topics based on my learning pace',
     ];
 
+    /**
+     * The rest of that form, asked once a day. Columns of evaluations are
+     * "{section}_{statement}", and "{section}_comments" where it asks for comments.
+     */
+    public const SECTIONS = [
+        'design' => ['title' => 'Design', 'comments' => true, 'statements' => [
+            'design_objectives' => 'I understood the learning objectives',
+            'design_needs'      => 'The learning objectives are aligned with my learning needs',
+            'design_relevance'  => 'The new knowledge/skills I learned are highly relevant to my work',
+            'design_pace'       => 'I am comfortable with the pace of the program/course',
+        ]],
+        'materials' => ['title' => 'Training Materials and Methodologies', 'comments' => true, 'statements' => [
+            'materials_clear'      => 'The training materials are clear and appropriate for me',
+            'materials_methods'    => 'The methodologies facilitated my learnings',
+            'materials_activities' => 'The activities during the session kept me engaged',
+            'materials_platform'   => 'The platform used was accessible and easy to use for me',
+        ]],
+        'administration' => ['title' => 'Administration', 'comments' => true, 'statements' => [
+            'administration_environment'   => 'The learning environment is conducive for my learning',
+            'administration_information'   => 'I received the training information ahead of the training date',
+            'administration_needs'         => "Training administrators attended to participants' and SME needs",
+            'administration_communication' => 'The training administrator communicated with me in a professional manner',
+        ]],
+        'application' => ['title' => 'Application', 'comments' => false, 'statements' => [
+            'application_confidence' => 'I am confident that I can apply my learnings from this session to perform my job',
+            'application_commitment' => 'I can commit to apply the learnings',
+        ]],
+    ];
+
+    /** Asked when either statement on application is rated 3 or lower. */
+    public const BARRIERS = [
+        'I do not have the necessary knowledge and skills.',
+        'I do not have a clear picture of what is expected of me.',
+        'I have other higher priorities.',
+        'I do not have the necessary resources to do it.',
+        'I do not have the human support to do it.',
+    ];
+
     /** The keys are columns of evaluations. */
     public const QUESTIONS = [
         'learned'           => 'What are the things you have learned in this session that are relevant to your line of work?',
         'liked_most'        => 'What parts of the session did you like the most?',
         'needs_improvement' => 'What needs to be improved?',
-        'suggestions'       => 'Do you have other comments or suggestions?',
+        'suggestions'       => 'What specific topics or skills would you like to see covered in future training programs or courses? Please specify any particular areas of interest or professional development needs you have.',
     ];
+
+    /** @return list<string> Every column of evaluations a participant fills in. */
+    public static function columns(): array
+    {
+        $columns = [...array_keys(self::QUESTIONS), 'application_barriers'];
+
+        foreach (self::SECTIONS as $key => $section) {
+            $columns = [...$columns, ...array_keys($section['statements']), ...($section['comments'] ? ["{$key}_comments"] : [])];
+        }
+
+        return $columns;
+    }
 
     /** @return array<int, list<Due>> Who is rated at the end of which day. */
     public function due(Training $training): array
@@ -116,7 +166,7 @@ class EvaluationService
     }
 
     /**
-     * @param  array<string, ?string>  $answers  By column of `evaluations`.
+     * @param  array<string, mixed>  $answers  By column of `evaluations`.
      * @param  array<int, array<string, int|string|null>>  $ratings  By speaker.
      */
     public function submit(Participant $participant, Training $training, int $day, array $answers, array $ratings): void
@@ -180,6 +230,15 @@ class EvaluationService
                 'topic' => $topics[$speaker->id] ?? null,
                 ...$this->summary($ratings[$speaker->id] ?? collect()),
             ])->values()->all(),
+            'sections' => collect(self::SECTIONS)->map(fn (array $section, string $key): array => [
+                'title'      => $section['title'],
+                'statements' => $section['statements'],
+                ...$this->summary($evaluations->whereNotNull(array_key_first($section['statements'])), $section['statements'], "{$key}_comments"),
+            ])->values()->all(),
+            'barriers' => array_map(fn (string $barrier): array => [
+                'barrier' => $barrier,
+                'count'   => $evaluations->filter(fn (Evaluation $e): bool => in_array($barrier, $e->application_barriers ?? [], true))->count(),
+            ], self::BARRIERS),
             'answers' => collect(self::QUESTIONS)->map(fn (string $question, string $column): array => [
                 'question' => $question,
                 'answers'  => $evaluations->filter(fn (Evaluation $e): bool => (string) $e->{$column} !== '')
@@ -189,18 +248,19 @@ class EvaluationService
     }
 
     /**
-     * @param  Collection<int, SpeakerRating>  $ratings
+     * @param  Collection<int, covariant SpeakerRating|Evaluation>  $ratings
+     * @param  array<string, string>  $statements
      * @return array{count:int, average:?float, averages:array<string, ?float>, comments:list<string>}
      */
-    public function summary(Collection $ratings): array
+    public function summary(Collection $ratings, array $statements = self::STATEMENTS, string $comments = 'comments'): array
     {
-        $averages = collect(self::STATEMENTS)->map(fn (string $statement, string $column): ?float => $ratings->avg($column));
+        $averages = collect($statements)->map(fn (string $statement, string $column): ?float => $ratings->avg($column));
 
         return [
             'count'    => $ratings->count(),
             'average'  => $averages->avg(),
             'averages' => $averages->all(),
-            'comments' => array_values($ratings->pluck('comments')->filter()->all()),
+            'comments' => array_values($ratings->pluck($comments)->filter()->all()),
         ];
     }
 
