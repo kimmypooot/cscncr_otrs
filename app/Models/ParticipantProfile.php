@@ -105,6 +105,12 @@ class ParticipantProfile extends Model
         return self::query()->where('email', $email)->first()?->password;
     }
 
+    /** Someone who came in through Google has no password and needs none. */
+    public static function needsPassword(string $email): bool
+    {
+        return ! session('participant_google') && self::passwordHash($email) === null;
+    }
+
     /** May come before any details: a new account sets its password first. */
     public static function setPassword(string $email, string $password): void
     {

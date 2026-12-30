@@ -120,7 +120,7 @@ export const topics: Topic[] = [
                 title: 'Register for a training',
                 steps: [
                     'Choose a training on the public site and log in, or create an account with an email address.',
-                    'Type the 6-digit code sent to that email. It works for 10 minutes.',
+                    'Type the 6-digit code sent to that email. It works for 10 minutes. With Continue with Google, where it is shown, there is no code or password.',
                     'Fill in the form, tick the agreements, type your full name to sign, and submit it. The training then appears in My Trainings.',
                     'Select Add to calendar to save the dates in Google, Outlook or a phone calendar. The entry does not change if the training is moved.',
                 ],

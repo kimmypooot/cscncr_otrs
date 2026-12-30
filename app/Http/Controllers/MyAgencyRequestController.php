@@ -142,7 +142,7 @@ class MyAgencyRequestController extends Controller
     {
         $email = $request->session()->get('participant_email');
 
-        return $email === null || ParticipantProfile::passwordHash($email) === null ? [] : ParticipantProfile::valuesFor($email);
+        return $email === null || ParticipantProfile::needsPassword($email) ? [] : ParticipantProfile::valuesFor($email);
     }
 
     private function done(string $message): RedirectResponse

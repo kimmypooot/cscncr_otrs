@@ -16,7 +16,7 @@ class EndStaleParticipantSession
         $email = $session->get('participant_email');
 
         if ($email !== null && $session->get('participant_key', '') !== ParticipantProfile::sessionKey($email)) {
-            $session->forget(['participant_email', 'participant_key', 'participant_reset']);
+            $session->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_google']);
         }
 
         return $next($request);

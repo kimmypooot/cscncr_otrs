@@ -2,7 +2,7 @@
 export const PUBLIC_QUESTIONS = [
     {
         question: 'Do I need an account to register?',
-        answer: 'Yes. Create one with your email address and the 6-digit code sent to it. Your account then keeps your registrations, payments and certificates together.',
+        answer: 'Yes. Create one with your email address and the 6-digit code sent to it, or select Continue with Google if the login page shows it. Your account then keeps your registrations, payments and certificates together.',
     },
     {
         question:

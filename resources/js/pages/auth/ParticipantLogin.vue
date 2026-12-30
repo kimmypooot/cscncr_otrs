@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch, watchEffect } from 'vue';
-import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
+import {
+    Head,
+    Link,
+    router,
+    setLayoutProps,
+    useForm,
+    usePage,
+} from '@inertiajs/vue3';
 import { LogIn, Mail } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -13,6 +20,7 @@ import { login as staffLogin } from '@/routes';
 import {
     code as sendCode,
     forgot,
+    google as googleSignIn,
     index as loginPage,
     logIn,
     register,
@@ -28,7 +36,10 @@ const props = defineProps<{
     mode: 'login' | 'register' | 'forgot';
     sentTo: string | null;
     registeringFor: string | null;
+    google: boolean;
 }>();
+
+const page = usePage();
 
 const HEADINGS = {
     login: [
@@ -100,6 +111,17 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
         Please log in or create an account to register for
         <strong>{{ registeringFor }}</strong>.
     </p>
+
+    <div v-if="google && !sentTo" class="mb-6 grid gap-3">
+        <!-- A plain link: the browser itself has to leave for Google. -->
+        <Button as-child variant="outline" class="w-full">
+            <a :href="googleSignIn().url">Continue with Google</a>
+        </Button>
+        <InputError :message="page.props.errors.google" />
+        <p class="text-center text-sm text-muted-foreground">
+            No code or password needed. Or use your email address below.
+        </p>
+    </div>
 
     <form
         v-if="mode === 'login'"

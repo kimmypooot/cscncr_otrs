@@ -44,6 +44,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
@@ -88,7 +89,7 @@ class MyTrainingsController extends Controller
             return $this->entry($request, 'login');
         }
 
-        if (ParticipantProfile::passwordHash($email) === null) {
+        if (ParticipantProfile::needsPassword($email)) {
             return to_route('my-trainings.password');
         }
 
@@ -140,6 +141,7 @@ class MyTrainingsController extends Controller
         return Inertia::render('auth/ParticipantLogin', [
             'mode'           => $mode,
             'sentTo'         => $request->session()->get('participant_code.email'),
+            'google'         => filled(config('services.google.client_id')),
             'registeringFor' => Training::query()->published()
                 ->whereKey($request->session()->get('registering_for'))->value('name'),
         ]);
@@ -150,7 +152,7 @@ class MyTrainingsController extends Controller
     {
         $email = $request->session()->get('participant_email');
 
-        if ($email === null || ParticipantProfile::passwordHash($email) === null || ParticipantProfile::valuesFor($email) === []) {
+        if ($email === null || ParticipantProfile::needsPassword($email) || ParticipantProfile::valuesFor($email) === []) {
             return to_route('my-trainings.index');
         }
 
@@ -281,6 +283,41 @@ class MyTrainingsController extends Controller
         return to_route('my-trainings.password');
     }
 
+    public function google(): SymfonyResponse
+    {
+        abort_if(blank(config('services.google.client_id')), 404);
+
+        return Socialite::driver('google')->redirect();
+    }
+
+    /** Google has proved the address is theirs, so no code is emailed and no password is needed. */
+    public function googleCallback(Request $request): RedirectResponse
+    {
+        abort_if(blank(config('services.google.client_id')), 404);
+
+        try {
+            $user = Socialite::driver('google')->user();
+        } catch (Throwable $e) {
+            // Also someone pressing Cancel, so not an error.
+            Log::info('[my-trainings] Google sign-in not completed', ['error' => $e->getMessage()]);
+
+            return to_route('my-trainings.index')->withErrors(['google' => 'Google sign-in did not finish. Please try again.']);
+        }
+
+        $email = mb_strtolower((string) $user->getEmail());
+
+        // The same limits as a typed address.
+        if (($user->user['email_verified'] ?? false) !== true
+            || validator(['email' => $email], ['email' => ['required', 'ascii', 'email', 'max:64']])->fails()) {
+            return to_route('my-trainings.index')->withErrors(['google' => 'We cannot use that Google account. Please continue with your email address instead.']);
+        }
+
+        $this->enter($request, $email);
+        $request->session()->put('participant_google', true);
+
+        return $this->onward($request);
+    }
+
     public function logIn(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -375,7 +412,7 @@ class MyTrainingsController extends Controller
     private function enter(Request $request, string $email): void
     {
         $request->session()->regenerate();
-        $request->session()->forget(['participant_code', 'participant_reset']);
+        $request->session()->forget(['participant_code', 'participant_reset', 'participant_google']);
         $request->session()->put(['participant_email' => $email, 'participant_key' => ParticipantProfile::sessionKey($email)]);
     }
 
@@ -404,7 +441,7 @@ class MyTrainingsController extends Controller
     /** Signs out, or goes back to entering a different email address. */
     public function signOut(Request $request): RedirectResponse
     {
-        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_code', 'registering_for', 'evaluating', 'checking_in']);
+        $request->session()->forget(['participant_email', 'participant_key', 'participant_reset', 'participant_google', 'participant_code', 'registering_for', 'evaluating', 'checking_in']);
         $request->session()->regenerate();
 
         return to_route('my-trainings.index');

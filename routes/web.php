@@ -85,6 +85,8 @@ Route::middleware('maintenance')->group(function () {
         Route::post('code', [MyTrainingsController::class, 'sendCode'])->middleware('throttle:100,5')->name('code');
         Route::post('sign-in', [MyTrainingsController::class, 'signIn'])->middleware('throttle:100,5')->name('sign-in');
         Route::post('sign-out', [MyTrainingsController::class, 'signOut'])->name('sign-out');
+        Route::get('google', [MyTrainingsController::class, 'google'])->middleware('throttle:100,5')->name('google');
+        Route::get('google/callback', [MyTrainingsController::class, 'googleCallback'])->middleware('throttle:100,5')->name('google.callback');
         Route::post('notifications/read', [MyTrainingsController::class, 'readNotifications'])->name('notifications.read');
         Route::get('offered', [PublicSiteController::class, 'offered'])->name('offered');
         Route::post('waitlist/{training}', [WaitlistController::class, 'join'])->whereNumber('training')->middleware('throttle:30,5')->name('waitlist.join');
