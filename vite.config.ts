@@ -7,6 +7,14 @@ import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
+    build: {
+        // Built out of public view; build-locked.sh publishes the finished files.
+        outDir: 'storage/framework/build-next',
+        emptyOutDir: true,
+        // Browsers and the CDN keep these files for 7 days under their address. If
+        // broken copies ever get cached, a new name here gives every file a new one.
+        assetsDir: 'assets-2',
+    },
     plugins: lazyPlugins(() => [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],

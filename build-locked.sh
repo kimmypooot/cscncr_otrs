@@ -35,12 +35,43 @@ if [ "${SKIP_TYPECHECK:-0}" != "1" ]; then
     fi
 fi
 
+# Building straight into public/build let the CDN cache files while they were still
+# empty, which showed visitors a white page (2026-12-30). So: finished files are
+# renamed into place, and the manifests, which make pages use them, go last. Older
+# files stay for pages that are already open.
+publish() {
+    local next=storage/framework/build-next live=public/build file
+    # A plain list file: this host has no /dev/fd, so "< <(...)" fails.
+    local list=storage/framework/build-next.list
+    [ -s "$next/manifest.json" ] || return 1
+    [ -z "$(find "$next" -type f -size 0)" ] || return 1
+    (cd "$next" && find . -mindepth 2 -type f) > "$list" || return 1
+    [ -s "$list" ] || return 1
+    while IFS= read -r file; do
+        [ -s "$live/$file" ] && continue
+        mkdir -p "$live/$(dirname "$file")" || return 1
+        cp "$next/$file" "$live/$file.new" && mv "$live/$file.new" "$live/$file" || return 1
+    done < "$list"
+    # Never switch pages over to files that did not arrive.
+    while IFS= read -r file; do
+        cmp -s "$next/$file" "$live/$file" || { echo "not published: $file"; return 1; }
+    done < "$list"
+    for file in "$next"/*.json; do
+        cp "$file" "$live/.${file##*/}.new" || return 1
+    done
+    for file in "$next"/*.json; do
+        [ "${file##*/}" = manifest.json ] || mv "$live/.${file##*/}.new" "$live/${file##*/}" || return 1
+    done
+    mv "$live/.manifest.json.new" "$live/manifest.json"
+}
+
 for attempt in 1 2 3 4 5 6; do
     # Short of threads, the bundler sometimes deadlocks instead of panicking. A
     # healthy build takes seconds, so a minute means it is stuck.
     timeout -k 5 60 ./dev.sh build > /tmp/otrs_v2_build_out.log 2>&1
     status=$?
     if grep -q "built in" /tmp/otrs_v2_build_out.log; then
+        publish || { echo "BUILD FAILED: could not publish; the live manifest was not switched"; exit 1; }
         echo "BUILD OK (attempt $attempt)"
         exit 0
     fi
