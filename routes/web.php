@@ -312,6 +312,9 @@ Route::get('verify', fn () => Inertia::render('verify/Landing'))->name('verifica
 
 // Outside the maintenance gate: it holds the contact details. /help is the staff guide.
 Route::inertia('help-and-contact', 'public/Help')->name('public.help');
+// Also outside it: Google's sign-in consent screen links to both.
+Route::inertia('privacy-policy', 'public/PrivacyPolicy')->name('public.privacy');
+Route::inertia('terms-of-service', 'public/Terms')->name('public.terms');
 
 Route::get('verify/{token}', VerificationController::class)
     ->where('token', '[a-f0-9]{64}')

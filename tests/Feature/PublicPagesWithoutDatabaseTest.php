@@ -63,13 +63,13 @@ final class PublicPagesWithoutDatabaseTest extends TestCase
     {
         $this->training();
 
-        foreach (['home', 'trainings.index', 'public.help'] as $page) {
+        foreach (['home', 'trainings.index', 'public.help', 'public.privacy', 'public.terms'] as $page) {
             $this->get(route($page))->assertOk();
         }
 
         DB::enableQueryLog();
 
-        foreach (['home', 'trainings.index', 'public.help'] as $page) {
+        foreach (['home', 'trainings.index', 'public.help', 'public.privacy', 'public.terms'] as $page) {
             $this->newVisitor();
             $this->get(route($page))->assertOk();
             $this->assertSame([], DB::getQueryLog(), $page);

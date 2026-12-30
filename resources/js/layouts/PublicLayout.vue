@@ -17,7 +17,11 @@ import { sealUrl } from '@/lib/seal';
 import { ArrowUp, CalendarDays, Menu, Users } from '@lucide/vue';
 import { home } from '@/routes';
 import { index as myTrainings } from '@/routes/my-trainings';
-import { help as publicHelp } from '@/routes/public';
+import {
+    help as publicHelp,
+    privacy as privacyPolicy,
+    terms,
+} from '@/routes/public';
 import { index as trainingsIndex } from '@/routes/trainings';
 
 /**
@@ -250,6 +254,16 @@ const footHead = 'mb-2 font-semibold text-white';
                                 >
                             </li>
                             <li>
+                                <Link :href="privacyPolicy()" :class="footLink"
+                                    >Privacy policy</Link
+                                >
+                            </li>
+                            <li>
+                                <Link :href="terms()" :class="footLink"
+                                    >Terms of service</Link
+                                >
+                            </li>
+                            <li>
                                 <button
                                     type="button"
                                     :class="footLink"
@@ -335,10 +349,15 @@ const footHead = 'mb-2 font-semibold text-white';
             <ArrowUp class="size-5" />
         </button>
 
-        <!-- Not on the document verification page, which collects nothing. -->
+        <!-- Not on the verification page, which collects nothing, nor over the policies themselves. -->
         <PrivacyNotice
             ref="privacy"
-            :auto="page.component.startsWith('public/')"
+            :auto="
+                page.component.startsWith('public/') &&
+                !['public/PrivacyPolicy', 'public/Terms'].includes(
+                    page.component,
+                )
+            "
         />
     </div>
 </template>

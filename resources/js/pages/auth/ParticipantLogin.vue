@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { login as staffLogin } from '@/routes';
+import { privacy as privacyPolicy, terms } from '@/routes/public';
 import {
     code as sendCode,
     forgot,
@@ -329,6 +330,10 @@ const privacy = ref<InstanceType<typeof PrivacyNotice> | null>(null);
             >
                 Data privacy notice
             </button>
+        </p>
+        <p>
+            <TextLink :href="privacyPolicy()">Privacy policy</TextLink> ·
+            <TextLink :href="terms()">Terms of service</TextLink>
         </p>
     </div>
 

@@ -5,6 +5,7 @@ import PageBanner from '@/components/public/PageBanner.vue';
 import { GOVERNMENT_LINKS, OFFICE } from '@/lib/office';
 import { PUBLIC_QUESTIONS } from '@/lib/public-help';
 import { home } from '@/routes';
+import { privacy, terms } from '@/routes/public';
 import {
     forgot,
     index as myTrainings,
@@ -25,6 +26,8 @@ const PAGES = [
         label: 'Request a training for an agency (log in)',
         href: agencyRequests(),
     },
+    { label: 'Privacy policy', href: privacy() },
+    { label: 'Terms of service', href: terms() },
 ];
 
 const card = 'scroll-mt-4 rounded-2xl border bg-card p-5 sm:p-7';
@@ -105,8 +108,7 @@ const link =
                     Is something hard to read or use? Email
                     <a :href="`mailto:${OFFICE.email}`" :class="link">{{
                         OFFICE.email
-                    }}</a
-                    >.
+                    }}</a>.
                 </p>
             </section>
 

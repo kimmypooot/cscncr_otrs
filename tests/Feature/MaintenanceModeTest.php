@@ -159,6 +159,8 @@ final class MaintenanceModeTest extends TestCase
         $this->setFlag('1');
 
         $this->get('help-and-contact')->assertOk();
+        $this->get('privacy-policy')->assertOk();
+        $this->get('terms-of-service')->assertOk();
     }
 
     public function test_a_link_to_a_closed_page_loads_the_maintenance_page_in_full(): void
